@@ -1,0 +1,16 @@
+local c=dofile("tests/client.lua")
+function GetLocale() return "esMX" end
+local ns=c.load()
+c.event("ADDON_LOADED","iTell")
+local ui,s=ns.ui,ns.store
+SlashCmdList.ITELL("options")
+assert(ui.settings.categories[4].caption:GetText()=="Historial","localize history")
+assert(ns.L("Unknown term")=="Unknown term" and ns.L(nil)==nil)
+SlashCmdList.ITELL("Draft")
+assert(s.active.name=="Draft" and ui.recipient:GetText()=="Draft")
+assert(ui.closeTab.caption:GetText()=="Cerrar")
+SlashCmdList.ITELL("history")
+assert(ui.resultMode.caption:GetText()=="Conversaciones")
+assert(ns.L("%d messages"):format(2)=="2 mensajes")
+assert(ns.fields.layout.default=="tabs")
+print("locale: Spanish labels, format strings, fallback, identities and stable options passed")
