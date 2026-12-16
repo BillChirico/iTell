@@ -70,4 +70,10 @@ function FlashClientIcon() error("not available") end
 c.click(ui.minimize)
 c.event("CHAT_MSG_WHISPER", "Hi", "Wren Ash")
 assert(ui.frame:IsVisible() and ui.recipient:GetText() == "Wren Ash")
+-- Sending through Blizzard chat must select the verified BattleTag, even
+-- when a character with the same display name has a separate conversation.
+ui:Start("Rook")
+c.event("CHAT_MSG_BN_WHISPER_INFORM", "From chat", "Private ID", "", "", "", "", "", 0, 0, "", 100, "", 888)
+assert(s.active.key == "bn:rook#1073" and ui.recipient:GetText() == "Rook#1073")
+assert(ui.bubbles[3].body:GetText() == "From chat" and #sent == 1)
 print("reload: Battle.net ID changes, separated tabs, persistence, links and launcher passed")

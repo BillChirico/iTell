@@ -99,6 +99,11 @@ local function received(peer, text, sent)
     local reading = ui.chat:IsVisible() and store.active == thread
     if sent then
         thread.request, thread.accepted = nil, true
+        -- Follow sends from normal chat. A delayed iTell echo must leave the user's view alone.
+        if not item and not ui.opts.streamer then
+            ui:ShowThread(thread, false, nil, nil, true)
+            return true
+        end
     else
         store.lastSender = thread
         local opened = ui:Notify(thread, first, reading and ui:AtEnd())

@@ -96,4 +96,36 @@ assert(not capture(16))
 s:Set("streamer", false)
 s:Set("strangers", "requests")
 assert(not capture(17) and t.request)
-print("echoes: status, privacy, late echoes, duplicate IDs and optional chat filtering passed")
+
+-- Replying through WoW opens the recipient, even with incoming popups disabled.
+c.click(ui.minimize)
+s:Set("popup", "never")
+echo("From chat")
+assert(ui.chat:IsVisible() and s.active==t, "a normal chat send should open the recipient's conversation")
+assert(not t.request and t.unread==0 and not ui.input:HasFocus())
+assert(ui.bubbles[#t.lines].body:GetText()=="From chat" and t.lines[#t.lines].out)
+
+-- Return to the sent line rather than the old scroll position or another draft.
+for i=1,12 do deliver(20+i) end
+ui:Scroll(0)
+assert(not ui:AtEnd())
+send("Delayed")
+ui.input:SetText("Lark draft")
+ui:Start("Fen Grey")
+local fen = s.active
+ui.input:SetText("Fen draft")
+echo("Delayed")
+assert(s.active==fen and ui.input:HasFocus() and ui.input:GetText()=="Fen draft")
+local outgoing = "CHAT_MSG_WHISPER_INFORM"
+local args = {"Another reply", peer, "", "", "", "", "", 0, 0, "", 40}
+assert(filters[outgoing](nil, outgoing, unpack(args)))
+assert(s.active==t and ui:AtEnd() and ui.input:GetText()=="Lark draft")
+assert(s.drafts[fen.key]=="Fen draft")
+local lines = #t.lines
+c.click(ui.minimize)
+c.event(outgoing, unpack(args))
+assert(not ui.frame:IsShown() and #t.lines==lines, "duplicate confirmation must not reopen iTell")
+s:Set("streamer", true)
+echo("Hidden")
+assert(not ui.frame:IsShown() and #t.lines==lines+1)
+print("echoes: native chat, status, privacy, late echoes, duplicate IDs and optional chat filtering passed")

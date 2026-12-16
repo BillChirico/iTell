@@ -31,6 +31,8 @@ By default, iTell leaves Blizzard's chat and reply bindings intact. The optional
 
 ## Conversations
 
+**Whisper from WoW chat.** Send a character or Battle.net whisper in the regular chat box. As soon as WoW reports the outgoing message, iTell opens the recipient’s tab and scrolls to that message. Your drafts stay in their tabs and the reply box stays unfocused. This works even when incoming popups are off. Streamer mode prevents the automatic switch.
+
 **Start a whisper.** Click the pencil. Choose Recent, Favorites, Friends (online), Battle.net, Guild or Group. Enter a full character name, a known friend’s full BattleTag or part of a name to find a suggestion. Press Tab to open the first suggestion, click a row to select a particular contact, or choose **Use current target**. Check the recipient before sending. Character and Battle.net conversations stay separate. iTell rechecks the full BattleTag when sending.
 
 **Catch up.** Drag the title or floating speech bubble to move it. Click the minus sign to minimize. Click the unread count to open the next unread conversation. Scroll back without losing your place when another whisper arrives. A divider marks the first new line and the button above the messages shows how many arrived. Click it or **Latest** to catch up. Incoming whispers leave your keyboard focus and open conversation alone.
