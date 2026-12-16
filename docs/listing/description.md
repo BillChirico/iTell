@@ -15,7 +15,7 @@ Click the floating speech bubble or type `/it` to get started.
 - **Click the unread count** to see who’s waiting. A divider marks new whispers while you scroll back. Click the new message count or **Latest** to catch up.
 - **Middle-click** to close a tab. A pencil marks a draft. Use `/it reopen` to finish it before logout or reload.
 
-Use **Tabs** to mark everything read or close several tabs at once. Optional cleanup skips active, pinned, and unread tabs and any tab with a draft.
+Click the overlapping squares beside the bell to open **Tabs and privacy**. You can mark everything read or close several tabs at once. Optional cleanup skips active, pinned, and unread tabs and any tab with a draft.
 
 ## Start a whisper and reply faster
 

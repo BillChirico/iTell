@@ -21,7 +21,7 @@ function UI:LayoutWindow(w,h)
     for _, panel in ipairs({self.settings,self.history,self.compose,self.notifications}) do
         place(panel,(w-520)/2,44+(h-398)/2)
     end
-    for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton}) do
+    for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all}) do
         place(object,w-50-(i-1)*41,6)
     end
     place(self.grip,w-16,h-16)

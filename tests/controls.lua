@@ -125,6 +125,17 @@ assert(not s.private)
 event("CHAT_MSG_WHISPER","One more","Fern Ash")
 click(ui.alertButton)
 assert(ui.notices[1]:IsVisible())
+assert(ui.all.icon and ui.all.icon._path:match("Tabs%.tga$") and not ui.all.fill and ui.all.caption:GetText()=="",
+    "the tabs menu should use a standalone icon")
+assert(ui.all.hint:find("Tabs") and ui.back:IsVisible() and ui.unread:IsVisible())
+local function left(button) return select(4,button:GetPoint()) end
+for _,width in ipairs({520,1040}) do
+    ui.frame:SetSize(width,398)
+    assert(left(ui.unread)+ui.unread:GetWidth() < left(ui.back))
+    assert(left(ui.back)+ui.back:GetWidth() < left(ui.all), "Back must leave the tabs icon clickable")
+    assert(left(ui.alertButton)-left(ui.all) == left(ui.newButton)-left(ui.alertButton),
+        "the tabs icon should stay aligned with the header icons when resizing")
+end
 click(ui.all)
 menu["Mark all as read"]()
 assert(not ui.notices[1]:IsVisible() and s:Unread()==0)

@@ -79,6 +79,12 @@ local handle = stroke(40,40, 55,55)
 render("Find", function(x,y)
     return math.abs(math.sqrt((x-26)^2+(y-26)^2)-18) <= 2.65 or handle(x,y)
 end)
+local tab = stroke(16,9, 34,9, 38,10, 40,12, 41,16, 41,34, 40,38, 38,40, 34,41,
+    16,41, 12,40, 10,38, 9,34, 9,16, 10,12, 12,10, 16,9)
+render("Tabs", function(x,y)
+    -- Hide the part of the rear square covered by the front one.
+    return (x < 23 or y < 23) and tab(x,y) or tab(x-14,y-14)
+end)
 local bell = stroke(10,46, 14,39, 16,22, 18,16, 24,11, 32,9, 40,11, 46,16, 48,22,
     50,39, 54,46, 10,46)
 local chime = stroke(26,53, 29,56, 35,56, 38,53)

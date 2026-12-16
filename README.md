@@ -37,7 +37,7 @@ By default, iTell leaves Blizzard's chat and reply bindings intact. The optional
 
 **Catch up.** Drag the title or floating speech bubble to move it. Click the minus sign to minimize. Click the unread count to open the next unread conversation. Scroll back without losing your place when another whisper arrives. A divider marks the first new line and the button above the messages shows how many arrived. Click it or **Latest** to catch up. Incoming whispers leave your keyboard focus and open conversation alone.
 
-**Manage tabs.** Three tabs fit by default. Scroll the tab strip or use the arrows for more tabs. Drag tabs to reorder them within the pinned or unpinned section. A pencil marks a draft. Click **Tabs** to jump to a conversation, reopen a closed tab, mark everything read, or close other, read or unpinned tabs. These close actions clear unread counts on dismissed tabs. Drafts survive closing a tab until logout or reload.
+**Manage tabs.** Three tabs fit by default. Scroll the tab strip or use the arrows for more tabs. Drag tabs to reorder them within the pinned or unpinned section. A pencil marks a draft. Click the overlapping squares to the left of the bell to open **Tabs and privacy**. From there you can jump to a conversation, reopen a closed tab, mark everything read, or close other, read or unpinned tabs. These close actions clear unread counts on dismissed tabs. Drafts survive closing a tab until logout or reload.
 
 **Right-click a tab** or click the name above the transcript. Reply, pin, favorite, set a local nickname, mute, mark read, close or change history settings. The header keeps the real recipient alongside a nickname outside streamer mode. Hover for the full name and available details. Favorites can use a different sound. Mute turns off iTell alerts while retaining unread counts. Temporary mutes last 5 minutes, 15 minutes, an hour or until logout. Middle-click closes a tab.
 
@@ -113,7 +113,7 @@ All integrations depend on available client APIs. The optional chat filter suppr
 
 **History is local and unencrypted.** At logout or UI reload, WoW saves up to 60 eligible conversations with up to 150 lines each in this character's SavedVariables. Names, BattleTags, message text and timestamps can be included. The age limit applies on save and load. The default is 30 days. Other choices include 1, 7 and 90 days and no age limit.
 
-- **Temporary private mode** (`/it private` or **Tabs → Start private session**) keeps new messages out of saved history without deleting existing saved messages. End it manually or leave it to end on reload or logout.
+- **Temporary private mode** (`/it private` or **Tabs and privacy → Start private session**) keeps new messages out of saved history without deleting existing saved messages. End it manually or leave it to end on reload or logout.
 - **This session** in History keeps new messages private. Leaving this option selected at logout or reload also clears previously saved message history for the character.
 - **History and privacy** on a conversation offers the global setting, one day or **Never save**. Confirming Never save excludes its existing and new messages from the next save. You can also suppress previews for that person.
 - **Contact preferences are separate.** Pinning, favoriting, setting a nickname, muting, accepting a request or saving a per-person preference can store that contact's name or BattleTag even when messages are excluded. Custom quick replies are saved. Drafts and numeric Battle.net routing IDs are never saved.
