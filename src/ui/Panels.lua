@@ -1,126 +1,6 @@
 local addon, ns = ...
 local UI = ns.UI
 
-function UI:ApplyLook()
-    self.frame:SetScale(self.opts.scale / 100)
-    self.retryFont = false
-    for object, role in pairs(self.colors) do
-        self:Color(object, role)
-        if object.iTellSize then self:Font(object, object.iTellSize, object.iTellEmphasis) end
-    end
-    self:Badges()
-end
-
-function UI:NewChat(focus, reason)
-    self:Panel(self.compose)
-    self.invalid:SetText(reason or "")
-    if focus then self.nameBox:SetFocus() end
-end
-
-function UI:Start(name)
-    local peer, why = ns.Character(name)
-    if not peer then self:NewChat(true, why) return end
-    self.nameBox:SetText("")
-    self:ShowThread(self.store:Open(peer), true)
-end
-
-function UI:BuildCompose()
-    local p = self.compose
-    self:Icon(p, 236, 32, 48, "Logo", "white")
-    self:Text(p, 20, 88, 480, 28, "New whisper", 20, "text", "CENTER")
-    self:Text(p, 20, 119, 480, 24, "Enter the character’s full name, including their surname.", 13, "soft", "CENTER")
-    self.nameBox = self:Edit(p, 63, 162, 284, 38, "First Surname", 100)
-    local function start() self:Start(self.nameBox:GetText()) end
-    self.nameBox:SetScript("OnEnterPressed", start)
-    self.invalid = self:Text(p, 36, 205, 448, 24, "", 13, "red", "CENTER")
-    local open = self:Button(p, 356, 162, 100, 38, "Open chat", start)
-    self:Style(open, "accent", "white")
-    self.target = self:Button(p, 84, 254, 152, 32, "Use current target", function()
-        local name = ns.TargetName()
-        if name then self:Start(name) else self.invalid:SetText("Select a player with an available name.") end
-    end)
-    local history = self:Button(p, 246, 254, 190, 32, "Find a conversation", function() self:ShowHistory() end)
-    self:Style(history, "active", "ink")
-end
-
-function UI:ShowHistory()
-    self:Panel(self.history)
-    self.search:SetText("")
-    self:Results(0)
-    self.search:SetFocus()
-end
-
-local function preview(text)
-    return (text:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        :gsub("|T.-|t", ""):gsub("|A.-|a", ""))
-end
-
-function UI:Results(page)
-    self.confirm = nil
-    local list, previews, matches = self.store:Find(self.search:GetText())
-    local last = math.max(0, math.ceil(#list/5)-1)
-    self.historyPage = math.max(0, math.min(last, page or self.historyPage))
-    self.prevResults:SetShown(self.historyPage > 0)
-    self.nextResults:SetShown(self.historyPage < last)
-    self.summary:SetText(#list == 0 and "No conversations found" or
-        ("Page %d of %d"):format(self.historyPage+1, last+1))
-    for i, row in ipairs(self.rows) do
-        local t = list[self.historyPage*5+i]
-        row.thread = t
-        row.open:SetShown(t ~= nil)
-        row.forget:SetShown(t ~= nil)
-        if t then
-            row.match = matches[t.key]
-            local lastLine = t.lines[#t.lines]
-            row.name:SetText((t.tag or t.name) .. (t.unread > 0 and "   ("..t.unread..")" or ""))
-            row.when:SetText(lastLine and date("%b %d", lastLine.at) or "")
-            local detail = t.tab and "Open tab" or "Closed tab"
-            if self.opts.previews and previews[t.key] then detail = preview(previews[t.key]) end
-            row.preview:SetText(detail)
-            row.forget.caption:SetText("Delete")
-            self:Style(row.forget, "panel", "red")
-        end
-    end
-end
-
-function UI:BuildHistory()
-    local p = self.history
-    self.search = self:Edit(p, 16, 6, 488, 34, "Search names and messages", 100)
-    self.search.changed = function() self:Results(0) end
-    self.rows = {}
-    for i = 1, 5 do
-        local row = {}
-        self.rows[i] = row
-        local y = 50+(i-1)*51
-        row.open = self:Button(p, 16, y, 406, 46, "", function()
-            self:ShowThread(row.thread)
-            if row.match then self:Scroll(self.bubbles[row.match].top - 12) end
-        end)
-        row.name = self:Text(row.open, 12, 4, 303, 19, "", 13)
-        row.when = self:Text(row.open, 316, 4, 77, 19, "", 11, "soft", "RIGHT")
-        row.preview = self:Text(row.open, 12, 23, 381, 18, "", 12, "soft")
-        row.forget = self:Button(p, 429, y, 75, 46, "Delete", function()
-            if self.confirm == row.thread then
-                self.store:Delete(row.thread)
-                self:Results()
-                self.back:SetShown(self.store.active ~= nil)
-                self:Badges()
-            else
-                self:Results()
-                self.confirm = row.thread
-                row.forget.caption:SetText("Confirm")
-                self:Style(row.forget, "red", "base")
-            end
-        end, "Delete this conversation, including its draft and history")
-    end
-    self.summary = self:Text(p, 100, 307, 320, 31, "", 12, "soft", "CENTER")
-    local function turn(delta) self:Results(self.historyPage + delta) end
-    self.prevResults = self:Button(p, 16, 307, 35, 31, "", function() turn(-1) end, "Previous page", "Left")
-    self.nextResults = self:Button(p, 469, 307, 35, 31, "", function() turn(1) end, "Next page", "Right")
-    p:EnableMouseWheel(true)
-    p:SetScript("OnMouseWheel", function(_, d) turn(-d) end)
-end
-
 local tips = {
     "Mute silences extra alerts and keeps unread counts.",
     "Reset restores the theme, font, size and positions.",
@@ -136,7 +16,11 @@ end
 function UI:Category(panel, index)
     panel.category = index
     local group = ns.groups[index]
+    local start = math.floor((index-1)/4)*4+1
+    panel.prev:SetEnabled(start>1)
+    panel.next:SetEnabled(start+4<=#ns.groups)
     for i, b in ipairs(panel.categories) do
+        b:SetShown(i>=start and i<start+4)
         self:Style(b, i == index and "accent" or "panel", i == index and "white" or "text")
     end
     for i, row in ipairs(panel.controls) do
@@ -148,9 +32,9 @@ function UI:Category(panel, index)
                 compact and -41-(i-1)*38 or -49-(i-1)*43)
             local changed = row.field ~= field
             row.field = field
-            row.label:SetText(field[2])
+            row.label:SetText(ns.L(field[2]))
             local _, label = ns.Choice(field, self.opts[field[1]])
-            row.value:SetText(label)
+            row.value:SetText(ns.L(label))
             local toggle = type(field[3][1]) == "boolean"
             row.dropdown:SetShown(not toggle)
             row.switch:SetShown(toggle)
@@ -158,13 +42,23 @@ function UI:Category(panel, index)
                 local enabled = self.opts[field[1]]
                 self:Color(row.switch.fill, enabled and "accent" or "edge")
                 row.knob:SetPoint("TOPLEFT", row.switch, "TOPLEFT", enabled and 23 or 3, -3)
-                row.state:SetText(label)
+                row.state:SetText(ns.L(label))
             elseif changed then
                 row.dropdown:GenerateMenu()
             end
         end
     end
-    panel.tip:SetText(tips[index])
+    local colors = group[1]=="Colors"
+    panel.custom:SetShown(colors)
+    if colors then self:ColorEditor(panel.custom) end
+    panel.example:SetShown(group.visual or false)
+    panel.tip:SetShown(not group.visual)
+    panel.tip:SetText(ns.L(tips[index] or group.tip or "Use the arrows to browse all settings."))
+    for _, sample in ipairs(panel.example.samples) do
+        self:Color(sample.fill,self:BubbleRole(sample.out))
+        sample.fill.radius = self.opts.bubbleRadius
+        sample.fill:Fit(230,36)
+    end
     panel.resetLook:SetShown(index == 2)
     panel.privacy:SetShown(index == 4 and self.opts.retention == 0)
 end
@@ -185,18 +79,68 @@ function UI:ResetAppearance()
     self:RefreshOptions()
 end
 
-local transcriptOptions = {typeface=true, font=true, clock=true, dates=true, spacing=true}
-
 function UI:SetOption(field, value)
-    local key = field[1]
+    local key, group = field[1], ns.groups[field.page]
     self.store:Set(key, value)
     if key == "sound" then self:Sound() end
-    if field.page == 2 then self:ApplyLook() end
-    if key == "launcher" then self:Badges() end
     if key == "showMinimapIcon" then self:UpdateMinimapIcon() end
-    if transcriptOptions[key] then self:ReflowMessages() end
-    if key == "previews" and self.history:IsVisible() then self:Results() end
+    if key == "streamer" or key == "conceal" then
+        self.revealed = nil
+        self.editor.cancel()
+        if self.opts.streamer then
+            self.nameBox:SetText("")
+            self:ResetHistorySearch()
+            if GameTooltip then GameTooltip:Hide() end
+        end
+    end
+    if group.visual then self:ApplyLook()
+    else self:UpdateTabs() end
+    if self.store.active then self:UpdateRecipient(self.store.active) end
+    self:UpdateComposer()
+    if group[1]=="Time" or group[1]=="Chat" or key=="streamer" or key=="conceal" then self:ReflowMessages() end
+    if self.history:IsVisible() then self:Results() end
+    self:ApplyAlerts()
     self:RefreshOptions()
+end
+
+local customRoles = {
+    {"accent","Accent"}, {"ink","Highlight"}, {"base","Background"}, {"panel","Panel"},
+    {"active","Selection"}, {"text","Labels"}, {"soft","Secondary"}, {"edge","Border"},
+}
+
+function UI:ColorEditor(bar)
+    local role = customRoles[bar.index]
+    bar.role.caption:SetText(ns.L(role[2]))
+    bar.hex:SetText(self:Hex(role[1]))
+    bar.apply.caption:SetText(ns.L("Apply custom"))
+end
+
+function UI:BuildColorEditor(panel)
+    local bar = self:Frame(panel,16,265,488,36)
+    panel.custom, bar.index = bar,1
+    bar.role = self:Button(bar,0,0,146,32,"",function(b)
+        MenuUtil.CreateContextMenu(b,function(_,root)
+            for i,role in ipairs(customRoles) do
+                root:CreateButton(ns.L(role[2]),function()
+                    bar.index=i
+                    self:ColorEditor(bar)
+                end)
+            end
+        end)
+    end)
+    self:Text(bar,153,0,16,32,"#",14,"soft")
+    bar.hex = self:Edit(bar,169,0,120,32,"007AFF",12)
+    local function apply()
+        local hex = bar.hex:GetText():match("^#?(%x%x%x%x%x%x)$")
+        if not hex then bar.apply.caption:SetText(ns.L("Use six hex digits")) return end
+        local db = self.store.db
+        if type(db.custom)~="table" then db.custom={} end
+        db.custom[customRoles[bar.index][1]] = hex
+        bar.hex:ClearFocus()
+        self:SetOption(ns.fields.theme,"Custom")
+    end
+    bar.apply = self:Button(bar,301,0,187,32,"Apply custom",apply)
+    bar.hex:SetScript("OnEnterPressed",apply)
 end
 
 function UI:BuildDropdown(row)
@@ -217,15 +161,21 @@ function UI:BuildDropdown(row)
         end
         for _, value in ipairs(field[3]) do
             local _, label = ns.Choice(field, value)
-            root:CreateRadio(label, selected, choose, value)
+            root:CreateRadio(ns.L(label), selected, choose, value)
         end
     end)
 end
 
 function UI:BuildOptions(p)
     p.categories, p.controls = {}, {}
+    local function jump(delta)
+        local page = math.floor((p.category-1)/4) + delta
+        if page>=0 and page*4<#ns.groups then self:Category(p,page*4+1) end
+    end
+    p.prev = self:Button(p,6,4,28,30,"",function() jump(-1) end,"Previous settings","Left")
+    p.next = self:Button(p,486,4,28,30,"",function() jump(1) end,"More settings","Right")
     for i, group in ipairs(ns.groups) do
-        p.categories[i] = self:Button(p, 16+(i-1)*124, 4, 116, 30, group[1], function() self:Category(p, i) end)
+        p.categories[i] = self:Button(p, 36+(i-1)%4*113, 4, 108, 30, group[1], function() self:Category(p, i) end)
     end
     for i = 1, 6 do
         local f = self:Frame(p, 16, 0, 488, 38)
@@ -240,6 +190,15 @@ function UI:BuildOptions(p)
         row.switch.fill = self:Round(row.switch, 0, 0, 44, 24, 11, "edge")
         row.knob = self:Icon(row.switch, 3, 3, 18, "Round", "white")
         row.state = self:Text(row.switch, -62, 0, 51, 24, "", 13, "soft", "RIGHT")
+    end
+    self:BuildColorEditor(p)
+    p.example = self:Frame(p,16,309,488,36)
+    p.example.samples = {}
+    for i,text in ipairs({"Ready to go?", "On my way!"}) do
+        local x, out = (i-1)*258, i==2
+        local sample = self:Round(p.example,x,0,230,36,13,self:BubbleRole(out))
+        self:Text(p.example,x+5,0,220,36,text,"message",out and "outgoing" or "incoming","CENTER")
+        p.example.samples[i] = {fill=sample,out=out}
     end
     p.resetLook = self:Button(p, 172, 270, 176, 30, "Reset appearance", function() self:ResetAppearance() end)
     p.privacy = self:Text(p, 12, 209, 496, 32, "Saved history will be cleared at logout or reload.", 13, "ink", "CENTER")

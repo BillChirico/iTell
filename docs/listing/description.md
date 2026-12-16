@@ -23,7 +23,7 @@ Click the floating speech bubble or type `/it`. The pencil opens **New whisper**
 
 Already know the name? Type `/it Mira Vale` to go straight to the reply box.
 
-For **Battle.net**, send or receive a whisper through the game. iTell opens a separate tab labeled with the full BattleTag and checks the recipient again when you reply. Your regular chat window and reply key keep working.
+For **Battle.net**, choose a verified friend in New whisper, enter their full BattleTag or send or receive a whisper through the game. iTell opens a separate tab labeled with the full BattleTag and checks the recipient again when you reply. Your regular chat window and reply key keep working.
 
 ## Find the message you remember
 
@@ -35,7 +35,7 @@ Who said they’d meet you on the boat to Booty Bay? Click the clock, type `boat
 
 > **This session** keeps new messages out of saved history. Leaving it selected when you log out or reload also clears previously saved conversations for that character.
 
-## Four themes, one familiar layout
+## Fourteen themes, one familiar layout
 
 Try **iMessage Blue** for the classic look, **Lagoon** for teal, **Ember** for warm tones, or **Orchid** for violet. Click the sliders or go to **Menu → Options → AddOns → iTell**. Changes apply immediately to your current character.
 
@@ -50,6 +50,14 @@ Try **iMessage Blue** for the classic look, **Lagoon** for teal, **Ember** for w
 Set **Open for incoming whispers** to **Outside combat** and turn on **Silence extra sound in combat**. When you’re ready, click the unread count on the floating speech bubble to catch up.
 
 For one busy conversation, choose **Mute**. iTell keeps counting unread messages while silencing its sound, popup, and taskbar flash for that tab. The game’s own notifications still follow your WoW settings.
+
+## More ways to stay in touch
+
+- Pin a tab, mark a favorite, drag tabs to reorder them or insert a quick reply from **+**.
+- Search inside a conversation, copy or quote a message and return to the same line after switching tabs.
+- Use **Threads** or **Messages** in History to filter by day, sender type, unread, favorites or item links.
+- Open the bell to review unread messages and requests. Enable compact toasts or a post-combat summary in settings.
+- Use `/it private` to pause message saving until you toggle it off or reload. Explicit contact preferences still save the identity. Use `/it streamer` to mask iTell while sharing your screen. Normal chat follows its own settings.
 
 ## Quick commands
 
@@ -68,4 +76,4 @@ Every command works with both `/it` and `/itell`.
 
 Created by **Bill Chirico** · [Download iTell](https://github.com/BillChirico/iTell/releases/latest) · [Installation and full guide](https://github.com/BillChirico/iTell#readme)
 
-*These previews use iTell’s interface rendered offline with fictional conversations.*
+*These earlier previews show fictional conversations rendered offline. The current release adds more controls and themes.*

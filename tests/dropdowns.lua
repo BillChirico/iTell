@@ -10,7 +10,8 @@ local expected = {
     sound = {"Game sound only", "Whisper", "Map ping", "Bell", "Battle.net", "Quest complete",
              "Epic loot", "Page turn", "Soft click", "Ready check", "Raid warning"},
     launcher = {"When minimized", "Always", "Only with unread", "Hidden"},
-    theme = {"iMessage Blue", "Lagoon", "Ember", "Orchid"},
+    theme = {"iMessage Blue", "Lagoon", "Ember", "Orchid", "iMessage Dark", "iMessage Light",
+             "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "WoW Classic", "Class Color", "Custom"},
     scale = {"80%", "90%", "100%", "110%", "120%", "130%"},
     typeface = {"Open Sans", "Liberation Sans", "Game UI", "Game chat"},
     font = {"12", "13", "14", "15", "16", "18", "20"},
@@ -57,4 +58,4 @@ c.click(ui.settings.categories[2])
 c.click(ui.settings.resetLook)
 assert(store.options.scale == 100 and store.options.font == 14 and store.options.opacity == 95)
 assert(store.options.sound == "raid" and store.options.retention == -1)
-print("dropdowns: 11 complete menus, saved selections, direct choices, switches and reset passed")
+print("dropdowns: 11 original menus, saved selections, direct choices, switches and reset passed")

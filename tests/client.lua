@@ -127,7 +127,15 @@ function widget:GetVerticalScroll() return self._scroll end
 function widget:GetVerticalScrollRange() return math.max(0, self._child:GetHeight() - self:GetHeight()) end
 function widget:SetVerticalScroll(n) self._scroll = math.max(0, math.min(n, self:GetVerticalScrollRange())) end
 function widget:SetClipsChildren(value) self._clip = value end
-function widget:SetSize(w, h) self._width, self._height = w, h end
+function widget:SetSize(w, h)
+    if self._width==w and self._height==h then return end
+    self._width, self._height = w, h
+    client.fire(self,"OnSizeChanged",w,h)
+end
+function widget:SetResizable(on) self._resizable = on end
+function widget:SetResizeBounds(...) self.bounds = {...} end
+function widget:StartSizing(edge) self.sizing = edge end
+function widget:IsMouseOver() return self == client.hover end
 function widget:SetWidth(w) self._width = w end
 function widget:SetHeight(h) self._height = h end
 function widget:GetWidth() return self._width or 0 end

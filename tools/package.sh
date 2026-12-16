@@ -10,7 +10,7 @@ trap 'rm -rf "$work"' EXIT
 addon="iTell"
 install="$work/$addon"
 git archive --format=zip --prefix="$addon/" --output="$work/addon.zip" HEAD -- \
-    "$addon.toc" src media LICENSE README.md
+    "$addon.toc" Bindings.xml src media LICENSE README.md
 unzip -q "$work/addon.zip" -d "$work"
 
 if ! grep -Fxq "## Title: $addon" "$install/$addon.toc"; then

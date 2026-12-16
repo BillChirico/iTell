@@ -1,22 +1,20 @@
 local _, ns = ...
 local Store = {}
 Store.__index = Store
+local LINE_LIMIT, THREAD_LIMIT = 150, 60
 
 local function recentFirst(a, b)
+    if a.serial == b.serial then return a.key < b.key end
     return a.serial > b.serial
 end
 
-local function indexOf(tabs, thread)
-    for i, t in ipairs(tabs) do
-        if t == thread then return i end
+local function indexOf(list, value)
+    for i, item in ipairs(list) do
+        if item == value then return i end
     end
 end
 
-local function byTab(a, b)
-    return a.tab < b.tab
-end
-
-local function incoming(lines)
+local function countIncoming(lines)
     local n = 0
     for _, line in ipairs(lines) do
         if not line.out then n = n + 1 end
@@ -24,69 +22,192 @@ local function incoming(lines)
     return n
 end
 
+local function tableOrEmpty(value)
+    return type(value) == "table" and value or {}
+end
+
+local function number(value)
+    if type(value) == "number" and value >= 0 and value < 1e14 then return math.floor(value) end
+end
+
+local function label(value)
+    if type(value) == "string" and #value > 0 and #value <= 255 and not value:find("[|%c]") then return value end
+end
+
+local anchors = {CENTER=true, LEFT=true, RIGHT=true, TOP=true, BOTTOM=true,
+    TOPLEFT=true, TOPRIGHT=true, BOTTOMLEFT=true, BOTTOMRIGHT=true}
+local function position(value)
+    if type(value) == "table" and anchors[value.point] and anchors[value.relative]
+        and type(value.x) == "number" and math.abs(value.x) < 1e6
+        and type(value.y) == "number" and math.abs(value.y) < 1e6 then
+        return {point=value.point, relative=value.relative, x=value.x, y=value.y}
+    end
+end
+
+-- Validate identities without using live APIs at login. The transport verifies
+-- the actual recipient again before sending.
+local function validContact(t)
+    if type(t) ~= "table" or not label(t.name) then return false end
+    if t.tag then
+        return label(t.tag) and t.tag:match("^([^#%s]+)#%d+$") == t.name and t.key == "bn:" .. t.tag:lower()
+    end
+    return t.key == "wow:" .. t.name:lower()
+end
+
+local function newThread(peer)
+    return {key=peer.key, name=peer.name, tag=peer.tag, lines={}, eligible={}, unread=0, serial=0,
+        privacy="default"}
+end
+
+local function cutoff(options, t, now)
+    local days = t.privacy == "day" and 1 or options.retention
+    return days > 0 and now - days * 86400 or 0
+end
+
+local function preferences(t, now)
+    local p = {}
+    if t.muted == true then p.muted = true end
+    if number(t.muteUntil) and t.muteUntil > now then p.muteUntil = t.muteUntil end
+    if t.pinned == true then p.pinned = true end
+    if t.favorite == true then p.favorite = true end
+    if t.hidePreviews == true then p.hidePreviews = true end
+    if t.acceptedByUser == true then p.acceptedByUser = true end
+    if t.privacy == "never" or t.privacy == "day" then p.privacy = t.privacy end
+    if ns.sounds[t.sound] or t.sound == "off" then p.sound = t.sound end
+    p.alias = label(t.alias)
+    return p
+end
+
+local function renumber(tabs)
+    for i, t in ipairs(tabs) do t.tab = i end
+end
+
+local function restoreHistory(self, saved, now)
+    if not validContact(saved) or type(saved.lines) ~= "table" then return end
+    local t = self.threads[saved.key] or newThread(saved)
+    if t.privacy == "never" or #t.lines > 0 then return end
+    local minTime = cutoff(self.options, t, now)
+    for i = math.max(1, #saved.lines - LINE_LIMIT + 1), #saved.lines do
+        local line = saved.lines[i]
+        if type(line) == "table" and not line.private and type(line.text) == "string" and line.text:find("%S")
+            and not line.text:find("|Hcensoredmessage:", 1, true)
+            and number(line.at) and line.at >= minTime and line.at <= 32503680000 then
+            local item = {text=line.text, at=number(line.at), out=line.out == true,
+                serial=number(line.serial) or number(saved.serial) or 0}
+            t.lines[#t.lines+1] = item
+            t.eligible[#t.eligible+1] = item
+        end
+    end
+    local last = t.lines[#t.lines]
+    if not last then return end
+    t.activity, t.serial = last.at, last.serial
+    t.unread = math.min(number(saved.unread) or 0, countIncoming(t.lines))
+    if saved.muted == true then t.muted = true end -- v1.1 and earlier
+    t.accepted = t.acceptedByUser or saved.accepted == true or countIncoming(t.lines) < #t.lines
+    t.request = not t.accepted and saved.request == true
+    last.request = t.request or nil
+    self.serial = math.max(self.serial, t.serial)
+    self.threads[t.key] = t
+    if self.options.restore then t.tab = number(saved.tab) end
+end
+
 function ns.NewStore(db)
-    db.options = db.options or {}
+    db = tableOrEmpty(db)
+    db.options = tableOrEmpty(db.options)
+    db.launcher, db.window = position(db.launcher), position(db.window)
     local self = setmetatable({
-        db = db, options = db.options, drafts = {}, threads = {}, tabs = {}, serial = 0,
+        db=db, options=db.options, drafts={}, threads={}, tabs={}, closed={}, serial=0, private=false,
     }, Store)
     for k, field in pairs(ns.fields) do
         if not ns.Choice(field, self.options[k]) then self.options[k] = field.default end
     end
-    local days = self.options.retention
-    local cutoff = days > 0 and time() - days * 86400 or 0
-    for _, thread in ipairs(days ~= 0 and db.history or {}) do
-        local lines = thread.lines
-        while lines[1] and lines[1].at < cutoff do table.remove(lines, 1) end
-        if #lines > 0 then
-            thread.unread = math.min(thread.unread, incoming(lines))
-            self.threads[thread.key] = thread
-            self.serial = math.max(self.serial, thread.serial)
-            if thread.tab and self.options.restore then
-                table.insert(self.tabs, thread)
-            else
-                thread.tab = nil
-            end
+    local now = time()
+    for key, p in pairs(tableOrEmpty(db.contacts)) do
+        if validContact(p) and p.key == key then
+            local t = newThread(p)
+            for k, value in pairs(preferences(p, now)) do t[k] = value end
+            t.accepted = t.acceptedByUser
+            if t.pinned and self.options.restore then t.tab = number(p.tab) end
+            self.threads[key] = t
         end
     end
-    table.sort(self.tabs, byTab)
+    if self.options.retention ~= 0 then
+        for i, saved in ipairs(tableOrEmpty(db.history)) do
+            if i > THREAD_LIMIT then break end
+            restoreHistory(self, saved, now)
+        end
+    end
+    for _, t in pairs(self.threads) do
+        if t.tab then self.tabs[#self.tabs+1] = t end
+    end
+    table.sort(self.tabs, function(a, b)
+        if a.pinned ~= b.pinned then return a.pinned == true end
+        if a.tab == b.tab then return a.key < b.key end
+        return a.tab < b.tab
+    end)
+    renumber(self.tabs)
+    self.retainedSerial = self.serial
     self.active = self.threads[db.selected]
     if not self.active or not self.active.tab then self.active = self.tabs[1] end
-    -- Rebuild the persisted copy on PLAYER_LOGOUT, including UI reloads.
-    db.history, db.selected = nil, nil
+    db.history, db.selected, db.contacts = nil, nil, nil
     return self
 end
 
--- Keep saved variables bounded even when there are many live tabs. Drafts and
--- Battle.net routing IDs never go into the saved table.
-function Store:Save()
-    local db = self.db
-    db.history, db.selected = nil, nil
-    if self.options.retention == 0 then return end
-    local history, candidates = {}, {}
-    for _, thread in pairs(self.threads) do
-        if #thread.lines > 0 then table.insert(candidates, thread) end
+local function savedThread(t, minTime)
+    local unseen, remaining = {}, t.unread
+    for i = #t.lines, 1, -1 do
+        if remaining == 0 then break end
+        if not t.lines[i].out then
+            unseen[t.lines[i]] = true
+            remaining = remaining - 1
+        end
     end
-    table.sort(candidates, recentFirst)
-    local days = self.options.retention
-    local cutoff = days > 0 and time() - days * 86400 or 0
-    for _, t in ipairs(candidates) do
-        local lines, unread, seen = {}, 0, 0
-        local total = incoming(t.lines)
-        for _, line in ipairs(t.lines) do
-            if not line.out then seen = seen + 1 end
-            if not line.private and line.at >= cutoff then
-                lines[#lines+1] = line
-                if not line.out and seen > total - t.unread then unread = unread + 1 end
+    local lines, unread, accepted, request = {}, 0, t.acceptedByUser
+    for _, line in ipairs(t.eligible) do
+        if not line.private and line.at >= minTime then
+            -- Whitelist fields so cached text and transient UI state stay local.
+            lines[#lines+1] = {at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
+            if unseen[line] then unread = unread + 1 end
+            if line.out then accepted = true end
+            request = line.request
+        end
+    end
+    return {key=t.key, name=t.name, tag=t.tag, tab=t.tab, serial=lines[#lines].serial,
+        lines=lines, unread=unread, accepted=accepted, request=not accepted and request or nil}
+end
+
+-- Private traffic can fill the live window without evicting older saved
+-- messages. Rank only eligible lines and copy at most 60 conversations.
+function Store:Save()
+    local db, now = self.db, time()
+    db.history, db.selected, db.contacts = nil, nil, {}
+    local candidates = {}
+    for _, t in pairs(self.threads) do
+        local p = preferences(t, now)
+        if next(p) then
+            p.key, p.name, p.tag = t.key, t.name, t.tag
+            if p.pinned then p.tab = t.tab end
+            db.contacts[t.key] = p
+        end
+        if self.options.retention ~= 0 and t.privacy ~= "never" then
+            local minTime = cutoff(self.options, t, now)
+            for i = #t.eligible, 1, -1 do
+                local line = t.eligible[i]
+                if not line.private and line.at >= minTime then
+                    candidates[#candidates+1] = {key=t.key, serial=line.retainedSerial or line.serial, minTime=minTime}
+                    break
+                end
             end
         end
-        if #lines > 0 then
-            history[#history+1] = {key=t.key, name=t.name, tag=t.tag, muted=t.muted,
-                tab=t.tab, serial=t.serial, lines=lines, unread=unread}
-            if t == self.active then db.selected = t.key end
-            if #history == 60 then break end
-        end
     end
-    db.history = history
+    if self.options.retention == 0 then return end
+    table.sort(candidates, recentFirst)
+    db.history = {}
+    for i = 1, math.min(#candidates, THREAD_LIMIT) do
+        local t = self.threads[candidates[i].key]
+        db.history[i] = savedThread(t, candidates[i].minTime)
+        if t.tab and t == self.active then db.selected = t.key end
+    end
 end
 
 function Store:Set(key, value)
@@ -98,61 +219,171 @@ function Store:Set(key, value)
 end
 
 function Store:ResetLook()
-    for i = 2, #ns.groups[2] do
-        local field = ns.groups[2][i]
-        self:Set(field[1], field.default)
+    for _, group in ipairs(ns.groups) do
+        if group.visual then
+            for i = 2, #group do
+                local field = group[i]
+                self:Set(field[1], field.default)
+            end
+        end
     end
     self.db.window, self.db.launcher = nil, nil
+    self.db.custom, self.db.size = nil, nil
+end
+
+function Store:SetPrivate(enabled)
+    self.private = enabled == true
+end
+
+function Store:IsPrivate(t)
+    return self.private or self.options.retention == 0 or (t and t.privacy == "never") or false
+end
+
+function Store:HistoryPreview(t, line)
+    if not self.options.previews or self.options.streamer or t.hidePreviews or t.request
+        or self:IsPrivate(t) or (line and line.private) then return end
+    return line and line.text or self.drafts[t.key]
+end
+
+function Store:SetPrivacy(t, mode)
+    if mode ~= "default" and mode ~= "never" and mode ~= "day" then return end
+    t.privacy = mode
+    if mode == "never" then
+        t.eligible = {}
+        for _, line in ipairs(t.lines) do line.private = true end
+    end
+end
+
+function Store:IsMuted(t)
+    if t.muteUntil and t.muteUntil > 0 and t.muteUntil <= time() then t.muteUntil = nil end
+    return t.muted or t.muteUntil ~= nil
+end
+
+function Store:MuteFor(t, seconds)
+    t.muted = nil
+    t.muteUntil = seconds == 0 and 0 or time() + seconds
+end
+
+function Store:Move(t, index)
+    if not t.tab then return end
+    table.remove(self.tabs, t.tab)
+    local first = 1
+    while self.tabs[first] and self.tabs[first].pinned do first = first + 1 end
+    local lo, hi = t.pinned and 1 or first, t.pinned and first or #self.tabs+1
+    table.insert(self.tabs, math.max(lo, math.min(hi, index)), t)
+    renumber(self.tabs)
+end
+
+function Store:Pin(t, enabled)
+    t.pinned = enabled or nil
+    if t.pinned and not t.tab then self:Open(t) end
+    self:Move(t, t.pinned and 1 or #self.tabs)
+end
+
+function Store:Favorite(t, enabled)
+    t.favorite = enabled or nil
 end
 
 function Store:Open(peer)
-    local thread = self.threads[peer.key]
-    if not thread then
-        thread = {key=peer.key, name=peer.name, tag=peer.tag, lines={}, unread=0, serial=0}
-        self.threads[peer.key] = thread
+    local t = self.threads[peer.key]
+    if not t then
+        t = newThread(peer)
+        self.threads[t.key] = t
     end
-    if not thread.tab then
-        local last = self.tabs[#self.tabs]
-        thread.tab = last and last.tab + 1 or 1
-        table.insert(self.tabs, thread)
+    if not t.tab then
+        local recent = indexOf(self.closed, t)
+        if recent then table.remove(self.closed, recent) end
+        t.tab = #self.tabs+1
+        self.tabs[t.tab] = t
+        if t.pinned then self:Move(t, 1) end
     end
-    return thread
+    return t
 end
 
-function Store:Add(peer, text, out)
-    local thread = self:Open(peer)
+function Store:Add(peer, text, out, details)
+    details = details or {}
+    local t
+    if details.keepClosed then
+        t = self.threads[peer.key] or newThread(peer)
+        self.threads[peer.key] = t
+    else
+        t = self:Open(peer)
+    end
     self.serial = self.serial + 1
-    thread.serial = self.serial
-    thread.name = peer.name
-    local lines = thread.lines
-    if #lines >= 150 then
+    t.serial = self.serial
+    t.name = peer.name
+    if peer.tag and peer.key == "bn:" .. peer.tag:lower() then t.tag = peer.tag end
+    local lines = t.lines
+    if #lines >= LINE_LIMIT then
         table.remove(lines, 1)
-        thread.unread = math.min(thread.unread, incoming(lines))
+        t.unread = math.min(t.unread, countIncoming(lines))
     end
-    local private = self.options.retention == 0 or nil
-    table.insert(lines, { at=time(), text=text, out=out, private=private })
-    if not out then thread.unread = thread.unread + 1 end
-    return thread
+    t.activity = time()
+    local line = {at=details.at or t.activity, text=text, out=out, serial=t.serial,
+        private=(details.private or self:IsPrivate(t)) or nil}
+    lines[#lines+1] = line
+    if not line.private then
+        self.retainedSerial = self.retainedSerial + 1
+        line.retainedSerial = self.retainedSerial
+        if #t.eligible >= LINE_LIMIT then table.remove(t.eligible, 1) end
+        t.eligible[#t.eligible+1] = line
+    end
+    if not out then t.unread = t.unread + 1 end
+    return t
 end
 
-function Store:Select(thread)
+function Store:Select(thread, keepUnread)
     self.active = thread and self:Open(thread)
-    if thread then thread.unread = 0 end
+    if thread and not keepUnread then thread.unread = 0 end
 end
 
-function Store:Close(thread)
-    local i = indexOf(self.tabs, thread)
-    if not i then return end
+function Store:Close(t)
+    if not t.tab then return end
+    local i = t.tab
     table.remove(self.tabs, i)
-    thread.tab = nil
-    -- A dismissed unread tab should not immediately reopen from the launcher.
-    thread.unread = 0
-    if self.active == thread then self.active = self.tabs[i] or self.tabs[i-1] end
+    renumber(self.tabs)
+    t.tab, t.unread = nil, 0
+    self.closed[#self.closed+1] = t
+    if self.active == t then self.active = self.tabs[i] or self.tabs[i-1] end
 end
 
-function Store:Delete(thread)
-    self:Close(thread)
-    self.threads[thread.key], self.drafts[thread.key] = nil, nil
+function Store:Reopen()
+    local t = table.remove(self.closed)
+    if t then return self:Open(t) end
+end
+
+function Store:Clear(t)
+    if self.onClear then self:onClear(t) end
+    if self.lastSender == t then self.lastSender = nil end
+    t.scroll, t.request = nil, nil
+    t.lines, t.eligible, t.unread, t.serial, t.activity = {}, {}, 0, 0, nil
+end
+
+function Store:DeleteLine(t, line)
+    local i = indexOf(t.lines, line)
+    if not i then return false end
+    if not line.out then
+        local after = 0
+        for j = i+1, #t.lines do if not t.lines[j].out then after = after+1 end end
+        if after < t.unread then t.unread = t.unread-1 end
+    end
+    table.remove(t.lines, i)
+    if t.scroll and (t.scroll.line == line or t.scroll.next == line) then t.scroll = nil end
+    local saved = indexOf(t.eligible, line)
+    if saved then table.remove(t.eligible, saved) end
+    local last = t.lines[#t.lines]
+    t.activity, t.serial = last and last.at, last and last.serial or 0
+    if not last then t.request = nil end
+    if self.onDeleteLine then self:onDeleteLine(t, line) end
+    return true
+end
+
+function Store:Delete(t)
+    self:Clear(t)
+    self:Close(t)
+    local i = indexOf(self.closed, t)
+    if i then table.remove(self.closed, i) end
+    self.threads[t.key], self.drafts[t.key] = nil, nil
 end
 
 function Store:Unread()
@@ -164,31 +395,80 @@ end
 function Store:NextUnread()
     local first
     for _, t in pairs(self.threads) do
-        if t.unread > 0 and (not first or t.serial < first.serial) then first = t end
+        if not t.request and t.unread > 0 and (not first or t.serial < first.serial) then first = t end
     end
     return first
 end
 
-function Store:Find(query)
-    query = query:lower()
-    local list, previews, matches = {}, {}, {}
+-- Ignore hidden link IDs and texture paths while matching the displayed words.
+function ns.PlainText(text)
+    return (text:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        :gsub("|T.-|t", ""):gsub("|A.-|a", ""))
+end
+
+local function contains(text, query)
+    return text and text:lower():find(query, 1, true) ~= nil
+end
+
+local function lineMatches(line, query, filters, since)
+    if filters.direction == "in" and line.out or filters.direction == "out" and not line.out then return false end
+    if filters.items and not line.text:find("|Hitem:", 1, true) then return false end
+    if line.at < since then return false end
+    if filters.on and date("%Y-%m-%d", line.at) ~= filters.on then return false end
+    if query == "" then return true end
+    -- Immutable lines own their search cache. Removing a line releases its cache too.
+    if not line.search then line.search = ns.PlainText(line.text):lower() end
+    return line.search:find(query, 1, true) ~= nil
+end
+
+function Store:MatchingLines(t, query, filters)
+    query, filters = query:lower(), filters or {}
+    local since = filters.days and time()-filters.days*86400 or 0
+    local matches = {}
+    for i, line in ipairs(t.lines) do
+        if lineMatches(line, query, filters, since) then matches[#matches+1] = i end
+    end
+    return matches
+end
+
+local function matchesThread(store, t, filters)
+    if not t.tab and #t.lines == 0 and not t.favorite and not t.pinned and not store.drafts[t.key]
+        and not filters.muted then return false end
+    if filters.source == "wow" and t.tag or filters.source == "bn" and not t.tag then return false end
+    if filters.unread and t.unread == 0 or filters.closed and t.tab then return false end
+    if filters.muted and not store:IsMuted(t) or filters.favorite and not t.favorite then return false end
+    if filters.requests and not t.request then return false end
+    return true
+end
+
+-- The first three results preserve the conversation lookup used by the rest of
+-- the UI. The fourth contains every matching line index, oldest first.
+function Store:Find(query, filters)
+    query, filters = query:lower(), filters or {}
+    local list, previews, matches, hits = {}, {}, {}, {}
+    local lineFilter = filters.days or filters.on or filters.direction or filters.items or filters.messages
     for _, t in pairs(self.threads) do
-        local line = t.lines[#t.lines]
-        if not (t.tag or t.name):lower():find(query, 1, true) then
-            line = nil
-            for i = #t.lines, 1, -1 do
-                if t.lines[i].text:lower():find(query, 1, true) then
-                    line = t.lines[i]
-                    matches[t.key] = i
-                    break
+        if matchesThread(self, t, filters) then
+            local name = contains(t.alias, query) or contains(t.tag or t.name, query)
+            local indexes, index
+            if query ~= "" or lineFilter then
+                indexes = self:MatchingLines(t, query, filters)
+                index = indexes[#indexes]
+                if not index and name and lineFilter and not filters.messages then
+                    -- A matching name still qualifies, but don't count unrelated
+                    -- lines in the filtered date range as text matches.
+                    local eligible = self:MatchingLines(t, "", filters)
+                    index = eligible[#eligible]
                 end
             end
-        end
-        if line or #t.lines == 0 and t.name:lower():find(query, 1, true) then
-            table.insert(list, t)
-            previews[t.key] = line and line.text or self.drafts[t.key]
+            if index or name and not lineFilter then
+                list[#list+1] = t
+                local line = t.lines[index or #t.lines]
+                previews[t.key] = self:HistoryPreview(t, line)
+                hits[t.key], matches[t.key] = indexes, index
+            end
         end
     end
     table.sort(list, recentFirst)
-    return list, previews, matches
+    return list, previews, matches, hits
 end

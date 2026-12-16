@@ -74,3 +74,20 @@ render("Options", function(x, y)
         if dy*dy + dx*dx <= 6.7^2 or rail(x,dy) then return true end
     end
 end)
+
+local handle = stroke(40,40, 55,55)
+render("Find", function(x,y)
+    return math.abs(math.sqrt((x-26)^2+(y-26)^2)-18) <= 2.65 or handle(x,y)
+end)
+local bell = stroke(10,46, 14,39, 16,22, 18,16, 24,11, 32,9, 40,11, 46,16, 48,22,
+    50,39, 54,46, 10,46)
+local chime = stroke(26,53, 29,56, 35,56, 38,53)
+render("Bell", function(x,y) return bell(x,y) or chime(x,y) end)
+local diagonal, corner = stroke(9,55, 55,9), stroke(33,55, 55,33)
+render("Grip", function(x,y) return diagonal(x,y) or corner(x,y) end)
+local mute = stroke(10,25, 19,25, 32,14, 32,50, 19,39, 10,39, 10,25)
+local strike, cross = stroke(41,25, 55,39), stroke(41,39, 55,25)
+render("Muted", function(x,y) return mute(x,y) or strike(x,y) or cross(x,y) end)
+local pin = stroke(11,39, 39,11, 53,25, 25,53, 11,39)
+local needle = stroke(18,46, 7,57)
+render("Pin", function(x,y) return pin(x,y) or needle(x,y) end)

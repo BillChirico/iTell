@@ -1,0 +1,101 @@
+local function setup()
+    local c=dofile("tests/client.lua")
+    local ns=c.load()
+    c.event("ADDON_LOADED","iTell")
+    return c,ns,ns.ui
+end
+local c,ns,ui=setup()
+-- A translation affects new labels, never saved IDs or roster data.
+ns.locales.enUS={["Color theme"]="Palette",["Mira Vale"]="Player",["Alert frequency"]="Frequency"}
+ui:ShowOptions()
+c.click(ui.settings.categories[2])
+assert(ui.settings.controls[1].label:GetText()=="Palette")
+assert(ui.opts.theme=="iMessage Blue")
+ui:Start("Mira Vale")
+assert(ui.recipient:GetText()=="Mira Vale")
+ns.locales.enUS=nil
+local f,p=ui.frame,ui.settings
+local function set(k,v) ui:SetOption(ns.fields[k],v) end
+SlashCmdList.ITELL("Mira Vale")
+ui.input:SetText("Stay here")
+c.event("CHAT_MSG_WHISPER","Hello","Mira Vale")
+c.event("CHAT_MSG_WHISPER_INFORM","Hello","Mira Vale")
+c.fire(ui.grip,"OnDragStart")
+assert(f.sizing=="BOTTOMRIGHT" and f.bounds[1]==520 and f.bounds[2]==398)
+f:SetSize(760,548)
+c.fire(ui.grip,"OnDragStop")
+assert(ui.log:GetWidth()==728 and ui.log:GetHeight()==362 and ui.input:GetWidth()==653)
+assert(ui.input:GetText()=="Stay here")
+set("tabCount",6)
+set("buttonSize",56)
+set("fade",true)
+c.hover=nil
+ui.input:ClearFocus()
+c.fire(f,"OnUpdate",6)
+assert(f._alpha==.45)
+ui:FindMessage()
+c.fire(f,"OnUpdate",6)
+assert(f._alpha==1, "typing a search must keep the window visible")
+ui:FindMessage()
+c.hover=f
+c.fire(f,"OnUpdate",1)
+assert(f._alpha==1)
+set("lock",true)
+assert(not ui.grip:IsShown())
+c.event("PLAYER_LOGOUT")
+c,ns,ui=setup()
+p,f=ui.settings,ui.frame
+assert(f:GetWidth()==760 and ui.launcher:GetScale()==56/44 and not ui.grip:IsShown())
+ui:ShowOptions()
+local visited={}
+repeat
+    for index,b in ipairs(p.categories) do
+        if b:IsVisible() then
+            c.click(b)
+            local group=ns.groups[index]
+            assert(p.category==index and #group<=7)
+            for i=2,#group do
+                local field=group[i]
+                local row=p.controls[i-1]
+                assert(row.frame:IsVisible() and row.field==field and ns.fields[field[1]]==field)
+                assert(not visited[field[1]])
+                visited[field[1]]=true
+                if row.dropdown:IsVisible() then
+                    assert(#c.click(row.dropdown)==#field[3])
+                else
+                    assert(row.switch:IsVisible())
+                end
+            end
+        end
+    end
+    if not p.next:IsEnabled() then break end
+    c.click(p.next)
+until false
+for key in pairs(ns.fields) do assert(visited[key],key) end
+while p.prev:IsEnabled() do c.click(p.prev) end
+c.click(p.categories[2])
+for _,theme in ipairs(ns.fields.theme[3]) do
+    c.choose(p.controls[1],theme)
+    for _,role in ipairs({"ink","base","accent","incoming","outgoing","badge"}) do
+        assert(ui:Hex(role):match("^%x%x%x%x%x%x$"))
+    end
+end
+c.click(p.next)
+c.click(p.categories[6])
+assert(p.example:IsVisible() and p.custom:IsVisible())
+p.custom.hex:SetText("no")
+c.click(p.custom.apply)
+assert(not iTellDB.custom)
+p.custom.hex:SetText("#a1b2c3")
+c.click(p.custom.apply)
+assert(ui:Hex("accent")=="a1b2c3" and ui.opts.theme=="Custom")
+c.choose(p.controls[1],"Teal")
+assert(ui:Hex("incomingFill")=="008580")
+set("compact",true)
+assert(f:GetScale()==.84)
+set("streamer",true)
+ui:ResetAppearance()
+assert(ui.opts.streamer and ui.opts.theme=="iMessage Blue" and ui:Hex("accent")=="007AFF")
+assert(not iTellDB.custom and not iTellDB.size and f:GetWidth()==520 and ui.opts.tabCount==3)
+assert(ui.opts.incomingFill=="Theme" and ui.launcher:GetScale()==1 and ui.grip:IsShown())
+print("customize: every settings page, resize, fade, launcher, custom colors and visual reset passed")

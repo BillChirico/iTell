@@ -1,0 +1,218 @@
+local _, ns = ...
+local UI = ns.UI
+
+-- Preserve a search within this login, including its page. Switching to streamer
+-- mode clears it, so an old query cannot reveal names or message contents.
+function UI:ShowHistory()
+    self:Panel(self.history)
+    self.filterPanel:Hide()
+    self:Results()
+    self.search:SetFocus()
+end
+
+function UI:ResetHistorySearch()
+    self.historyFilters, self.historyPage = {}, 0
+    self.filterPanel:Hide()
+    if self.search:GetText() == "" then self:Results(0) else self.search:SetText("") end
+end
+
+local function messageOrder(a, b)
+    if a.line.at ~= b.line.at then return a.line.at > b.line.at end
+    if a.line.serial ~= b.line.serial then return a.line.serial > b.line.serial end
+    if a.thread == b.thread then return a.index > b.index end
+    return a.thread.key < b.thread.key
+end
+
+local function queryResults(ui)
+    local filters, text = ui.historyFilters, ui.search:GetText()
+    local day, rest = text:match("^on:(%d%d%d%d%-%d%d%-%d%d)%s*(.*)$")
+    filters.on = day
+    local query = rest or text
+    local list, _, matches, hits = ui.store:Find(query, filters)
+    local results = {}
+    for _, t in ipairs(list) do
+        if filters.messages then
+            for _, i in ipairs(hits[t.key]) do
+                results[#results+1] = {thread=t, line=t.lines[i], index=i}
+            end
+        else
+            local i = matches[t.key]
+            local count = hits[t.key] and #hits[t.key] or 0
+            results[#results+1] = {thread=t, line=t.lines[i or #t.lines], index=i, count=count}
+        end
+    end
+    if filters.messages then table.sort(results, messageOrder) end
+    return query, results
+end
+
+local function resetRow(row)
+    row.thread, row.line, row.match, row.query = nil, nil, nil, nil
+    row.name:SetText("")
+    row.preview:SetText("")
+    row.when:SetText("")
+    row.count:SetText("")
+    row.open:Hide()
+    row.forget:Hide()
+end
+
+local function drawRow(ui, row, result, query)
+    if not result then resetRow(row) return end
+    local t, line = result.thread, result.line
+    local messages = ui.historyFilters.messages
+    local text = ui.store:HistoryPreview(t, line)
+    local detail = text and ns.PlainText(text) or ns.L(t.tab and "Open tab" or "Closed tab")
+    row.thread, row.line, row.match = t, line, result.index
+    row.query = result.count ~= 0 and query or nil
+    row.open:Show()
+    row.forget:Show()
+    row.name:SetText(ui:Label(t) .. (t.unread > 0 and "   (" .. t.unread .. ")" or ""))
+    row.when:SetText(line and date("%b %d", line.at) or "")
+    if messages then
+        row.count:SetText(ns.L(line.out and "Sent" or "Received"))
+    else
+        local format = ns.L(result.count == 1 and "%d match" or "%d matches")
+        row.count:SetText(result.count > 0 and format:format(result.count) or "")
+    end
+    row.preview:SetText(detail)
+    row.forget.caption:SetText(ns.L("Delete"))
+    row.forget.hint = ns.L(messages and "Delete just this message" or "Delete this conversation, including its draft and history")
+    ui:Style(row.forget, "panel", "red")
+end
+
+function UI:Results(page)
+    self.confirm = nil
+    if not self.history:IsVisible() then return end
+    local query, list = queryResults(self)
+    local last = math.max(0, math.ceil(#list/5)-1)
+    self.historyPage = math.max(0, math.min(last, page or self.historyPage or 0))
+    local filtering = self.filterPanel:IsShown()
+    local filters = self.historyFilters
+    local count = 0
+    for key in pairs(filters) do if key ~= "messages" then count = count+1 end end
+    local title = ns.L("Filters") .. (count > 0 and " ("..count..")" or "")
+    self.filterButton.caption:SetText(filtering and ns.L("Done") or title)
+    self:Style(self.filterButton, filtering and "accent" or "panel", filtering and "white" or "text")
+    self.resultMode.caption:SetText(ns.L(filters.messages and "Messages" or "Threads"))
+    self:Style(self.resultMode, filters.messages and "active" or "panel", filters.messages and "ink" or "text")
+    for _, b in pairs(self.filterButtons) do
+        local selected = filters[b.key] == b.value
+        self:Style(b, selected and "accent" or "panel", selected and "white" or "text")
+    end
+    self.prevResults:SetShown(not filtering and self.historyPage > 0)
+    self.nextResults:SetShown(not filtering and self.historyPage < last)
+    local format = ns.L(#list == 1 and "%d result   •   Page %d of %d" or "%d results   •   Page %d of %d")
+    self.summary:SetText(#list == 0 and ns.L("No results found") or format:format(#list, self.historyPage+1, last+1))
+    for i, row in ipairs(self.rows) do
+        drawRow(self, row, not filtering and list[self.historyPage*5+i], query)
+    end
+end
+
+local function buildFilters(ui, p)
+    local f = ui:Frame(p, 16, 48, 488, 254)
+    ui.filterPanel, ui.filterButtons = f, {}
+    f:Hide()
+    local function button(x, y, w, name, key, value)
+        local b = ui:Button(f, x, y, w, 31, name, function()
+            local filters = ui.historyFilters
+            if filters[key] == value then filters[key] = nil else filters[key] = value end
+            ui:Results(0)
+        end)
+        b.key, b.value = key, value
+        ui.filterButtons[value == true and key or value] = b
+    end
+    ui:Text(f, 4, 0, 119, 31, "Source", 13, "soft")
+    button(124, 0, 179, "Character", "source", "wow")
+    button(309, 0, 179, "Battle.net", "source", "bn")
+    ui:Text(f, 4, 39, 119, 31, "Direction", 13, "soft")
+    button(124, 39, 179, "Incoming", "direction", "in")
+    button(309, 39, 179, "Outgoing", "direction", "out")
+    ui:Text(f, 4, 78, 119, 31, "Last", 13, "soft")
+    for i, days in ipairs({1,7,30,90}) do
+        button(124+(i-1)*92, 78, 86, days == 1 and "24 hours" or days .. " days", "days", days)
+    end
+    for i, flag in ipairs({{"Unread","unread"}, {"Closed","closed"}, {"Muted","muted"},
+            {"Favorites","favorite"}, {"Requests","requests"}, {"Item links","items"}}) do
+        button((i-1)%3*165, 122+math.floor((i-1)/3)*39, 158, flag[1], flag[2], true)
+    end
+    ui:Text(f, 4, 207, 365, 32, "To search one day, start with on:YYYY-MM-DD", 12, "soft")
+    ui:Button(f, 371, 207, 117, 32, "Clear filters", function()
+        ui.historyFilters = {messages=ui.historyFilters.messages}
+        ui.search:SetText((ui.search:GetText():gsub("^on:%d%d%d%d%-%d%d%-%d%d%s*", "")))
+        ui:Results(0)
+    end)
+end
+
+local function openRow(ui, row, button)
+    local t = row.thread
+    if not t or ui.store.threads[t.key] ~= t then return end
+    if button == "RightButton" then
+        MenuUtil.CreateContextMenu(row.open, function(_, root)
+            root:CreateTitle(ui:Label(t))
+            ui:ThreadOptions(t, root)
+        end)
+    else
+        ui:ShowThread(t, false, row.match, row.match and row.query)
+    end
+end
+
+-- Rebinding a row, changing filters or receiving a new message cancels any
+-- outstanding confirmation. An old click cannot delete a different result.
+local function forget(ui, row)
+    local t = row.thread
+    local line = ui.historyFilters.messages and row.line
+    if not t or ui.store.threads[t.key] ~= t then return end
+    if ui.confirm == (line or t) then
+        if line then ui.store:DeleteLine(t, line) else ui.store:Delete(t) end
+        ui:Results()
+        ui.back:SetShown(ui.store.active ~= nil)
+        ui:UpdateTabs()
+    else
+        ui:Results()
+        if row.thread ~= t or line and row.line ~= line then return end
+        ui.confirm = line or t
+        row.forget.caption:SetText(ns.L("Confirm"))
+        ui:Style(row.forget, "red", "base")
+    end
+end
+
+function UI:BuildHistory()
+    local p = self.history
+    self.historyFilters = {}
+    self.search = self:Edit(p, 16, 6, 250, 34, "Search names and messages", 100)
+    self.search.changed = function() self:Results(0) end
+    self:Button(p, 269, 6, 29, 34, "", function() self:ResetHistorySearch() end, "Reset search and filters", "Close")
+    self.resultMode = self:Button(p, 303, 6, 96, 34, "Threads", function()
+        self.historyFilters.messages = not self.historyFilters.messages or nil
+        self:Results(0)
+    end, "Switch between conversations and individual messages")
+    self.filterButton = self:Button(p, 405, 6, 99, 34, "Filters", function()
+        self.filterPanel:SetShown(not self.filterPanel:IsShown())
+        self:Results()
+    end)
+    buildFilters(self, p)
+    self.rows = {}
+    for i = 1, 5 do
+        local row = {}
+        self.rows[i] = row
+        local y = 50+(i-1)*51
+        row.open = self:Button(p, 16, y, 406, 46, "", function(_, button)
+            openRow(self, row, button)
+        end, "Right-click for conversation options")
+        row.open:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row.name = self:Text(row.open, 12, 4, 205, 19, "", 13)
+        row.count = self:Text(row.open, 218, 4, 102, 19, "", 11, "ink", "RIGHT")
+        row.when = self:Text(row.open, 323, 4, 70, 19, "", 11, "soft", "RIGHT")
+        row.preview = self:Text(row.open, 12, 23, 381, 18, "", 12, "soft")
+        row.forget = self:Button(p, 429, y, 75, 46, "Delete", function() forget(self, row) end)
+    end
+    self.summary = self:Text(p, 74, 307, 372, 31, "", 12, "soft", "CENTER")
+    local function turn(delta) self:Results(self.historyPage + delta) end
+    self.prevResults = self:Button(p, 16, 307, 35, 31, "", function() turn(-1) end, "Previous page", "Left")
+    self.nextResults = self:Button(p, 469, 307, 35, 31, "", function() turn(1) end, "Next page", "Right")
+    p:EnableMouseWheel(true)
+    p:SetScript("OnMouseWheel", function(_, d) if not self.filterPanel:IsShown() then turn(-d) end end)
+    p:SetScript("OnHide", function()
+        self.confirm = nil
+        for _, row in ipairs(self.rows) do resetRow(row) end
+    end)
+end

@@ -16,32 +16,57 @@ function UI:Badges()
 end
 
 function UI:UpdateTabs(reveal)
-    local tabs, active = self.store.tabs, self.store.active
-    if reveal then
-        for i, t in ipairs(tabs) do
-            if t == active then self.page = math.floor((i-1)/3) end
-        end
-    end
-    self.page = math.max(0, math.min(self.page, math.ceil(#tabs/3)-1))
+    local tabs, active, size = self.store.tabs, self.store.active, self.opts.tabCount
+    if reveal and active and active.tab then self.page = math.floor((active.tab-1)/size) end
+    self.page = math.max(0, math.min(self.page, math.ceil(#tabs/size)-1))
     self.left:SetShown(self.page > 0)
-    self.right:SetShown(#tabs > (self.page+1)*3)
+    self.right:SetShown(#tabs > (self.page+1)*size)
     for i, b in ipairs(self.tabs) do
-        local t = tabs[self.page*3+i]
+        local t = i <= size and tabs[self.page*size+i] or nil
         b.thread = t
         b:SetShown(t ~= nil)
         if t then
-            b.caption:SetText(t.tag or t.name)
-            b.hint = (t.tag or t.name) .. (t.muted and "  (muted)" or "") .. "\nRight-click for options • Middle-click to close"
-            b.badge:SetText(t.unread > 0 and count(t.unread) or "")
-            b.caption:SetWidth(t.unread > 0 and 110 or 136)
+            local muted, draft = self.store:IsMuted(t), self.store.drafts[t.key]
+            b.caption:SetText(self:Label(t))
+            b.hint = self:Label(t)
+            if t.alias and not self.opts.streamer then b.hint = b.hint .. " • " .. (t.tag or t.name) end
+            if muted then b.hint = b.hint .. "  (muted)" end
+            if draft then b.hint = b.hint .. "  (draft)" end
+            local detail = self:ContactHint(t)
+            if detail and detail ~= "" then b.hint = b.hint .. "\n" .. detail end
+            b.hint = b.hint .. "\n" .. ns.L("Right-click for options • Middle-click to close")
+                .. "\n" .. ns.L("Drag to reorder • Scroll for more tabs")
             self:Style(b, t == active and "accent" or "panel", t == active and "white" or "text")
+            self:StyleContact(t,b.caption)
+            local fg = t==active and "white" or "ink"
+            local right = b:GetWidth()-4
+            b.badge:SetText(t.unread > 0 and count(t.unread) or "")
+            self:Color(b.badge,fg)
+            if t.unread>0 then
+                right = right - (t.unread>9 and 28 or 15)
+                b.badge:SetPoint("TOPLEFT",b,"TOPLEFT",right,0)
+                b.badge:SetWidth(b:GetWidth()-right-4)
+            end
+            for _, flag in ipairs(b.flags) do
+                local show = flag == b.draft and draft or flag == b.muted and muted or flag == b.pin and t.pinned
+                flag:SetShown(show and right>=39 or false)
+                if flag:IsShown() then
+                    right = right - 15
+                    flag:SetPoint("TOPLEFT",b,"TOPLEFT",right,-8)
+                    self:Color(flag,fg)
+                end
+            end
+            b.caption:SetWidth(math.max(12,right-6))
         end
     end
     self:Badges()
+    self:RefreshLatest()
 end
 
 function UI:Panel(panel)
-    for _, item in ipairs({ self.chat, self.compose, self.history, self.settings }) do
+    if panel~=self.chat and self.chat:IsVisible() then self:SaveScroll() end
+    if panel~=self.chat then self.revealed=nil end
+    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications}) do
         item:SetShown(item == panel)
     end
     self.back:SetShown(panel ~= self.chat and self.store.active ~= nil)
@@ -50,67 +75,87 @@ function UI:Panel(panel)
 end
 
 function UI:UpdateMute(thread)
-    self.mute.caption:SetText(thread.muted and "Unmute" or "Mute")
-    self:Style(self.mute, "panel", thread.muted and "ink" or "soft")
+    local muted = self.store:IsMuted(thread)
+    self.mute.caption:SetText(ns.L(muted and "Unmute" or "Mute"))
+    self:Style(self.mute, "panel", muted and "ink" or "soft")
 end
 
 function UI:ToggleMute(thread)
-    thread.muted = not thread.muted
+    thread.muted, thread.muteUntil = not self.store:IsMuted(thread), nil
     if thread == self.store.active then self:UpdateMute(thread) end
     self:UpdateTabs()
 end
 
-function UI:ShowThread(thread, focus)
+function UI:UpdateComposer()
+    local t = self.store.active
+    local visible = t and self:Reveal(t) or false
+    self.reveal:SetShown(t and not visible or false)
+    for _, object in ipairs({self.input,self.quick,self.send,self.find,self.bytes,self.delivery}) do
+        object:SetShown(visible)
+    end
+    if not visible then self.error:Hide() return end
+    local text = self.input:GetText()
+    self.bytes:SetText(#text .. " / 255 B")
+    self:Color(self.bytes, #text>255 and "red" or #text>=220 and "ink" or "soft")
+    local hint = ns.L(self:Delivery(t) or "")
+    if self.store:IsPrivate(t) then hint = ns.L("Private") .. "   " .. hint end
+    self.delivery:SetText(hint)
+end
+
+function UI:ShowThread(thread, focus, match, query, latest)
     if not thread then self:NewChat(false) return end
-    self.store:Select(thread)
+    if self.chat:IsVisible() then self:SaveScroll() end
+    if thread~=self.store.active then self.revealed=nil end
+    self.store:Select(thread,true)
+    thread.activity = time()
     self:Panel(self.chat)
-    self.recipient:SetText(thread.tag or thread.name)
+    self:UpdateRecipient(thread)
     self:UpdateMute(thread)
+    self.loadingDraft = true
     self.input:SetText(self.store.drafts[thread.key] or "")
+    self.loadingDraft = nil
     self.error:Hide()
+    self:UpdateComposer()
     self:UpdateTabs(true)
-    self:RenderMessages()
-    if focus then self.input:SetFocus() else self.input:ClearFocus() end
+    self:RenderMessages(false,match,latest,query)
+    if focus and self:Reveal(thread) then self.input:SetFocus() else self.input:ClearFocus() end
 end
 
 function UI:Open()
-    self:ShowThread(self.store:NextUnread() or self.store.active or self.store.tabs[1])
+    local nextUnread = self.store:NextUnread()
+    if not nextUnread and self.store:Unread()>0 then self:ShowNotifications() return end
+    self:ShowThread(nextUnread or self.store.active or self.store.tabs[1],false,nil,nil,nextUnread~=nil)
 end
 
 function UI:CloseThread(thread)
     local active = self.store.active == thread
     self.store:Close(thread)
-    if active then
-        self:ShowThread(self.store.active)
-    else
-        self:UpdateTabs()
-    end
+    if active then self:ShowThread(self.store.active) else self:UpdateTabs() end
 end
 
 function UI:TabMenu(button)
-    -- Tab buttons are reused across pages. Keep the actions tied to this person.
     local thread = button.thread
     if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     MenuUtil.CreateContextMenu(button, function(_, root)
-        root:CreateTitle(thread.tag or thread.name)
-        root:CreateButton("Reply", function() self:ShowThread(thread, true) end)
-        root:CreateButton(thread.muted and "Unmute" or "Mute", function() self:ToggleMute(thread) end)
+        root:CreateTitle(self:Label(thread))
+        root:CreateButton(ns.L("Reply"), function() self:ShowThread(thread, true) end)
+        self:ThreadOptions(thread,root)
         if thread.unread > 0 then
-            root:CreateButton("Mark as read", function()
+            root:CreateButton(ns.L("Mark as read"), function()
                 thread.unread = 0
                 self:UpdateTabs()
             end)
         end
         root:CreateDivider()
-        root:CreateButton("Close tab", function() self:CloseThread(thread) end)
+        root:CreateButton(ns.L("Close tab"), function() self:CloseThread(thread) end)
     end)
 end
 
 function UI:Submit()
-    if not self.chat:IsVisible() or not self.store.active then return end
-    local ok, reason = ns.Send(self.store.active, self.input:GetText())
+    if not self.chat:IsVisible() or not self.store.active or not self:Reveal(self.store.active) then return end
+    local ok, reason = self:SendDraft(self.store.active, self.input:GetText())
     if not ok then
-        self.error.label:SetText(reason)
+        self.error.label:SetText(ns.L(reason))
         self.error:Show()
         return
     end
@@ -118,73 +163,120 @@ function UI:Submit()
     if self.opts.focus then self.input:SetFocus() else self.input:ClearFocus() end
 end
 
-function UI:BuildChat()
-    local chat = self.chat
+function UI:BuildTabs()
     local function move(delta)
         self.page = self.page + delta
         self:UpdateTabs()
     end
-    self.left = self:Button(chat, 5, 4, 24, 30, "", function() move(-1) end, "Previous tabs", "Left")
-    self.right = self:Button(chat, 491, 4, 24, 30, "", function() move(1) end, "Next tabs", "Right")
+    self.left = self:Button(self.chat,5,4,24,30,"",function() move(-1) end,"Previous tabs","Left")
+    self.right = self:Button(self.chat,491,4,24,30,"",function() move(1) end,"Next tabs","Right")
     self.tabs, self.page = {}, 0
-    for i = 1, 3 do
-        local b = self:Button(chat, 32+(i-1)*154, 4, 148, 30, "", function(button, mouse)
-            if mouse == "MiddleButton" then
-                self:CloseThread(button.thread)
-            elseif mouse == "RightButton" then
-                self:TabMenu(button)
-            elseif mouse == "LeftButton" then
-                self:ShowThread(button.thread, self.input:HasFocus())
+    for i=1,6 do
+        local b = self:Button(self.chat,32,4,148,30,"",function(button,mouse)
+            if not button.thread then return end
+            if mouse=="MiddleButton" then self:CloseThread(button.thread)
+            elseif mouse=="RightButton" then self:TabMenu(button)
+            elseif mouse=="LeftButton" then self:ShowThread(button.thread,self.input:HasFocus()) end
+        end)
+        b:RegisterForClicks("LeftButtonUp","MiddleButtonUp","RightButtonUp")
+        b:RegisterForDrag("LeftButton")
+        b:EnableMouseWheel(true)
+        b:SetScript("OnMouseWheel",function(_,delta) move(delta>0 and -1 or 1) end)
+        b:SetScript("OnDragStart",function(button) self.dragTab=button.thread end)
+        b:SetScript("OnDragStop",function()
+            local t = self.dragTab
+            self.dragTab=nil
+            if not t or not t.tab then return end
+            for _, target in ipairs(self.tabs) do
+                if target.thread and target:IsMouseOver() then
+                    self.store:Move(t,target.thread.tab)
+                    self:UpdateTabs()
+                    return
+                end
             end
         end)
-        b:RegisterForClicks("LeftButtonUp", "MiddleButtonUp", "RightButtonUp")
         b.caption:SetPoint("TOPLEFT", b, "TOPLEFT", 6, 0)
-        b.badge = self:Text(b, 114, 0, 30, 30, "", 12, "ink", "CENTER")
+        b.badge = self:Text(b,114,0,30,30,"",12,"ink","CENTER")
+        b.draft = self:Icon(b,0,8,14,"Compose")
+        b.muted = self:Icon(b,0,8,14,"Muted")
+        b.pin = self:Icon(b,0,8,14,"Pin")
+        b.flags = {b.draft,b.muted,b.pin}
         self.tabs[i] = b
     end
-    self.recipient = self:Text(chat, 17, 42, 278, 28, "", 14)
-    self.latest = self:Button(chat, 303, 43, 60, 26, "Latest", function() self:Scroll(self.bottom) end)
-    self:Style(self.latest, "active", "ink")
-    self.mute = self:Button(chat, 370, 43, 71, 26, "Mute", function()
-        self:ToggleMute(self.store.active)
-    end, "Toggle sounds, flashes and popups for this conversation")
-    self.closeTab = self:Button(chat, 448, 43, 56, 26, "Close", function()
-        self:CloseThread(self.store.active)
-    end, "Close this tab. Reopen it from History.")
-    self:Style(self.closeTab, "panel", "soft")
+end
+
+function UI:BuildChat()
+    local chat = self.chat
+    self:BuildTabs()
+    self.recipient = self:Text(chat,17,42,218,28,"",14)
+    self.recipientHint = self:Frame(chat,17,42,218,28,"Button")
+    self.recipientHint:SetScript("OnEnter",function(button)
+        if GameTooltip and button.hint then
+            GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+            GameTooltip:SetText(button.hint,1,1,1,1,true)
+            GameTooltip:Show()
+        end
+    end)
+    self.recipientHint:SetScript("OnLeave",function(button)
+        if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+    end)
+    self.recipientHint:SetScript("OnClick",function(button)
+        button.thread=self.store.active
+        if button.thread then self:TabMenu(button) end
+    end)
+    self.find = self:Button(chat,238,41,32,30,"",function() self:FindMessage() end,"Find in conversation","Find")
+    self.latest = self:Button(chat,271,43,93,26,"Latest",function() self:Scroll(self.bottom) end)
+    self:Style(self.latest,"active","ink")
+    self.mute = self:Button(chat,370,43,71,26,"Mute",function() self:ToggleMute(self.store.active) end,
+        "Toggle sounds, flashes and popups for this conversation")
+    self.closeTab = self:Button(chat,448,43,56,26,"Close",function() self:CloseThread(self.store.active) end,
+        "Close this tab. Reopen it from History.")
+    self:Style(self.closeTab,"panel","soft")
     self:BuildLog()
-    self.error = self:Frame(chat, 120, 252, 280, 34)
+    self.error = self:Frame(chat,80,252,360,34)
     self.error:SetFrameLevel(50)
-    self:Round(self.error, 0, 0, 280, 34, 12, "panel")
-    self.error.label = self:Text(self.error, 6, 0, 268, 34, "", 12, "red", "CENTER")
-    -- Preserve long pastes for correction instead of sending a truncated prefix.
-    self.input = self:Edit(chat, 14, 302, 448, 38, "Whisper", 1024, "message")
+    self:Round(self.error,0,0,360,34,12,"panel")
+    self.error.label = self:Text(self.error,6,0,348,34,"",12,"red","CENTER")
+    self.input = self:Edit(chat,49,306,413,38,"Whisper",1024,"message")
     self.input.changed = function(text)
+        if self.loadingDraft then return end
         self.error:Hide()
         local t = self.store.active
-        if t then self.store.drafts[t.key] = text ~= "" and text or nil end
+        if t then
+            local hadDraft = self.store.drafts[t.key]~=nil
+            self.store.drafts[t.key] = text ~= "" and text or nil
+            if hadDraft~=(text~="") then self:UpdateTabs() end
+        end
+        self:UpdateComposer()
     end
-    self.input:SetScript("OnEnterPressed", function()
-        if self.opts.enter then self:Submit() end
-    end)
-    self.send = self:Button(chat, 469, 302, 38, 38, "", function() self:Submit() end, "Send whisper", "Send")
-    local circle = self:Icon(self.send, 1, 1, 36, "Round", "accent")
+    self.input:SetScript("OnEnterPressed",function() if self.opts.enter then self:Submit() end end)
+    self.bytes = self:Text(chat,360,290,94,16,"",11,"soft","RIGHT")
+    self.delivery = self:Text(chat,58,290,290,16,"",11,"soft")
+    self.quick = self:Button(chat,12,309,31,32,"+",function(button) self:QuickReplies(button) end,"Quick replies")
+    self.send = self:Button(chat,469,306,38,38,"",function() self:Submit() end,"Send whisper","Send")
+    local circle = self:Icon(self.send,1,1,36,"Round","accent")
     circle:SetDrawLayer("BACKGROUND")
-    self.send.icon:SetSize(30, 30)
-    self.send.icon:SetPoint("TOPLEFT", self.send, "TOPLEFT", 4, -4)
-    self:Color(self.send.icon, "white")
+    self.send.icon:SetSize(30,30)
+    self.send.icon:SetPoint("TOPLEFT",self.send,"TOPLEFT",4,-4)
+    self:Color(self.send.icon,"white")
+    self.reveal = self:Button(chat,165,306,190,34,"Reveal conversation",function()
+        self.revealed=self.store.active
+        self:ShowThread(self.store.active)
+    end)
 end
 
 function UI:BuildHeader()
     local f = self.frame
-    local handle = self:Frame(f, 0, 0, 208, 44)
+    local handle = self:Frame(f, 0, 0, 145, 44)
     self:Movable(f, handle, "window")
     self:Icon(handle, 12, 6, 32, "Logo", "white")
     self.title = self:Text(handle, 50, 0, 56, 44, addon, 17, "text", "LEFT", true)
     local function unread() self:Open() end
     self.unread = self:Button(f, 108, 11, 34, 22, "", unread, "Go to an unread conversation")
-    self:Style(self.unread, "accent", "white")
-    self.back = self:Button(f, 224, 9, 74, 27, "Back", function() self:ShowThread(self.store.active) end)
+    self:Style(self.unread, "badge", "badgeText")
+    self.back = self:Button(f, 221, 9, 72, 27, "Back", function() self:ShowThread(self.store.active) end)
+    self.all = self:Button(f,150,9,64,27,"Tabs",function(b) self:AllTabs(b) end,"All conversations and privacy")
+    self.alertButton = self:Button(f,302,6,36,32,"",function() self:ShowNotifications() end,"Notifications","Bell")
     self.newButton = self:Button(f, 342, 6, 36, 32, "", function() self:NewChat(true) end, "New whisper", "Compose")
     self.historyButton = self:Button(f, 382, 6, 36, 32, "", function() self:ShowHistory() end, "Search history", "History")
     self.optionsButton = self:Button(f, 422, 6, 36, 32, "", function() self:ShowOptions() end, "Options", "Options")
@@ -200,7 +292,7 @@ function UI:BuildHeader()
     self:Color(self.launcher.icon, "white")
     self:Movable(self.launcher, self.launcher, "launcher")
     self.launchBadge = self:Button(self.launcher, 27, -5, 29, 20, "", unread)
-    self:Style(self.launchBadge, "panel", "white")
+    self:Style(self.launchBadge, "panel", "text")
 end
 
 function ns.CreateWindow(store)
@@ -211,7 +303,7 @@ function ns.CreateWindow(store)
     f:EnableMouse(true)
     f:Hide()
     self.frame = f
-    self:Round(f, 0, 0, 520, 398, 17, "base")
+    self:BuildBackground()
     self.chat = self:Frame(f, 0, 44, 520, 354)
     self.compose = self:Frame(f, 0, 44, 520, 354)
     self.history = self:Frame(f, 0, 44, 520, 354)
@@ -219,11 +311,21 @@ function ns.CreateWindow(store)
     self:BuildHeader()
     self:BuildChat()
     self:BuildPanels()
+    self:BuildEditor()
+    self:BuildAlerts()
+    self:EnableSizing()
     self:ApplyLook()
     f:SetScript("OnShow", function()
+        self.frame:SetAlpha(1)
+        self.idle=0
         if self.retryFont then self:ApplyLook() end
     end)
     f:SetScript("OnHide", function()
+        if self.chat:IsShown() then self:SaveScroll() end
+        self.editor.cancel()
+        self.revealed=nil
+        if self.opts.streamer and self.renderedThread then self:ReleaseTranscript(self.renderedThread) end
+        self.dragTab=nil
         self.input:ClearFocus()
         self.search:ClearFocus()
         self.nameBox:ClearFocus()

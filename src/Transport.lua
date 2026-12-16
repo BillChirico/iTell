@@ -12,6 +12,12 @@ local function read(fn, ...)
     return nil
 end
 
+ns.Read = read
+function ns.Public(value)
+    if not secret(value) then return value end
+    return nil
+end
+
 function ns.Character(name)
     local invalid = "Enter a character name."
     if secret(name) or type(name) ~= "string" or name:find("%c") then return nil, invalid end
@@ -44,17 +50,19 @@ function ns.Locked()
     return false
 end
 
-function ns.TargetName()
-    if ns.Locked() or not read(UnitIsPlayer, "target") then return end
-    local name = read(NameUtil and NameUtil.FormatUnitNameForDisplay, "target")
+function ns.UnitName(unit)
+    if ns.Locked() or not read(UnitIsPlayer, unit) then return end
+    local name = read(NameUtil and NameUtil.FormatUnitNameForDisplay, unit)
     if name then return name end
     if UnitName then
-        local ok, first, surname = pcall(UnitName, "target")
+        local ok, first, surname = pcall(UnitName, unit)
         if ok and not secret(first) and not secret(surname) and first and surname and surname ~= "" then
             return first .. " " .. surname
         end
     end
 end
+
+function ns.TargetName() return ns.UnitName("target") end
 
 -- Numeric Battle.net IDs can change on reconnect. Keep them out of history.
 local activeIDs = {}
@@ -69,6 +77,20 @@ local function accountTag(id)
     if type(info) ~= "table" or secret(info.battleTag) or secret(info.bnetAccountID) then return end
     if info.bnetAccountID and info.bnetAccountID ~= id then return end
     if type(info.battleTag) == "string" then return info.battleTag end
+end
+
+-- A friend list or a verified whisper can establish the full BattleTag.
+-- A menu label, character name or numeric ID alone cannot.
+function ns.BattlePeer(id, friendTag)
+    if ns.Locked() or not validID(id) or secret(friendTag) then return end
+    local tag = accountTag(id)
+    if tag and friendTag and tag ~= friendTag then return end
+    tag = tag or friendTag
+    local name = type(tag) == "string" and tag:match("^([^#|%s%c]+)#%d+$")
+    if not name then return end
+    local key = "bn:" .. tag:lower()
+    activeIDs[key] = id
+    return {key=key, name=name, tag=tag}
 end
 
 local outgoing = {
@@ -89,15 +111,12 @@ function ns.Decode(event, ...)
 
     if event == "CHAT_MSG_BN_WHISPER" or event == "CHAT_MSG_BN_WHISPER_INFORM" then
         local id = select(13, ...)
-        local tag = accountTag(id)
-        local name = tag and tag:match("^([^#|%s%c]+)#%d+$")
-        if not name then return end
-        local key = "bn:" .. tag:lower()
-        activeIDs[key] = id
-        return { key = key, name = name, tag = tag }, text, outgoing[event]
+        local peer = ns.BattlePeer(id)
+        if peer then return peer, text, outgoing[event], line end
+        return
     end
     local peer = ns.Character(sender)
-    if peer then return peer, text, outgoing[event] end
+    if peer then return peer, text, outgoing[event], line end
 end
 
 -- Submit only once. The matching *_INFORM event supplies the outgoing line.

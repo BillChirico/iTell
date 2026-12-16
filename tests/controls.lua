@@ -1,0 +1,150 @@
+local c = dofile("tests/client.lua")
+local click, fire, event = c.click,c.fire,c.event
+local menu
+local function submenu()
+    local items = {}
+    function items:CreateButton(title, callback)
+        local sub = submenu()
+        self[title] = callback or sub
+        return sub
+    end
+    function items:CreateTitle() end
+    function items:CreateDivider() end
+    return items
+end
+MenuUtil = {CreateContextMenu=function(owner, build)
+    menu=submenu()
+    build(owner,menu)
+end}
+local now = 1780000000
+time = function(t) return t and os.time(t) or now end
+local function login()
+    local ns = c.load()
+    event("ADDON_LOADED","iTell")
+    return ns,ns.ui,ns.store
+end
+local ns,ui,s = login()
+local function option(key, value) ui:SetOption(ns.fields[key],value) end
+local function right(i)
+    click(ui.tabs[i],"RightButton")
+    return menu
+end
+local slash = SlashCmdList.ITELL
+slash("Mira Vale")
+local mira=s.active
+click(ui.quick)
+menu["Edit replies"]["Reply 1"]()
+ui.editor.box:SetText("Let's meet on the dock.")
+click(ui.editor.save)
+click(ui.quick)
+menu["Let's meet on the dock."]()
+assert(ui.input:GetText()=="Let's meet on the dock." and ui.input:HasFocus() and #mira.lines==0)
+ui.input:SetText(string.rep("é",128))
+assert(ui.bytes:GetText()=="256 / 255 B" and ui.bytes.iTellRole=="red")
+ui.input:SetText("keep my draft")
+event("CHAT_MSG_WHISPER","check","Fern Ash")
+local fern=s.tabs[2]
+assert(ui.tabs[1].draft:IsShown() and ui.tabs[2].badge:GetText()=="1")
+right(2)["Add favorite"]()
+right(2)["Whisper sound"]["Bell"]()
+right(2)["Mute for"]["5 minutes"]()
+assert(fern.favorite and fern.sound=="bell" and s:IsMuted(fern))
+now=now+301
+ui:CheckIdle()
+assert(not s:IsMuted(fern) and not ui.tabs[2].muted:IsShown())
+right(2)["Nickname"]()
+ui.editor.box:SetText("Healer")
+click(ui.editor.save)
+assert(fern.alias=="Healer" and ui.tabs[2].caption:GetText()=="Healer")
+right(2)["Pin"]()
+assert(fern.pinned and fern.tab==1 and s.active==mira)
+right(1)["History and privacy"]["Keep one day"]()
+assert(fern.privacy=="day")
+iTellBinding("reply")
+assert(s.active==fern and ui.recipient:GetText():find("Fern Ash") and ui.input:HasFocus())
+iTellBinding("next")
+assert(s.active==mira and ui.input:GetText()=="keep my draft")
+iTellBinding("previous")
+assert(s.active==fern)
+iTellBinding("find")
+assert(ui.lineTools.query:HasFocus())
+iTellBinding("find")
+assert(not ui.lineTools:IsShown())
+slash("Rook")
+local rook=s.active
+fire(ui.tabs[3],"OnDragStart")
+c.hover=ui.tabs[2]
+fire(ui.tabs[3],"OnDragStop")
+assert(rook.tab==2 and mira.tab==3 and fern.tab==1)
+option("tabCount",2)
+assert(not ui.tabs[3]:IsShown())
+fire(ui.tabs[2],"OnMouseWheel",-1)
+assert(ui.tabs[1].thread==mira and s.active==rook)
+option("autoClose",5)
+ui:CheckIdle()
+assert(ui.page==1, "an idle check without removals must preserve the visible tab page")
+click(ui.all)
+menu["Close unpinned tabs"]()
+assert(#s.tabs==1 and s.active==fern and s.drafts[mira.key])
+iTellBinding("close")
+assert(#s.tabs==0 and ui.compose:IsVisible())
+slash("reopen")
+assert(s.active==fern)
+slash("Mira Vale")
+slash("Oak")
+slash("Rook")
+event("CHAT_MSG_WHISPER","Unread","Lark")
+option("autoClose",5)
+now=now+310
+ui:CheckIdle()
+assert(not s.threads["wow:oak"].tab and fern.tab and mira.tab and rook.tab and s.threads["wow:lark"].tab)
+iTellBinding("unread")
+assert(s.active.name=="Lark" and s:Unread()==0)
+slash("Mira Vale")
+event("CHAT_MSG_WHISPER","An example","Mira Vale")
+option("streamer",true)
+assert(not ui.input:IsVisible() and not ui.bubbles[1]:IsVisible() and ui.reveal:IsVisible())
+assert(not ui.recipient:GetText():find("Mira"))
+event("CHAT_MSG_WHISPER","Still hidden","Mira Vale")
+assert(mira.unread==1)
+click(ui.reveal)
+assert(ui.input:GetText()=="keep my draft" and ui.bubbles[1]:IsVisible() and mira.unread==0)
+click(ui.minimize)
+slash("")
+assert(ui.reveal:IsVisible() and not ui.bubbles[1]:IsVisible())
+option("streamer",false)
+assert(ui.input:GetText()=="keep my draft")
+right(mira.tab)["History and privacy"]["Clear messages"]["Confirm clear"]()
+assert(mira.tab and #mira.lines==0 and s.drafts[mira.key])
+click(ui.all)
+menu["Start private session"]()
+assert(s.private and ui.delivery:GetText():find("Private"))
+event("CHAT_MSG_WHISPER","temporary","Mira Vale")
+slash("private")
+assert(not s.private)
+event("CHAT_MSG_WHISPER","One more","Fern Ash")
+click(ui.alertButton)
+assert(ui.notices[1]:IsVisible())
+click(ui.all)
+menu["Mark all as read"]()
+assert(not ui.notices[1]:IsVisible() and s:Unread()==0)
+local original,debugText = print
+print=function(text) debugText=text end
+slash("debug")
+print=original
+assert(debugText:find("messages") and not debugText:find("Mira") and not debugText:find("temporary"))
+local xml=assert(io.open("Bindings.xml"))
+local n=0
+for line in xml:lines() do
+    local name,action=line:match('name="(ITELL_%u+)" category="iTell">iTellBinding%("(%l+)"%)')
+    if name then
+        assert(_G["BINDING_NAME_"..name] and name=="ITELL_"..action:upper())
+        n=n+1
+    end
+end
+xml:close()
+assert(n==8)
+event("PLAYER_LOGOUT")
+assert(iTellDB.replies[1]=="Let's meet on the dock." and not iTellDB.drafts)
+assert(#ns.NewStore(iTellDB):Find("temporary")==0)
+print("controls: quick replies, menus, pins, drag, idle tabs, privacy and eight bindings passed")

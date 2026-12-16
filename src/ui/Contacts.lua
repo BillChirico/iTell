@@ -1,0 +1,333 @@
+local _, ns = ...
+local UI, read, public = ns.UI, ns.Read, ns.Public
+
+local function availability(online, busy, afk)
+    if online == false then return "Offline" end
+    if busy then return "Busy" end
+    if afk then return "Away" end
+    if online then return "Online" end
+end
+
+-- Client-only directory. Never read accountName or write social metadata into
+-- history. Rebuild on roster changes and validate the recipient again at send.
+local function directory()
+    local list = {}
+    local function contact(peer, source, status, level, class, token, area)
+        if not peer then return end
+        local entry = list[peer.key] or {peer=peer}
+        list[peer.key] = entry
+        entry[source] = true
+        entry.status = status or entry.status
+        if status ~= "Offline" then
+            entry.level = public(level) or entry.level
+            entry.class = public(class) or entry.class
+            entry.token = public(token) or entry.token
+            entry.area = public(area) or entry.area
+        end
+        return entry
+    end
+    for i = 1, read(GetNumGuildMembers) or 0 do
+        local ok, name, _, _, level, class, zone, _, _, online, _, token = pcall(GetGuildRosterInfo, i)
+        if ok then
+            local entry = contact(ns.Character(name), "Guild", availability(public(online)), level, class, token, zone)
+            if entry then entry.guild = read(GetGuildInfo, "player") end
+        end
+    end
+    for i = 1, read(C_FriendList and C_FriendList.GetNumFriends) or 0 do
+        local f = read(C_FriendList.GetFriendInfoByIndex, i)
+        if type(f) == "table" then
+            local connected = public(f.connected)
+            local status = availability(connected, public(f.dnd), public(f.afk))
+            contact(ns.Character(f.name), connected and "Friends" or "offlineFriend", status, f.level,
+                f.className, public(f.classTag) or public(f.classFileName), f.area)
+        end
+    end
+    for i = 1, read(BNGetNumFriends) or 0 do
+        local f = read(C_BattleNet and C_BattleNet.GetFriendAccountInfo, i)
+        if type(f) == "table" and type(public(f.battleTag)) == "string" then
+            local game = public(f.gameAccountInfo) or {}
+            if type(game) ~= "table" then game = {} end
+            local peer = ns.BattlePeer(f.bnetAccountID, f.battleTag)
+            local status = availability(public(game.isOnline), public(f.isDND) or public(game.isGameBusy),
+                public(f.isAFK) or public(game.isGameAFK))
+            local entry = contact(peer, "Battle.net", status, game.characterLevel, game.className,
+                public(game.classTag) or public(game.classFileName), game.areaName)
+            if entry and status ~= "Offline" then entry.game = public(game.clientProgram) end
+        end
+    end
+    local raid = read(IsInRaid)
+    for i = 1, read(GetNumGroupMembers) or 0 do
+        local unit = (raid and "raid" or "party") .. i
+        local peer = ns.Character(ns.UnitName(unit))
+        if peer then
+            local ok, class, token = pcall(UnitClass, unit)
+            if not ok then class, token = nil, nil end
+            local status = availability(read(UnitIsConnected, unit), read(UnitIsDND, unit), read(UnitIsAFK, unit))
+            local entry = contact(peer, "Group", status, read(UnitLevel, unit), class, token)
+            entry.unit = unit
+            entry.guild = read(GetGuildInfo, unit) or entry.guild
+        end
+    end
+    return list
+end
+
+function UI:Directory()
+    if ns.Locked() then return {} end
+    if not self.contacts then self.contacts = directory() end
+    return self.contacts
+end
+
+function UI:ContactUnit(t)
+    local info = self:Directory()[t.key]
+    if info and info.unit then
+        local current = ns.Character(ns.UnitName(info.unit))
+        if current and current.key == t.key then return info.unit end
+    end
+end
+
+function UI:RefreshContacts()
+    self.contacts = nil
+    if self.compose:IsVisible() then self:ContactResults() end
+    if self.chat:IsVisible() then
+        self:UpdateTabs()
+        if self.store.active then self:UpdateRecipient(self.store.active) end
+    end
+end
+
+local detailKeys = {{"class", "showClass"}, {"area", "showZone"}, {"guild", "showGuild"}, {"game", "showGame"}}
+function UI:ContactHint(t)
+    if self.opts.streamer or not self:Reveal(t) then return "" end
+    local info = self:Directory()[t.key]
+    if not info then return "" end
+    local parts = {}
+    if self.opts.showStatus and info.status then parts[1] = ns.L(info.status) end
+    if self.opts.showLevel and tonumber(info.level) and tonumber(info.level) > 0 then
+        parts[#parts+1] = ns.L("Level") .. " " .. info.level
+    end
+    for _, field in ipairs(detailKeys) do
+        local value = info[field[1]]
+        if self.opts[field[2]] and type(value) == "string" and value ~= "" then parts[#parts+1] = value end
+    end
+    return table.concat(parts, " • ")
+end
+
+local statusColors = {Online="71d691", Away="ffc359", Busy="ff9292", Offline="a4adbe"}
+function UI:StyleContact(t, label)
+    if self.opts.streamer or not self:Reveal(t) then return end
+    local info = self:Directory()[t.key]
+    if not info then return end
+    local token = info.token
+    if not token and info.class then
+        for class, text in pairs(LOCALIZED_CLASS_NAMES_MALE or {}) do
+            if info.class == text or (LOCALIZED_CLASS_NAMES_FEMALE or {})[class] == info.class then token = class break end
+        end
+    end
+    local color = token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
+    if color and self.opts.classColor then label:SetTextColor(color.r, color.g, color.b) end
+    local icons = token and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]
+    if self.opts.classIcon and icons then
+        local icon = ("|TInterface\\TargetingFrame\\UI-Classes-Circles:13:13:0:0:256:256:%d:%d:%d:%d|t "):format(
+            icons[1]*256, icons[2]*256, icons[3]*256, icons[4]*256)
+        label:SetText(icon .. label:GetText())
+    end
+    local statusColor = statusColors[info.status]
+    if self.opts.showStatus and statusColor then
+        label:SetText("|cff" .. statusColor .. "•|r " .. label:GetText())
+    end
+end
+
+local function open(ui, peer)
+    if ns.Locked() then ui:NewChat(true, "Chat is restricted right now.") return end
+    local thread = ui.store:Open(peer)
+    if peer.tag then thread.name, thread.tag = peer.name, peer.tag end
+    ui:ShowThread(thread, true)
+    ui.nameBox:SetText("")
+end
+
+function UI:NewChat(focus, reason)
+    self:Panel(self.compose)
+    self.invalid:SetText(ns.L(reason or ""))
+    self.contacts, self.contactSource = nil, "Recent"
+    self:ContactResults(0)
+    if focus then self.nameBox:SetFocus() end
+end
+
+function UI:Start(name)
+    if type(public(name)) == "string" and name:find("#", 1, true) then
+        local entry = self:Directory()["bn:" .. name:lower()]
+        if entry then open(self, entry.peer) return end
+    end
+    local peer, why = ns.Character(name)
+    if not peer then self:NewChat(true, why) return end
+    open(self, peer)
+end
+
+local sources = {"Recent", "Favorites", "Friends", "Battle.net", "Guild", "Group"}
+function UI:ContactResults(page)
+    local source, query = self.contactSource, self.nameBox:GetText():lower()
+    local entries, seen = {}, {}
+    local function add(peer)
+        local t = self.store.threads[peer.key] or peer
+        if not seen[t.key] and (query == "" or self:Label(t):lower():find(query, 1, true)
+            or not self.opts.streamer and (t.tag or t.name):lower():find(query, 1, true)) then
+            seen[t.key] = true
+            entries[#entries+1] = {peer=peer, t=t}
+        end
+    end
+    if source == "Recent" or source == "Favorites" then
+        for _, t in pairs(self.store.threads) do
+            if source == "Recent" or t.favorite then add(t) end
+        end
+    end
+    for _, info in pairs(self:Directory()) do
+        if info[source] or source == "Recent" and query ~= "" and self.opts.completeNames then add(info.peer) end
+    end
+    table.sort(entries, function(a, b)
+        if source == "Recent" and (a.t.serial or 0) ~= (b.t.serial or 0) then
+            return (a.t.serial or 0) > (b.t.serial or 0)
+        end
+        return a.t.key < b.t.key
+    end)
+    for key, button in pairs(self.sources) do
+        self:Style(button, key == source and "accent" or "panel", key == source and "white" or "text")
+    end
+    local last = math.max(0, math.ceil(#entries/5)-1)
+    self.contactPage = math.max(0, math.min(last, page or self.contactPage or 0))
+    self.prevContact:SetShown(self.contactPage > 0)
+    self.nextContact:SetShown(self.contactPage < last)
+    self.contactCount:SetText(#entries > 0 and ("%d / %d"):format(self.contactPage+1, last+1) or ns.L("No contacts found"))
+    for i, row in ipairs(self.contactRows) do
+        local entry = entries[5*self.contactPage+i]
+        row:SetShown(entry ~= nil)
+        row.peer = entry and entry.peer
+        if entry then
+            local t = entry.t
+            row.hint = self:ContactHint(t)
+            row.caption:SetText(self:Label(t))
+            self:Color(row.caption, "text")
+            self:StyleContact(t, row.caption)
+            row.detail:SetText(row.hint)
+        end
+    end
+end
+
+function UI:BuildCompose()
+    local p = self.compose
+    self:Icon(p, 15, 5, 32, "Logo", "white")
+    self:Text(p, 56, 6, 139, 30, "New whisper", 16)
+    self.target = self:Button(p, 199, 7, 150, 28, "Use current target", function()
+        local name = ns.TargetName()
+        if name then self:Start(name) else self.invalid:SetText(ns.L("Select a player with an available name.")) end
+    end)
+    self:Button(p, 357, 7, 147, 28, "Search history", function() self:ShowHistory() end)
+    self.nameBox = self:Edit(p, 16, 44, 368, 35, "First Surname or find a contact", 100)
+    local function start() self:Start(self.nameBox:GetText()) end
+    self.nameBox:SetScript("OnEnterPressed", start)
+    self.nameBox:SetScript("OnTabPressed", function()
+        local peer = self.contactRows[1].peer
+        if peer and self.opts.completeNames and self.nameBox:GetText() ~= "" then open(self, peer) end
+    end)
+    self.nameBox.changed = function()
+        if self.compose:IsVisible() then self.invalid:SetText("") self:ContactResults(0) end
+    end
+    self.invalid = self:Text(p, 16, 80, 488, 20, "", 12, "red", "CENTER")
+    self:Style(self:Button(p, 392, 44, 112, 35, "Open chat", start), "accent", "white")
+    self.sources, self.contactSource = {}, "Recent"
+    for i, key in ipairs(sources) do
+        self.sources[key] = self:Button(p, 16+(i-1)*82, 103, 78, 26, key, function()
+            self.contactSource = key
+            self:ContactResults(0)
+        end)
+    end
+    self.contactRows = {}
+    for i = 1, 5 do
+        local row = self:Button(p, 16, 135+(i-1)*36, 488, 32, "", function(button)
+            if button.peer then open(self, button.peer) end
+        end)
+        row.caption:ClearAllPoints()
+        row.caption:SetPoint("LEFT", row, "LEFT", 10, 0)
+        row.caption:SetWidth(220)
+        row.caption:SetJustifyH("LEFT")
+        row.detail = self:Text(row, 234, 0, 244, 32, "", 11, "soft", "RIGHT")
+        self.contactRows[i] = row
+    end
+    self.contactCount = self:Text(p, 100, 316, 320, 30, "", 12, "soft", "CENTER")
+    local function turn(delta) self:ContactResults(self.contactPage + delta) end
+    self.prevContact = self:Button(p, 16, 317, 32, 28, "", function() turn(-1) end, "Previous contacts", "Left")
+    self.nextContact = self:Button(p, 472, 317, 32, 28, "", function() turn(1) end, "Next contacts", "Right")
+    p:EnableMouseWheel(true)
+    p:SetScript("OnMouseWheel", function(_, d) turn(-d) end)
+    self:HookContacts()
+end
+
+function UI:ContactMenu(t, root)
+    if t.request then
+        root:CreateButton(ns.L("Accept request"), function() self:AcceptRequest(t) end)
+    end
+    if not self.opts.socialActions or self.opts.streamer or t.tag or ns.Locked() then return end
+    local function action(title, fn)
+        if not fn then return end
+        root:CreateButton(ns.L(title), function()
+            if self.store.threads[t.key] ~= t or ns.Locked() or not self.opts.socialActions then return end
+            local peer = ns.Character(t.name)
+            if peer and peer.key == t.key then pcall(fn, peer.name) end
+        end)
+    end
+    action("Invite to group", (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit)
+    action("Add friend", (C_FriendList and C_FriendList.AddFriend) or AddFriend)
+    action("Ignore player", (C_FriendList and C_FriendList.AddIgnore) or AddIgnore)
+end
+
+local function menuPeer(context, battleNet)
+    if issecretvalue and (issecretvalue(context.bnetAccountID) or issecretvalue(context.accountID)) then return end
+    local id = public(context.bnetAccountID) or public(context.accountID)
+    if id then return ns.BattlePeer(id) end
+    if battleNet or public(context.isBNet) then return end
+    local unit = public(context.unit)
+    if unit then return ns.Character(ns.UnitName(unit)) end
+    return ns.Character(public(context.name))
+end
+
+function UI:HookContacts()
+    -- Install hooks only once and gate each callback on its own live toggle.
+    if Menu and Menu.ModifyMenu then
+        local function add(root, context, battleNet)
+            if not self.opts.socialMenus or ns.Locked() or type(public(context)) ~= "table" then return end
+            local peer = menuPeer(context, battleNet)
+            if not peer then return end
+            root:CreateButton(ns.L("Open in iTell"), function()
+                if self.opts.socialMenus then open(self, peer) end
+            end)
+        end
+        for _, tag in ipairs({"PLAYER", "PARTY", "RAID_PLAYER", "FRIEND", "BN_FRIEND", "GUILD"}) do
+            pcall(Menu.ModifyMenu, "MENU_UNIT_" .. tag, function(_, root, context)
+                add(root, context, tag == "BN_FRIEND")
+            end)
+        end
+    end
+    if not hooksecurefunc then return end
+    if SetItemRef then
+        pcall(hooksecurefunc, "SetItemRef", function(link, _, mouse)
+            local modifier = self.opts.nameClick
+            if modifier == "off" or mouse ~= "LeftButton" or ns.Locked() or type(public(link)) ~= "string" then return end
+            local keys = {alt=IsAltKeyDown, ctrl=IsControlKeyDown, shift=IsShiftKeyDown}
+            if not read(keys[modifier]) then return end
+            local peer = ns.Character(link:match("^player:([^:]+)"))
+            if peer then open(self, peer) end
+        end)
+    end
+    local function insert(link)
+        local t = self.store.active
+        if self.opts.insertLinks and (not IsShiftKeyDown or read(IsShiftKeyDown)) and not ns.Locked()
+            and self.input:IsVisible() and self.input:HasFocus()
+            and t and self:Reveal(t) and type(public(link)) == "string" and not read(ChatFrameUtil and ChatFrameUtil.GetActiveWindow)
+            and link:find("|H", 1, true) and not link:find("|Hcensoredmessage:", 1, true) then
+            self:InsertDraft(link)
+        end
+    end
+    if ChatFrameUtil and ChatFrameUtil.InsertLink then
+        pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", insert)
+    elseif ChatEdit_InsertLink then
+        pcall(hooksecurefunc, "ChatEdit_InsertLink", insert)
+    end
+end

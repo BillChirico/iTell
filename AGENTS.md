@@ -17,37 +17,49 @@ iTell is a tabbed whisper manager for World of Warcraft Forever. The repository 
 
 | File under `src/` | Responsibility |
 | --- | --- |
-| `Options.lua` | Setting keys, choices, labels, defaults and sound kits |
-| `Store.lua` | Tabs, drafts, unread counts, search, retention and per-character saves |
-| `Transport.lua` | Character names, Battle.net identity, chat restrictions and sending |
-| `ui/Widgets.lua` | Creates `ns.UI` and defines reusable controls, colors, font and media paths |
-| `ui/Bubbles.lua` | Message layout, links, timestamps and scrolling |
-| `ui/Window.lua` | Main window, tabs, context menus, launcher and reply box |
-| `ui/Panels.lua` | New chat, history, settings and appearance updates |
-| `Core.lua` | Event registration, initialization, alerts and slash commands |
+| `Locale.lua` | Locale dictionaries and English string fallback via `ns.L` |
+| `Options.lua`, `TranscriptOptions.lua`, `ContactOptions.lua` | Stable options, defaults, page registration and sound kits |
+| `Store.lua` | Validated per-character state, pin order, contact preferences, drafts, retention and search |
+| `Transport.lua` | Public client data, character names, BattleTag verification, restrictions and one-shot sends |
+| `ui/Widgets.lua` | Creates `ns.UI`, reusable widgets, font and color roles, rounded masks |
+| `ui/Transcript.lua`, `ui/Bubbles.lua` | Find, copy, quote, delete, links, row reuse, text measurements, portraits, unread dividers and scrolling |
+| `ui/Actions.lua`, `ui/Window.lua` | Menus, privacy labels, quick replies, editor, tabs, launcher, header and composer |
+| `ui/Appearance.lua` | Frame sizing, layout, idle cleanup, fade and applying visual options |
+| `ui/Contacts.lua`, `ui/Alerts.lua` | Rosters, optional hooks and social actions, notifications, toast and sound policies |
+| `ui/History.lua`, `ui/Panels.lua` | History filters and deletion, shared category navigation, custom colors, preview and game settings |
+| `Bindings.lua` | Eight unbound actions, binding labels and additional commands |
+| `Core.lua` | Initialization, chat filters, duplicate events, pending sends, lifecycle, minimap and slash routing |
 
-Register each runtime file once in the TOC, before its first consumer. Load `ui/Widgets.lua` before the other UI files and `Core.lua` last. Initialize the store and UI only on this add-on's `ADDON_LOADED`. Keep `tests/` and `tools/` out of the TOC.
+Register each runtime Lua file once in the TOC, before its first consumer. Load `ui/Widgets.lua` before the other UI files and `Core.lua` last. Initialize the store and UI only on this add-on's `ADDON_LOADED`. WoW loads the root `Bindings.xml` automatically. Its action names must match `src/Bindings.lua` and both packaging scripts must include it. Keep tests and tools outside the TOC.
 
 ## Making changes
 
 - **Documentation.** Always update the relevant documentation when making changes. Update `README.md` for player-facing changes and `AGENTS.md` for changes to internals, tests, tooling or workflows.
-- **Settings.** Add a stable key and allowed values to `ns.groups` in `Options.lua`. Set `default` explicitly if it differs from the first value. Boolean choices render as switches. Other choices use a native dropdown. Each page reuses six rows. Check layout and reset behavior when adding rows or reordering pages. Apply changes through `UI:SetOption` and `Store:Set`.
+- **Settings.** Add a stable key and allowed values to an existing options page or use `ns.RegisterGroup` in an options module. Four categories are visible at once. Mark visual groups with `visual=true` for Reset appearance. Set `default` explicitly if it differs from the first value. Boolean choices render as switches. Other choices use a native dropdown. Each page reuses six rows. Check layout and reset behavior when adding rows or reordering pages. Apply changes through `UI:SetOption` and `Store:Set`.
 - **Appearance.** Use the shared widget helpers and theme roles. Keep iMessage Blue (`#007AFF`) as the default accent. Keep font licenses beside the files in `media/fonts/`. Edit `tools/icons.lua` and run `lua5.1 tools/icons.lua` to regenerate the masks in `media/textures/`. Include the generated textures with the change.
 - **Launcher.** The floating button uses a white `Chat.tga` over `Round.tga` in the theme accent, with the unread count at the upper right. Keep the full-color `Logo.tga` for the AddOns list, settings, window header and New whisper panel.
 - **Minimap.** `UI:UpdateMinimapIcon` in `Core.lua` registers the AddOn Compartment entry at runtime according to `showMinimapIcon`. Keep it independent of the floating button. Remove only iTell’s own entry by table identity. A TOC `AddonCompartmentFunc` would bypass the switch.
 - **Whispers.** Keep `wow:` and `bn:` identities separate. Preserve surnames and hyphens. Verify Battle.net recipients against their full BattleTag before sending. Skip restricted, secret or censored messages. Submit each message once and wait for the matching `*_INFORM` event to display it. Keep the draft on immediate failure.
 - **Conversation state.** Incoming whispers must preserve keyboard focus and the open conversation. Closing a tab keeps its history and session draft. Deleting a conversation clears both. Keep the `/itell` subcommands consistent with the README.
 - **Privacy.** Preserve the per-character `iTellDB` schema or migrate it in `ns.NewStore`. `Store:Save` runs on `PLAYER_LOGOUT`, including UI reloads. Keep drafts, numeric Battle.net routing IDs and session-only messages out of saved history. Retain the limits of 60 saved conversations and 150 lines per conversation. Use fictional data in fixtures and reports.
+- **Layout.** Keep non-chat panels centered at 520 × 354 inside the resizable window. Reflow the transcript using `UI:LayoutLog` and preserve the visible message, including when the 150-line window rolls. `UI:SaveScroll` records a line reference and relative offset. Full rebuilds and live option changes must preserve unread state. A visible jump to the bottom acknowledges unread messages.
+- **Events.** Match pending sends to the same identity and exact text in submission order. Keep pending data in memory only. Deletion discards pending echoes, closing preserves them without reopening the tab, and temporary privacy applies both at submission and confirmation. Filter only successfully captured public events with a usable line ID. Preserve ordinary chat for restricted, unverified and request events. Keep optional native hooks gated on their settings.
+- **History.** `t.lines` and `t.eligible` share line objects. Private activity cannot evict saved lines or reorder retained conversations. Persist only whitelisted message properties. Explicit contact settings live in `iTellDB.contacts` with the associated identity even without retained messages. `iTellDB.replies`, `custom` and `size` store quick replies, custom color roles and dimensions. Only temporary mode (`Store:SetPrivate`) preserves saved history when left enabled at logout. Use `UI:Label` and `UI:Reveal` for streamer mode. Never expose private messages in previews.
+- **Localization.** Widget labels and hints use English strings as keys. Add locale overrides in `ns.locales`, route dynamic UI copy through `ns.L`, preserve format specifiers and keep identifiers, player data, roster strings and search text out of translation lookups.
 
 ## Verification
 
 Run `sh tools/check.sh` with `lua5.1` and `luac5.1` on PATH. It checks syntax, compares the source files with the TOC, opens the referenced assets and runs the suites in separate processes. Add focused regression cases under `tests/`. For a single suite, run a command such as `lua5.1 tests/tabs.lua`. The mock client in `tests/client.lua` loads the real TOC. Extend it only for client behavior needed by a test.
 
-For live checks, restart the client after moving files or changing bundled fonts. For Lua-only edits, use `/reload`. Check the affected behavior in game and report any checks still pending. The mock cannot verify native menu placement, font rendering, audio playback or server delivery.
+The new suites cover pending and duplicate events (`echoes`), rosters and hooks (`contacts`), alerts and requests (`alerts`), saved state and malformed data (`state`), exact matches and filters (`history`), anchor rollover, link actions and measurement reuse (`transcript`), menus and XML actions (`controls`), and the full settings matrix, resize and reset (`customize`). Use `/it debug` for aggregate diagnostics without chat content.
+
+For live checks, restart the client after changing the TOC, bindings, textures, file layout or bundled fonts. For Lua-only edits, use `/reload`. Check the affected behavior in game and report any checks still pending. The mock cannot verify native menu placement, font rendering, audio playback or server delivery.
 
 1. Open `/itell options`, change a font and a sound, then check the launcher and settings after reload. Turn off **Alerts → Show minimap icon**, reload and check the AddOn Compartment. Turn it back on and verify that a single iTell entry toggles the window.
 2. Check character and Battle.net conversations, including recipient selection, incoming alerts, outgoing echoes, draft switching and tab actions.
 3. Check history search, unread counts and saved positions. Use a test character when checking deletion or **This session**, which can clear saved history.
+4. Check the resize grip, all visual previews, narrow tabs, drag ordering, wheel navigation, Find, Ctrl+C and item link insertion. Review unbound actions in Key Bindings. Test player and friend menus on a consenting contact.
+5. Confirm toast placement, cooldowns, Do Not Disturb, combat summary, pending requests and streamer masking when switching views. Check normal chat fallback with optional filtering. Use only fictional test messages and a disposable character to check private mode, pending echoes, clear and delete across reloads.
 
 ## Packaging and releases
 

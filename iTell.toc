@@ -7,11 +7,21 @@
 ## IconTexture: Interface\AddOns\iTell\media\textures\Logo.tga
 ## SavedVariablesPerCharacter: iTellDB
 
+src\Locale.lua
 src\Options.lua
+src\TranscriptOptions.lua
+src\ContactOptions.lua
 src\Store.lua
 src\Transport.lua
 src\ui\Widgets.lua
+src\ui\Transcript.lua
 src\ui\Bubbles.lua
+src\ui\Actions.lua
 src\ui\Window.lua
+src\ui\Appearance.lua
+src\ui\Contacts.lua
+src\ui\Alerts.lua
+src\ui\History.lua
 src\ui\Panels.lua
+src\Bindings.lua
 src\Core.lua

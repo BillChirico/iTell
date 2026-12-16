@@ -34,7 +34,8 @@ ns.groups = {
         { "showMinimapIcon", "Show minimap icon", { true, false } },
     },
     { "Appearance",
-        { "theme", "Color theme", { "iMessage Blue", "Lagoon", "Ember", "Orchid" } },
+        { "theme", "Color theme", { "iMessage Blue", "Lagoon", "Ember", "Orchid", "iMessage Dark", "iMessage Light",
+            "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "WoW Classic", "Class Color", "Custom" } },
         { "scale", "Window size", { 80, 90, 100, 110, 120, 130 },
             { "80%", "90%", "100%", "110%", "120%", "130%" }, default=100 },
         { "typeface", "Font", { "open", "liberation", "game", "chat" },
@@ -61,7 +62,7 @@ ns.groups = {
     },
 }
 ns.fields = {}
-for page, group in ipairs(ns.groups) do
+local function register(page, group)
     for i = 2, #group do
         local field = group[i]
         field.page = page
@@ -69,6 +70,39 @@ for page, group in ipairs(ns.groups) do
         ns.fields[field[1]] = field
     end
 end
+
+for page, group in ipairs(ns.groups) do register(page, group) end
+
+function ns.RegisterGroup(group)
+    table.insert(ns.groups, group)
+    register(#ns.groups, group)
+end
+
+ns.RegisterGroup({ "Window",
+    { "tabCount", "Visible tabs", {2,3,4,5,6}, default=3 },
+    { "compact", "Compact window", {false,true} },
+    { "border", "Window border", {false,true} },
+    { "shadow", "Window shadow", {false,true} },
+    { "fade", "Fade when inactive", {false,true} },
+    { "buttonSize", "Floating button size", {32,38,44,50,56,64}, default=44 },
+    visual=true,
+})
+local palette = {"Theme","White","Charcoal","Blue","Sky","Teal","Green","Amber","Rose","Purple","Black"}
+ns.RegisterGroup({ "Colors",
+    { "incomingFill", "Incoming bubble", palette },
+    { "outgoingFill", "Outgoing bubble", palette },
+    { "incoming", "Incoming text", palette },
+    { "outgoing", "Outgoing text", palette },
+    { "badge", "Unread badge", palette },
+    visual=true,
+})
+ns.RegisterGroup({ "Privacy",
+    { "streamer", "Streamer mode", {false,true} },
+    { "conceal", "Hide text in streamer mode", {true,false} },
+    { "autoClose", "Close idle tabs after", {0,5,15,30,60,120},
+        {"Never","5 minutes","15 minutes","30 minutes","1 hour","2 hours"} },
+})
+ns.groups[2].visual = true
 
 function ns.Choice(field, value)
     for i, choice in ipairs(field[3]) do

@@ -1,0 +1,10 @@
+<Bindings>
+    <Binding name="ITELL_TOGGLE" category="iTell">iTellBinding("toggle")</Binding>
+    <Binding name="ITELL_REPLY" category="iTell">iTellBinding("reply")</Binding>
+    <Binding name="ITELL_UNREAD" category="iTell">iTellBinding("unread")</Binding>
+    <Binding name="ITELL_NEXT" category="iTell">iTellBinding("next")</Binding>
+    <Binding name="ITELL_PREVIOUS" category="iTell">iTellBinding("previous")</Binding>
+    <Binding name="ITELL_CLOSE" category="iTell">iTellBinding("close")</Binding>
+    <Binding name="ITELL_FIND" category="iTell">iTellBinding("find")</Binding>
+    <Binding name="ITELL_NEW" category="iTell">iTellBinding("new")</Binding>
+</Bindings>
