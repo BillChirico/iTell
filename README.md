@@ -1,8 +1,12 @@
 # Bill's Chat 1.2.1
 
+[![CI/CD](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml)
+
 A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
 ## Getting started
+
+Download `Bills-Chat-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico/bills-chat/releases) for a tagged version or from the **Artifacts** section of a successful [GitHub Actions run](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml) for a development build. Extract it into `_forever_/Interface/AddOns/`.
 
 1. Put `Bill's Chat.toc`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/Bill's Chat/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `bills-chat-main` folder to `Bill's Chat` so its name matches the TOC.
 2. Restart WoW Forever after installation or when upgrading from 1.2.0 or earlier. Version 1.2.1 moves the Lua files, fonts and textures to new paths. Enable **Bill's Chat** in the character selection screen's AddOns list.
@@ -65,5 +69,7 @@ sh tools/check.sh
 ```
 
 The checks validate Lua syntax, the TOC and bundled assets, then exercise the add-on using simulated client events and widget measurements. See `AGENTS.md` in the source checkout for the module map, development workflow and packaging instructions. The installation ZIP omits the development files.
+
+GitHub Actions runs these checks on branch pushes, pull requests and manual builds. It also builds the ZIP from the commit and reruns the tests on an extracted copy. To reproduce the package locally, run `sh tools/package.sh` with Git, Lua 5.1, tar and unzip installed. A pushed `vX.Y.Z` tag matching the TOC and README versions publishes the tested ZIP as a GitHub Release.
 
 For a live check, verify that the add-on loads without errors, send and receive a character whisper and a Battle.net whisper, and confirm that switching tabs preserves a draft. Check the popup setting in and out of combat, follow an item link, drag the window, then reload and check the position, retention and unread count.

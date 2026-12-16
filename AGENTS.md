@@ -2,6 +2,15 @@
 
 Bill's Chat is a tabbed whisper manager for World of Warcraft Forever. The repository root can be the live `_forever_/Interface/AddOns/Bill's Chat/` folder. Run commands from that root and check `git status -sb` before editing. Preserve unrelated changes and keep build output outside the installed folder.
 
+## Commit and push after changes
+
+**Always commit and push after completing changes**, including documentation, tests and tooling. This is the default for every task unless the user explicitly asks otherwise.
+
+1. Run `sh tools/check.sh` and any checks specific to the change. Fix failures before publishing.
+2. Stage only the intended files. Review `git diff --cached` and run `git diff --cached --check`. Commit with a message describing the change.
+3. Push the current branch to its upstream. For a new branch, use `git push -u origin HEAD`. Preserve other contributors' work and avoid force pushes.
+4. Verify the remote commit and follow the GitHub Actions run for that commit. Fix failures caused by the change and push the correction. Report the commit, CI result and any outstanding live checks. If a push is blocked, explain the blocker and identify any local commits awaiting upload.
+
 ## How the add-on loads
 
 `Bill's Chat.toc` is the runtime entry point. Keep its name and the installation folder name in sync. The current target is Forever interface `16001`. Use Lua 5.1 syntax and four-space indentation. WoW passes the add-on name and shared namespace through `...`. Use locals and `ns` for shared code. File I/O and module loaders belong in tests and tools.
@@ -37,14 +46,14 @@ For live checks, restart the client after moving files or changing bundled fonts
 2. Check character and Battle.net conversations, including recipient selection, incoming alerts, outgoing echoes, draft switching and tab actions.
 3. Check history search, unread counts and saved positions. Use a test character when checking deletion or **This session**, which can clear saved history.
 
-## Packaging
+## Packaging and releases
 
-Keep the version in the TOC and README aligned. Update player instructions when commands, settings or installation steps change. After verifying and committing the intended files, build an installable ZIP from that commit. This command writes the archive to the system temporary directory and includes the licenses.
+Keep the version in the TOC and the first line of the README aligned. Update player instructions when commands, settings or installation steps change. To build the committed version locally, run the following with Git, Lua 5.1, tar and unzip installed.
 
 ```sh
-git archive --format=zip --prefix="Bill's Chat/" \
-    --output="${TMPDIR:-/tmp}/Bills-Chat.zip" HEAD -- \
-    "Bill's Chat.toc" src media LICENSE README.md
+sh tools/package.sh
 ```
 
-Inspect the archive for a single `Bill's Chat/` folder with the TOC directly inside. Keep tests, tooling, working notes, logs and player data out of the package.
+The script packages `HEAD`, verifies the licenses and versions, runs the tests against a temporary extraction and prints the ZIP path. Pass an output directory as the first argument to override the system temporary directory. Keep a single `Bill's Chat/` folder with the TOC directly inside. Exclude tests, tools, working notes, logs and player data.
+
+`.github/workflows/ci-cd.yml` checks branch pushes, pull requests and manual runs and uploads the tested ZIP. A release is a separate operation. When a release is requested, push a `vX.Y.Z` tag on the verified commit matching the TOC version. The release job publishes that run's tested ZIP with generated notes. Check the release asset after publication.
