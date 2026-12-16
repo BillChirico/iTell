@@ -47,14 +47,20 @@ toggle()
 assert(ns.ui.frame:IsVisible())
 toggle()
 assert(not ns.ui.frame:IsVisible())
-local headerLogo
+local logos = {}
 for _, object in ipairs(client.objects) do
     if object._path then asset(object._path, "textures") end
-    if object._path == icon and object:GetParent() == ns.ui.title:GetParent() then
-        headerLogo = object
-    end
+    if object._path == icon then logos[object:GetParent()] = object end
 end
-assert(headerLogo and headerLogo.iTellRole == "white", "header should show the TOC logo without tinting it")
+ns.store:Set("theme", "Ember")
+ns.ui:ApplyLook()
+client.fire(ns.ui.launcher, "OnEnter")
+client.fire(ns.ui.launcher, "OnLeave")
+for name, parent in pairs({header=ns.ui.title:GetParent(), launcher=ns.ui.launcher, compose=ns.ui.compose}) do
+    local logo = assert(logos[parent], name .. " should show the TOC logo")
+    local r, g, b = unpack(logo._color)
+    assert(r == 1 and g == 1 and b == 1, name .. " should keep the original logo colors")
+end
 for _, face in ipairs({"open", "liberation"}) do
     ns.store:Set("typeface", face)
     ns.ui:ApplyLook()

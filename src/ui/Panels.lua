@@ -26,7 +26,7 @@ end
 
 function UI:BuildCompose()
     local p = self.compose
-    self:Icon(p, 236, 32, 48, "Chat", "accent")
+    self:Icon(p, 236, 32, 48, "Logo", "white")
     self:Text(p, 20, 88, 480, 28, "New whisper", 20, "text", "CENTER")
     self:Text(p, 20, 119, 480, 24, "Enter the character’s full name, including their surname.", 13, "soft", "CENTER")
     self.nameBox = self:Edit(p, 63, 162, 284, 38, "First Surname", 100)

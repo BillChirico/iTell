@@ -20,7 +20,7 @@ Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico
 
 1. Put `iTell.toc`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/iTell/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `iTell-main` folder to `iTell` so its name matches the TOC.
 2. Restart WoW Forever after installation. Enable **iTell** in the character selection screen's AddOns list.
-3. Open iTell with the blue speech bubble, `/itell`, or `/it`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
+3. Click the blue and violet iTell logo or type `/itell` or `/it`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
 The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, turn off its messenger or set **iTell → Alerts → Open for incoming whispers** to **Never**.
@@ -62,7 +62,7 @@ Click a down arrow to see all choices and the current selection. Opening a menu 
 | Chat | 12-hour, 24-hour or hidden times, day separators, message spacing, continued typing after sending and Enter to send. |
 | History | This session, 1 day, 7 days, 30 days by default, 90 days or no age limit. Restore open tabs and show or hide previews. |
 
-**Floating button** defaults to **When minimized**. Choose **Always** to keep it visible with the window open. Click the bubble to toggle the window or the count to jump to unread messages. **Only with unread** and **Hidden** are also available.
+**Floating button** defaults to **When minimized**. Choose **Always** to keep it visible with the window open. Click the iTell logo to toggle the window or the count at its upper left to jump to unread messages. **Only with unread** and **Hidden** are also available.
 
 **Alerts → Whisper sound** previews the sound you pick. Choose Whisper, Map ping, Bell, Battle.net, Quest complete, Epic loot, Page turn, Soft click, Ready check or Raid warning. **Game sound only** turns off the extra alert.
 

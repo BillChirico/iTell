@@ -192,14 +192,13 @@ function UI:BuildHeader()
     self:Color(self.newButton.icon, "ink")
     self.launcher = self:Button(UIParent, 0, 0, 44, 44, "", function()
         if self.frame:IsShown() then self.frame:Hide() else self:Open() end
-    end, addon .. "   •   Created by Bill Chirico\nClick to toggle, drag to move", "Chat")
-    local bg = self:Icon(self.launcher, 0, 0, 44, "Round", "accent")
-    bg:SetDrawLayer("BACKGROUND")
-    self.launcher.icon:SetSize(28, 28)
-    self.launcher.icon:SetPoint("TOPLEFT", self.launcher, "TOPLEFT", 8, -8)
+    end, addon .. "   •   Created by Bill Chirico\nClick to toggle, drag to move", "Logo")
+    self.launcher.icon:ClearAllPoints()
+    self.launcher.icon:SetAllPoints(self.launcher)
     self:Color(self.launcher.icon, "white")
     self:Movable(self.launcher, self.launcher, "launcher")
-    self.launchBadge = self:Button(self.launcher, 27, -5, 29, 20, "", unread)
+    -- Leave the typing dots in the upper-right bubble visible.
+    self.launchBadge = self:Button(self.launcher, -9, -5, 29, 20, "", unread)
     self:Style(self.launchBadge, "panel", "white")
 end
 
