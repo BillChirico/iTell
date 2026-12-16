@@ -1,8 +1,8 @@
-# iTell
+# iTell — Every whisper, one window
 
-**iTell brings character and Battle.net whispers together in a searchable sidebar for World of Warcraft Forever.** See who’s online, spot unread messages and pick up where you left off. Prefer tabs? Switch layouts at any time.
+**iTell turns character and Battle.net whispers into searchable conversations in World of Warcraft Forever.** Browse chats in a sidebar or switch to tabs. Each conversation remembers your draft, unread messages and where you left off.
 
-When a friend whispers while you’re writing to someone else, your cursor stays put and your reply still goes to the person you chose. Answer from a notification, set a reminder for after combat or switch chats and come back to your draft and reading position.
+Three friends whisper just as the tank pulls. Your cursor stays put and your reply stays with the right person. Set a reminder for after combat, star the meeting spot or reply straight from a notification.
 
 **Get started.** Restart WoW Forever after installing. Click the speech bubble or type `/it`, then click the pencil to start a whisper.
 
