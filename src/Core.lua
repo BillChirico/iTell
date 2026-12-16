@@ -32,7 +32,26 @@ local function toggle()
     if ns.ui.frame:IsShown() then ns.ui.frame:Hide() else ns.ui:Open() end
 end
 
-iTell_OnAddonCompartmentClick = toggle
+function ns.UI:UpdateMinimapIcon()
+    local menu = AddonCompartmentFrame
+    if not menu or not menu.RegisterAddon then return end
+    if self.opts.showMinimapIcon then
+        if self.minimapEntry then return end
+        self.minimapEntry = {text=addon, icon=C_AddOns.GetAddOnMetadata(addon, "IconTexture"), func=toggle}
+        menu:RegisterAddon(self.minimapEntry)
+    elseif self.minimapEntry then
+        -- Forever has no unregister method. Only remove the entry we registered.
+        for i, entry in ipairs(menu.registeredAddons) do
+            if entry == self.minimapEntry then
+                table.remove(menu.registeredAddons, i)
+                menu:UpdateDisplay()
+                break
+            end
+        end
+        self.minimapEntry = nil
+    end
+end
+
 SLASH_ITELL1, SLASH_ITELL2 = "/itell", "/it"
 SlashCmdList.ITELL = function(input)
     local command = input:match("^%s*(.-)%s*$")
@@ -62,11 +81,19 @@ events:SetScript("OnEvent", function(frame, event, ...)
         ns.store = ns.NewStore(iTellDB)
         frame:RegisterEvent("PLAYER_LOGOUT")
         ns.ui = ns.CreateWindow(ns.store)
+        if AddonCompartmentFrame then
+            ns.ui:UpdateMinimapIcon()
+        else
+            frame:RegisterEvent("PLAYER_LOGIN")
+        end
         frame:RegisterEvent("CHAT_MSG_WHISPER")
         frame:RegisterEvent("CHAT_MSG_WHISPER_INFORM")
         frame:RegisterEvent("CHAT_MSG_BN_WHISPER")
         frame:RegisterEvent("CHAT_MSG_BN_WHISPER_INFORM")
         if ns.ui:RegisterSettings() then frame:UnregisterEvent(event) end
+    elseif event == "PLAYER_LOGIN" then
+        frame:UnregisterEvent(event)
+        ns.ui:UpdateMinimapIcon()
     elseif event == "PLAYER_LOGOUT" then
         ns.store:Save()
     else

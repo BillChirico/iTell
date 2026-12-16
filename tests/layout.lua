@@ -32,17 +32,33 @@ end
 assert(metadata.Title == addon)
 assert(metadata.Author == "Bill Chirico")
 assert(metadata.SavedVariablesPerCharacter == "iTellDB")
-assert(metadata.AddonCompartmentFunc == "iTell_OnAddonCompartmentClick")
 local icon = assert(metadata.IconTexture, "missing TOC icon")
 asset(icon, "textures")
 
+-- The minimap menu is shared with other add-ons and can be sorted between clicks.
+local other = {text="iTell"} -- A matching title alone doesn't identify our entry.
+local menu = {registeredAddons={other}}
+function menu:UpdateDisplay()
+    self.count = #self.registeredAddons
+end
+function menu:RegisterAddon(entry)
+    table.insert(self.registeredAddons, entry)
+    self:UpdateDisplay()
+end
+C_AddOns = {GetAddOnMetadata=function(name, key) return name == addon and metadata[key] end}
 local client = dofile("tests/client.lua")
 local ns = client.load()
 client.event("ADDON_LOADED", addon)
+AddonCompartmentFrame = menu
+client.event("PLAYER_LOGIN")
 assert(ns.ui.title:GetText() == addon and ns.ui.launcher.hint:find(addon, 1, true))
 assert(ns.ui.launcher.hint:find("Created by " .. metadata.Author, 1, true))
 assert(ns.ui.frame == iTellWindow and UISpecialFrames[1] == "iTellWindow")
-local toggle = _G[metadata.AddonCompartmentFunc]
+assert(menu.count == 2, "iTell should register one minimap icon by default")
+assert(not metadata.AddonCompartmentFunc, "automatic registration would bypass the minimap setting")
+local entry = menu.registeredAddons[2]
+assert(entry.text == addon and entry.icon == icon)
+local toggle = entry.func
 toggle()
 assert(ns.ui.frame:IsVisible())
 toggle()
@@ -81,4 +97,37 @@ for _, face in ipairs({"open", "liberation"}) do
     asset(ns.ui.title:GetFont(), "fonts")
     asset(ns.ui.input:GetFont(), "fonts")
 end
+
+menu.registeredAddons = {entry, other}
+SlashCmdList.ITELL("options")
+local switch = ns.ui.settings.controls[6].switch
+assert(switch:IsVisible(), "missing minimap switch in Alerts")
+client.click(switch)
+assert(menu.count == 1 and menu.registeredAddons[1] == other, "hide only iTell and refresh the count")
+client.click(ns.ui.minimize)
+assert(launcher:IsVisible(), "hiding the minimap icon must leave the floating button alone")
+client.event("PLAYER_LOGOUT")
+
+-- A hidden icon stays hidden across reloads and appearance resets.
+local reload = dofile("tests/client.lua")
+local loaded = reload.load()
+reload.event("ADDON_LOADED", addon)
+reload.event("PLAYER_LOGIN")
+SlashCmdList.ITELL("reset")
+SlashCmdList.ITELL("options")
+local row = loaded.ui.settings.controls[6]
+assert(row.state:GetText() == "Off" and #menu.registeredAddons == 1)
+reload.click(row.switch)
+assert(row.state:GetText() == "On" and menu.count == 2)
+menu.registeredAddons[2].func()
+assert(not loaded.ui.frame:IsVisible(), "restored minimap icon must toggle the current window")
+reload.event("PLAYER_LOGOUT")
+
+-- With the compartment already available, login must not add a second icon.
+menu.registeredAddons = {other}
+local ready = dofile("tests/client.lua")
+ready.load()
+ready.event("ADDON_LOADED", addon)
+ready.event("PLAYER_LOGIN")
+assert(#menu.registeredAddons == 2 and menu.registeredAddons[2].icon == icon)
 print("layout: TOC, window, add-on compartment, bundled fonts and textures passed")

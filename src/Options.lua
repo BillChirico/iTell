@@ -31,6 +31,7 @@ ns.groups = {
         { "launcher", "Floating button", { "minimized", "always", "unread", "off" },
             { "When minimized", "Always", "Only with unread", "Hidden" } },
         { "flash", "Flash taskbar on whispers", { false, true } },
+        { "showMinimapIcon", "Show minimap icon", { true, false } },
     },
     { "Appearance",
         { "theme", "Color theme", { "iMessage Blue", "Lagoon", "Ember", "Orchid" } },

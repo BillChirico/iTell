@@ -61,10 +61,12 @@ Click a down arrow to see all choices and the current selection. Opening a menu 
 
 | Page | Controls |
 | --- | --- |
-| Alerts | Set popup behavior, extra sounds, combat silence, floating button visibility and taskbar flash on supported systems. |
+| Alerts | Set popup behavior, extra sounds, combat silence, floating button and minimap icon visibility, and taskbar flash on supported systems. |
 | Appearance | Choose a theme, 80–130% scale, font, message size, background opacity and movement lock. The old 96% opacity becomes 95% on upgrade. |
 | Chat | 12-hour, 24-hour or hidden times, day separators, message spacing, continued typing after sending and Enter to send. |
 | History | This session, 1 day, 7 days, 30 days by default, 90 days or no age limit. Restore open tabs and show or hide previews. |
+
+**Alerts → Show minimap icon** is on by default. Turn it off to hide iTell from the minimap’s AddOn Compartment. The floating speech bubble has its own setting. If you hide both, type `/it` to open iTell or `/it options` to bring either one back.
 
 **Floating button** defaults to **When minimized**. Choose **Always** to keep it visible with the window open. Click the white speech bubble to toggle the window or the count at its upper right to jump to unread messages. The circle behind the bubble matches your theme. **Only with unread** and **Hidden** are also available.
 

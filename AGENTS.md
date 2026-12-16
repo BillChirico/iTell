@@ -34,6 +34,7 @@ Register each runtime file once in the TOC, before its first consumer. Load `ui/
 - **Settings.** Add a stable key and allowed values to `ns.groups` in `Options.lua`. Set `default` explicitly if it differs from the first value. Boolean choices render as switches. Other choices use a native dropdown. Each page reuses six rows. Check layout and reset behavior when adding rows or reordering pages. Apply changes through `UI:SetOption` and `Store:Set`.
 - **Appearance.** Use the shared widget helpers and theme roles. Keep iMessage Blue (`#007AFF`) as the default accent. Keep font licenses beside the files in `media/fonts/`. Edit `tools/icons.lua` and run `lua5.1 tools/icons.lua` to regenerate the masks in `media/textures/`. Include the generated textures with the change.
 - **Launcher.** The floating button uses a white `Chat.tga` over `Round.tga` in the theme accent, with the unread count at the upper right. Keep the full-color `Logo.tga` for the AddOns list, settings, window header and New whisper panel.
+- **Minimap.** `UI:UpdateMinimapIcon` in `Core.lua` registers the AddOn Compartment entry at runtime according to `showMinimapIcon`. Keep it independent of the floating button. Remove only iTell’s own entry by table identity. A TOC `AddonCompartmentFunc` would bypass the switch.
 - **Whispers.** Keep `wow:` and `bn:` identities separate. Preserve surnames and hyphens. Verify Battle.net recipients against their full BattleTag before sending. Skip restricted, secret or censored messages. Submit each message once and wait for the matching `*_INFORM` event to display it. Keep the draft on immediate failure.
 - **Conversation state.** Incoming whispers must preserve keyboard focus and the open conversation. Closing a tab keeps its history and session draft. Deleting a conversation clears both. Keep the `/itell` subcommands consistent with the README.
 - **Privacy.** Preserve the per-character `iTellDB` schema or migrate it in `ns.NewStore`. `Store:Save` runs on `PLAYER_LOGOUT`, including UI reloads. Keep drafts, numeric Battle.net routing IDs and session-only messages out of saved history. Retain the limits of 60 saved conversations and 150 lines per conversation. Use fictional data in fixtures and reports.
@@ -44,7 +45,7 @@ Run `sh tools/check.sh` with `lua5.1` and `luac5.1` on PATH. It checks syntax, c
 
 For live checks, restart the client after moving files or changing bundled fonts. For Lua-only edits, use `/reload`. Check the affected behavior in game and report any checks still pending. The mock cannot verify native menu placement, font rendering, audio playback or server delivery.
 
-1. Open `/itell options`, change a font and a sound, then check the launcher and settings after reload.
+1. Open `/itell options`, change a font and a sound, then check the launcher and settings after reload. Turn off **Alerts → Show minimap icon**, reload and check the AddOn Compartment. Turn it back on and verify that a single iTell entry toggles the window.
 2. Check character and Battle.net conversations, including recipient selection, incoming alerts, outgoing echoes, draft switching and tab actions.
 3. Check history search, unread counts and saved positions. Use a test character when checking deletion or **This session**, which can clear saved history.
 

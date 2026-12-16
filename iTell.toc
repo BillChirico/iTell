@@ -6,7 +6,6 @@
 ## Category: Chat & Communication
 ## IconTexture: Interface\AddOns\iTell\media\textures\Logo.tga
 ## SavedVariablesPerCharacter: iTellDB
-## AddonCompartmentFunc: iTell_OnAddonCompartmentClick
 
 src\Options.lua
 src\Store.lua

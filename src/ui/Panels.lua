@@ -193,6 +193,7 @@ function UI:SetOption(field, value)
     if key == "sound" then self:Sound() end
     if field.page == 2 then self:ApplyLook() end
     if key == "launcher" then self:Badges() end
+    if key == "showMinimapIcon" then self:UpdateMinimapIcon() end
     if transcriptOptions[key] then self:ReflowMessages() end
     if key == "previews" and self.history:IsVisible() then self:Results() end
     self:RefreshOptions()
