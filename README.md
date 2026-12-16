@@ -8,6 +8,8 @@ Created by **Bill Chirico**.
 
 A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
+[Preview conversations, history search, and themes](https://github.com/BillChirico/iTell/blob/main/docs/listing/description.md)
+
 ## Upgrading from version 1.x
 
 Before starting iTell for the first time, quit WoW and move the previous add-on folder out of `Interface/AddOns/`. Update any macros to use `/itell`.
