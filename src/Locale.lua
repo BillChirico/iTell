@@ -57,7 +57,7 @@ if locale == "esES" or locale == "esMX" then
         ["Open tab"]="Pestaña abierta", ["Closed tab"]="Pestaña cerrada", ["Private"]="Privado",
         ["Streamer mode"]="Modo streamer", ["Do Not Disturb"]="No molestar", ["Do not disturb"]="No molestar",
         ["Message request"]="Solicitud de mensaje", ["Test notification"]="Probar aviso",
-        ["Search settings"]="Buscar ajustes", ["Changed"]="Cambios", ["Tools"]="Herramientas",
+        ["Search settings"]="Buscar ajustes", ["Changed"]="Cambios", ["Tools"]="Utilidades",
         ["%d setting"]="%d ajuste", ["%d settings"]="%d ajustes", ["Page %d of %d"]="Página %d de %d",
         ["No matching settings"]="Sin ajustes coincidentes",
         ["Clear filters to return to categories."]="Limpia los filtros para volver a las categorías.",

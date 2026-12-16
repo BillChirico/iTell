@@ -5,6 +5,11 @@ c.event("ADDON_LOADED","iTell")
 local ui,s=ns.ui,ns.store
 SlashCmdList.ITELL("options")
 assert(ui.settings.categories[4].caption:GetText()=="Historial","localize history")
+local panel=ui.settings
+for _,button in ipairs({panel.changed, panel.preview, panel.tools, unpack(panel.categories)}) do
+    local label=button.caption
+    assert(label:GetUnboundedStringWidth()<=label:GetWidth(),"clipped settings label: "..label:GetText())
+end
 ui.settings.lookup:SetText("sidebarWidth")
 assert(ui.settings.results:GetText()=="1 ajuste")
 c.click(ui.settings.clear)
