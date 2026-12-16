@@ -1,4 +1,4 @@
-# Bill's Chat 1.2.1
+# Bill's Chat 1.3.0
 
 <img align="right" src="media/Logo.png" width="96" height="96" alt="Bill's Chat logo">
 
