@@ -11,6 +11,10 @@ src\Locale.lua
 src\Options.lua
 src\TranscriptOptions.lua
 src\ContactOptions.lua
+src\WorkspaceOptions.lua
+src\AlertOptions.lua
+src\ComposerOptions.lua
+src\PreferenceOptions.lua
 src\Store.lua
 src\Transport.lua
 src\ui\Widgets.lua
@@ -21,7 +25,12 @@ src\ui\Window.lua
 src\ui\Appearance.lua
 src\ui\Contacts.lua
 src\ui\Alerts.lua
+src\ui\NotificationTools.lua
 src\ui\History.lua
 src\ui\Panels.lua
+src\ui\Composer.lua
+src\ui\Preferences.lua
+src\ui\Workspace.lua
+src\ui\Profiles.lua
 src\Bindings.lua
 src\Core.lua

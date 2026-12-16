@@ -7,4 +7,6 @@
     <Binding name="ITELL_CLOSE" category="iTell">iTellBinding("close")</Binding>
     <Binding name="ITELL_FIND" category="iTell">iTellBinding("find")</Binding>
     <Binding name="ITELL_NEW" category="iTell">iTellBinding("new")</Binding>
+    <Binding name="ITELL_SWITCH" category="iTell">iTellBinding("switch")</Binding>
+    <Binding name="ITELL_LAST" category="iTell">iTellBinding("last")</Binding>
 </Bindings>

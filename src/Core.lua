@@ -1,5 +1,20 @@
 local addon, ns = ...
 local events = CreateFrame("Frame")
+-- Aggregate counters only. No names, routes, message text or raw API errors.
+local stats = {events=0, skipped=0, ignored=0, repeats=0, received=0, echoes=0,
+    submitted=0, failed=0, delayed=0, filterErrors=0, alerts=0, reminders=0}
+ns.stats = stats
+local errors = {}
+local function recordError(category)
+    if #errors == 5 then table.remove(errors, 1) end
+    errors[#errors+1] = date("%H:%M:%S") .. " " .. ns.L(category)
+end
+function ns.StatsText()
+    local totals = ns.L("events %d • skipped %d • ignored %d • duplicates %d • incoming %d • echoes %d • submitted %d • failed %d • delayed %d • filter errors %d • alerts %d • reminders %d"):format(
+        stats.events, stats.skipped, stats.ignored, stats.repeats, stats.received, stats.echoes,
+        stats.submitted, stats.failed, stats.delayed, stats.filterErrors, stats.alerts, stats.reminders)
+    return totals .. (#errors > 0 and "\n" .. table.concat(errors, " • ") or "")
+end
 
 -- Echo bookkeeping stays local to this login. Match exact text and identity
 -- in submission order. Unknown delivery is never a reason to retry.
@@ -26,14 +41,37 @@ function ns.UI:Delivery(t)
     return item and ns.L(item.state)
 end
 
-function ns.UI:SendDraft(t, text)
-    local private = self.store:IsPrivate(t)
+function ns.UI:CanRecover(t)
+    local item = t and status[t.key]
+    return item and item.state == "No echo yet" and item.text ~= nil and not item.discard
+        and self.store.threads[t.key] == t and self:Reveal(t) and not self.store.drafts[t.key] and not t.split and not t.replyLine
+        and (self.store.active ~= t or self.input:GetText() == "") or false
+end
+
+function ns.UI:RecoverSend(t)
+    if not self:CanRecover(t) then return false end
+    local item = status[t.key]
+    self:ShowThread(t, true)
+    if not self:CanRecover(t) or status[t.key] ~= item then return false end
+    if not self:InsertDraft(item.text) then return false end
+    if item.private then
+        t.draftPrivate = true
+        self:UpdateComposer()
+    end
+    return true
+end
+
+function ns.UI:SendDraft(t, text, private)
+    private = self.store:IsPrivate(t) or private
     local ok, reason = ns.Send(t, text)
     if not ok then
+        stats.failed = stats.failed + 1
+        recordError("Send failed")
         status[t.key] = {state="Send failed"}
         self:UpdateComposer()
         return nil, reason
     end
+    stats.submitted = stats.submitted + 1
     local item = {text=text, private=private, at=time()}
     local queue = pending[t.key] or {}
     pending[t.key], status[t.key] = queue, item
@@ -47,7 +85,11 @@ function ns.UI:SendDraft(t, text)
     report(self, t.key, item, "Awaiting echo")
     if C_Timer and C_Timer.After then
         C_Timer.After(10, function()
-            if status[t.key] == item and item.text then report(self, t.key, item, "No echo yet") end
+            if item.text then
+                stats.delayed = stats.delayed + 1
+                recordError("No echo yet")
+                report(self, t.key, item, "No echo yet")
+            end
         end)
     end
     return true
@@ -60,6 +102,7 @@ local function clearPending(_, t)
         if item.text then item.discard, item.text = fingerprint(item.text), nil end
     end
     ns.ui:DismissAlerts(t)
+    ns.ui:CancelReminder(t)
     ns.ui:ReleaseTranscript(t)
 end
 
@@ -89,6 +132,10 @@ local function received(peer, text, sent)
     local item = sent and matchEcho(ui, peer.key, text) or nil
     if item and item.discard then return false end
     local previous = store.threads[peer.key]
+    if not sent and previous and previous.ignored then
+        stats.ignored = stats.ignored + 1
+        return false
+    end
     local first = not previous or previous.unread == 0
     if peer.tag and previous and peer.tag ~= previous.tag then ui.contacts = nil end
     -- A new request belongs in Notifications until opened or accepted.
@@ -98,17 +145,20 @@ local function received(peer, text, sent)
     local thread = store:Add(peer, text, sent, item)
     local reading = ui.chat:IsVisible() and store.active == thread
     if sent then
+        stats.echoes = stats.echoes + 1
         thread.request, thread.accepted = nil, true
         -- Follow sends from normal chat. A delayed iTell echo must leave the user's view alone.
-        if not item and not ui.opts.streamer then
+        local follow = ui.opts.followChat or "always"
+        if not item and not ui.opts.streamer and (follow == "always" or follow == "open" and ui.frame:IsShown()) then
             ui:ShowThread(thread, false, nil, nil, true)
             return true
         end
     else
-        store.lastSender = thread
+        stats.received = stats.received + 1
         local opened = ui:Notify(thread, first, reading and ui:AtEnd())
         local line = thread.lines[#thread.lines]
-        if thread.request and not line.private then line.request = true end
+        if thread.request and not line.private then line.request, thread.retainedRequest = true, true end
+        if not thread.request then store.lastSender = thread end
         if opened then return true end
     end
     if reading then
@@ -125,17 +175,28 @@ end
 -- window. Only intercept decoded lines which we can identify unambiguously.
 local seen, recent, cursor = {}, {}, 1
 local function capture(filter, event, ...)
+    if not filter then stats.events = stats.events + 1 end
     local peer, text, sent, line = ns.Decode(event, ...)
-    if not peer then return false end
+    if not peer then
+        if not filter then stats.skipped = stats.skipped + 1 end
+        return false
+    end
     if type(line) ~= "number" or line <= 0 or line % 1 ~= 0 then
         if not filter then received(peer, text, sent) end
         return false
     end
     local id = event .. ":" .. line .. ":" .. peer.key
-    if seen[id] ~= nil then return seen[id] end
+    if seen[id] then
+        local item = seen[id]
+        if not filter then
+            if item.event then stats.repeats = stats.repeats + 1 end
+            item.event = true
+        end
+        return item.captured
+    end
     local captured = received(peer, text, sent)
     if recent[cursor] then seen[recent[cursor]] = nil end
-    recent[cursor], seen[id] = id, captured
+    recent[cursor], seen[id] = id, {captured=captured, event=not filter}
     cursor = cursor % 256 + 1
     return captured
 end
@@ -143,6 +204,10 @@ end
 local function filterWhisper(_, event, ...)
     if not ns.ui or not ns.ui.opts.hideWhispers or ns.ui.opts.streamer then return false end
     local ok, captured = pcall(capture, true, event, ...)
+    if not ok then
+        stats.filterErrors = stats.filterErrors + 1
+        recordError("Chat filter error")
+    end
     return ok and captured or false
 end
 
@@ -196,16 +261,6 @@ SlashCmdList.ITELL = function(input)
     elseif not ns.Command(key, ui) then ui:Start(command) end
 end
 
-local pendingFont
-local function restoreFont()
-    local field = ns.fields.typeface
-    if ns.ui.opts.typeface == field.default then
-        ns.RefreshFonts()
-        if ns.Choice(field, pendingFont) then ns.ui:SetOption(field, pendingFont) end
-    end
-    pendingFont = nil
-end
-
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(frame, event, ...)
     if event == "ADDON_LOADED" then
@@ -216,17 +271,12 @@ events:SetScript("OnEvent", function(frame, event, ...)
         end
         if ... ~= addon then return end
         iTellDB = type(iTellDB) == "table" and iTellDB or {}
-        local saved = type(iTellDB.options) == "table" and iTellDB.options.typeface
-        if type(saved) == "string" and saved:match("^file:") then
-            ns.RefreshFonts()
-            -- A font pack may load after iTell. Retry at login if validation
-            -- would otherwise drop the saved file before its registration.
-            if not ns.Choice(ns.fields.typeface, saved) then pendingFont = saved end
-        end
+        if ns.PrepareFonts then ns.PrepareFonts(iTellDB.options) end
         ns.store = ns.NewStore(iTellDB)
         ns.store.onClear = clearPending
         ns.store.onDeleteLine = function(_, t)
             ns.ui:DismissAlerts(t)
+            if ns.store.active == t then ns.ui:UpdateComposer() end
             if not ns.ui.chat:IsVisible() then ns.ui:ReleaseTranscript(t) end
         end
         frame:RegisterEvent("PLAYER_LOGOUT")
@@ -236,6 +286,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
         registerChat(frame)
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
         frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+        frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
         for _, change in ipairs({"FRIENDLIST_UPDATE", "BN_FRIEND_INFO_CHANGED", "BN_FRIEND_LIST_SIZE_CHANGED",
                 "BN_CONNECTED", "BN_DISCONNECTED", "BN_FRIEND_ACCOUNT_ONLINE", "BN_FRIEND_ACCOUNT_OFFLINE",
                 "GROUP_ROSTER_UPDATE", "GUILD_ROSTER_UPDATE"}) do
@@ -244,21 +296,22 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if ns.ui:RegisterSettings() then frame:UnregisterEvent(event) end
     elseif event == "PLAYER_LOGIN" then
         frame:UnregisterEvent(event)
-        -- Let the other add-ons finish their own PLAYER_LOGIN handlers first.
-        if pendingFont then
-            if C_Timer and C_Timer.After then C_Timer.After(0, restoreFont) else restoreFont() end
-        end
+        if ns.RestoreFonts then ns.RestoreFonts(ns.ui) end
         ns.ui:UpdateMinimapIcon()
-        ns.ui:RefreshContacts()
+        ns.ui:RefreshContacts(event)
     elseif event == "PLAYER_LOGOUT" then
         ns.store:Save()
     elseif event == "PLAYER_REGEN_ENABLED" then
+        ns.ui:CheckNotifications()
         ns.ui:CombatSummary()
+    elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+        ns.ui:CheckNotifications()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ns.ui:ApplyAlerts()
     elseif event:find("^CHAT_MSG_") then
         capture(false, event, ...)
     else
-        ns.ui:RefreshContacts()
+        if event == "GROUP_ROSTER_UPDATE" then ns.ui:CheckNotifications() end
+        ns.ui:RefreshContacts(event)
     end
 end)

@@ -96,5 +96,8 @@ late.event("ADDON_LOADED", "Blizzard_Settings")
 late.event("PLAYER_LOGIN")
 assert(canvas, "missing settings after a delayed load")
 canvas:Show()
+assert(second.ui.settings.category == 4 and second.ui.menuSettings.category == 3,
+    "both settings views should reopen their own last category after reload")
+late.click(second.ui.menuSettings.categories[1])
 assert(second.ui.menuSettings.controls[2].value:GetText() == "Bell")
 print("settings: AddOns registration, shared pages, shared values and independent navigation passed")

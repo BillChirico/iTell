@@ -20,6 +20,8 @@ function UI:UpdateRecipient(t)
     local name = self:Label(t)
     if t.alias and not self.opts.streamer then name = (t.tag or t.name) .. " (" .. name .. ")" end
     self.recipient:SetText(name)
+    self:Color(self.recipient,"text")
+    self:ContactColor(t,self.recipient,true)
     self.recipientHint.hint = name
     if not self.opts.streamer then
         local detail = self:ContactHint(t)
@@ -133,6 +135,19 @@ function UI:ThreadOptions(t, root)
             if s.threads[t.key] == t then action() refresh() end
         end)
     end
+    add(root,"View contact",function() self:ShowProfile(t) end)
+    add(root,"Open without marking read",function() self:ShowThread(t,false,nil,nil,"peek") end)
+    if self:CanRecover(t) then
+        add(root,"Restore unconfirmed draft",function() self:RecoverSend(t) end)
+    end
+    local remind = root:CreateButton(ns.L("Remind me later"))
+    if remind then
+        for _,pair in ipairs({{"5 minutes",300},{"15 minutes",900},{"30 minutes",1800},{"1 hour",3600},{"After combat",0}}) do
+            add(remind,pair[1],function() self:Remind(t,pair[2]) end)
+        end
+        local due = self:ReminderLabel(t)
+        if due then add(remind,ns.L("Cancel reminder").." • "..due,function() self:CancelReminder(t) end) end
+    end
     add(root, t.pinned and "Unpin" or "Pin", function() s:Pin(t,not t.pinned) end)
     add(root, t.favorite and "Remove favorite" or "Add favorite", function() s:Favorite(t,not t.favorite) end)
     if not self.opts.streamer then
@@ -177,20 +192,25 @@ function UI:ThreadOptions(t, root)
         local confirm = privacy:CreateButton(ns.L("Clear messages"))
         add(confirm,"Confirm clear",function()
             s:Clear(t)
-            if s.active==t then self:RenderMessages() end
+            if s.active==t then self:UpdateComposer() self:RenderMessages() end
         end)
     end
     if not self.opts.streamer then self:ContactMenu(t,root) end
 end
 
-function UI:CloseWhere(predicate)
+function UI:CloseWhere(predicate, remember)
     local s, active = self.store, self.store.active
     local count = #s.tabs
+    local batch = {active=active}
     for i=count,1,-1 do
         local t = s.tabs[i]
-        if predicate(t) then s:Close(t) end
+        if predicate(t) then
+            if remember then table.insert(batch,1,{t=t,index=i,unread=s:UnreadLines(t)}) end
+            s:Close(t)
+        end
     end
     if #s.tabs==count then return end
+    if remember then self.closedBatch=batch end
     if s.active ~= active and self.chat:IsVisible() then
         self:ShowThread(s.active)
     else
@@ -204,12 +224,14 @@ end
 function UI:AllTabs(button)
     local s = self.store
     MenuUtil.CreateContextMenu(button,function(_,root)
+        self:WorkspaceMenu(root)
+        root:CreateDivider()
         local function list(menu,first,last)
             for i=first,last do
                 local t = s.tabs[i]
                 local label = (t.pinned and "* " or "") .. self:Label(t)
                 if t.unread>0 then label = label .. " ("..t.unread..")" end
-                if s.drafts[t.key] then label = label .. " • "..ns.L("Draft") end
+                if s:HasDraft(t) then label = label .. " • "..ns.L("Draft") end
                 menu:CreateButton(label,function()
                     if s.threads[t.key]==t then self:ShowThread(t) end
                 end)
@@ -232,16 +254,13 @@ function UI:AllTabs(button)
             if self.history:IsVisible() then self:Results() end
         end)
         if #s.tabs>0 then
-            root:CreateButton(ns.L("Close other tabs"),function() self:CloseWhere(function(t) return t~=s.active end) end)
-            root:CreateButton(ns.L("Close read tabs"),function() self:CloseWhere(function(t) return t.unread==0 end) end)
-            root:CreateButton(ns.L("Close unpinned tabs"),function() self:CloseWhere(function(t) return not t.pinned end) end)
+            root:CreateButton(ns.L("Close other tabs"),function() self:CloseWhere(function(t) return t~=s.active end,true) end)
+            root:CreateButton(ns.L("Close read tabs"),function() self:CloseWhere(function(t) return t.unread==0 end,true) end)
+            root:CreateButton(ns.L("Close unpinned tabs"),function() self:CloseWhere(function(t) return not t.pinned end,true) end)
         end
         root:CreateDivider()
         root:CreateButton(ns.L(s.private and "End private session" or "Start private session"),function()
-            s:SetPrivate(not s.private)
-            self:UpdateComposer()
-            self:ApplyAlerts()
-            if self.history:IsVisible() then self:Results() end
+            self:TogglePrivate()
         end)
         root:CreateButton(ns.L(self.opts.streamer and "Turn off streamer mode" or "Streamer mode"),function()
             self:SetOption(ns.fields.streamer,not self.opts.streamer)

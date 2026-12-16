@@ -10,7 +10,7 @@ end
 
 -- Client-only directory. Never read accountName or write social metadata into
 -- history. Rebuild on roster changes and validate the recipient again at send.
-local function directory()
+local function directory(source)
     local list = {}
     local function contact(peer, source, status, level, class, token, area)
         if not peer then return end
@@ -26,46 +26,54 @@ local function directory()
         end
         return entry
     end
-    for i = 1, read(GetNumGuildMembers) or 0 do
-        local ok, name, _, _, level, class, zone, _, _, online, _, token = pcall(GetGuildRosterInfo, i)
-        if ok then
-            local entry = contact(ns.Character(name), "Guild", availability(public(online)), level, class, token, zone)
-            if entry then entry.guild = read(GetGuildInfo, "player") end
+    if source=="guild" then
+        for i = 1, read(GetNumGuildMembers) or 0 do
+            local ok, name, _, _, level, class, zone, _, _, online, _, token = pcall(GetGuildRosterInfo, i)
+            if ok then
+                local entry = contact(ns.Character(name), "Guild", availability(public(online)), level, class, token, zone)
+                if entry then entry.guild = read(GetGuildInfo, "player") end
+            end
         end
     end
-    for i = 1, read(C_FriendList and C_FriendList.GetNumFriends) or 0 do
-        local f = read(C_FriendList.GetFriendInfoByIndex, i)
-        if type(f) == "table" then
-            local connected = public(f.connected)
-            local status = availability(connected, public(f.dnd), public(f.afk))
-            contact(ns.Character(f.name), connected and "Friends" or "offlineFriend", status, f.level,
-                f.className, public(f.classTag) or public(f.classFileName), f.area)
+    if source=="friends" then
+        for i = 1, read(C_FriendList and C_FriendList.GetNumFriends) or 0 do
+            local f = read(C_FriendList.GetFriendInfoByIndex, i)
+            if type(f) == "table" then
+                local connected = public(f.connected)
+                local status = availability(connected, public(f.dnd), public(f.afk))
+                contact(ns.Character(f.name), connected and "Friends" or "offlineFriend", status, f.level,
+                    f.className, public(f.classTag) or public(f.classFileName), f.area)
+            end
         end
     end
-    for i = 1, read(BNGetNumFriends) or 0 do
-        local f = read(C_BattleNet and C_BattleNet.GetFriendAccountInfo, i)
-        if type(f) == "table" and type(public(f.battleTag)) == "string" then
-            local game = public(f.gameAccountInfo) or {}
-            if type(game) ~= "table" then game = {} end
-            local peer = ns.BattlePeer(f.bnetAccountID, f.battleTag)
-            local status = availability(public(game.isOnline), public(f.isDND) or public(game.isGameBusy),
-                public(f.isAFK) or public(game.isGameAFK))
-            local entry = contact(peer, "Battle.net", status, game.characterLevel, game.className,
-                public(game.classTag) or public(game.classFileName), game.areaName)
-            if entry and status ~= "Offline" then entry.game = public(game.clientProgram) end
+    if source=="bnet" then
+        for i = 1, read(BNGetNumFriends) or 0 do
+            local f = read(C_BattleNet and C_BattleNet.GetFriendAccountInfo, i)
+            if type(f) == "table" and type(public(f.battleTag)) == "string" then
+                local game = public(f.gameAccountInfo) or {}
+                if type(game) ~= "table" then game = {} end
+                local peer = ns.BattlePeer(f.bnetAccountID, f.battleTag)
+                local status = availability(public(game.isOnline), public(f.isDND) or public(game.isGameBusy),
+                    public(f.isAFK) or public(game.isGameAFK))
+                local entry = contact(peer, "Battle.net", status, game.characterLevel, game.className,
+                    public(game.classTag) or public(game.classFileName), game.areaName)
+                if entry and status ~= "Offline" then entry.game = public(game.clientProgram) end
+            end
         end
     end
-    local raid = read(IsInRaid)
-    for i = 1, read(GetNumGroupMembers) or 0 do
-        local unit = (raid and "raid" or "party") .. i
-        local peer = ns.Character(ns.UnitName(unit))
-        if peer then
-            local ok, class, token = pcall(UnitClass, unit)
-            if not ok then class, token = nil, nil end
-            local status = availability(read(UnitIsConnected, unit), read(UnitIsDND, unit), read(UnitIsAFK, unit))
-            local entry = contact(peer, "Group", status, read(UnitLevel, unit), class, token)
-            entry.unit = unit
-            entry.guild = read(GetGuildInfo, unit) or entry.guild
+    if source=="group" then
+        local raid = read(IsInRaid)
+        for i = 1, read(GetNumGroupMembers) or 0 do
+            local unit = (raid and "raid" or "party") .. i
+            local peer = ns.Character(ns.UnitName(unit))
+            if peer then
+                local ok, class, token = pcall(UnitClass, unit)
+                if not ok then class, token = nil, nil end
+                local status = availability(read(UnitIsConnected, unit), read(UnitIsDND, unit), read(UnitIsAFK, unit))
+                local entry = contact(peer, "Group", status, read(UnitLevel, unit), class, token)
+                entry.unit = unit
+                entry.guild = read(GetGuildInfo, unit) or entry.guild
+            end
         end
     end
     return list
@@ -73,7 +81,22 @@ end
 
 function UI:Directory()
     if ns.Locked() then return {} end
-    if not self.contacts then self.contacts = directory() end
+    if not self.contacts then
+        self.rosters=self.rosters or {}
+        local list={}
+        for _,source in ipairs({"guild","friends","bnet","group"}) do
+            if not self.rosters[source] then
+                self.rosters[source]=directory(source)
+                self.rosterScans=(self.rosterScans or 0)+1
+            end
+            for key,entry in pairs(self.rosters[source]) do
+                local combined=list[key] or {}
+                for k,v in pairs(entry) do combined[k]=v end
+                list[key]=combined
+            end
+        end
+        self.contacts=list
+    end
     return self.contacts
 end
 
@@ -85,8 +108,21 @@ function UI:ContactUnit(t)
     end
 end
 
-function UI:RefreshContacts()
-    self.contacts = nil
+function UI:RefreshContacts(event)
+    local before=self.contacts
+    local source=event and (event:find("^BN_") and "bnet" or event=="FRIENDLIST_UPDATE" and "friends"
+        or event=="GROUP_ROSTER_UPDATE" and "group" or event=="GUILD_ROSTER_UPDATE" and "guild")
+    if self.rosters and source then self.rosters[source]=nil else self.rosters=nil end
+    self.contacts=nil
+    if self.opts.favoriteOnline and not ns.Locked() then
+        local after=self:Directory()
+        for key,t in pairs(self.store.threads) do
+            local old,new=before and before[key],after[key]
+            if t.favorite and not t.ignored and old and old.status=="Offline" and new and new.status
+                and new.status~="Offline" then self:FavoriteOnline(t) end
+        end
+    end
+    if self.profile then self:RefreshProfile() end
     if self.compose:IsVisible() then self:ContactResults() end
     if self.chat:IsVisible() then
         self:UpdateTabs()
@@ -112,9 +148,7 @@ function UI:ContactHint(t)
 end
 
 local statusColors = {Online="71d691", Away="ffc359", Busy="ff9292", Offline="a4adbe"}
-function UI:StyleContact(t, label)
-    if self.opts.streamer or not self:Reveal(t) then return end
-    local info = self:Directory()[t.key]
+function UI:ClassToken(info)
     if not info then return end
     local token = info.token
     if not token and info.class then
@@ -122,8 +156,17 @@ function UI:StyleContact(t, label)
             if info.class == text or (LOCALIZED_CLASS_NAMES_FEMALE or {})[class] == info.class then token = class break end
         end
     end
+    return token
+end
+
+function UI:StyleContact(t, label)
+    if self.opts.streamer or not self:Reveal(t) then return end
+    local info = self:Directory()[t.key]
+    if not info then self:ContactColor(t,label) return end
+    local token = self:ClassToken(info)
     local color = token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
     if color and self.opts.classColor then label:SetTextColor(color.r, color.g, color.b) end
+    self:ContactColor(t,label)
     local icons = token and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]
     if self.opts.classIcon and icons then
         local icon = ("|TInterface\\TargetingFrame\\UI-Classes-Circles:13:13:0:0:256:256:%d:%d:%d:%d|t "):format(
@@ -147,7 +190,7 @@ end
 function UI:NewChat(focus, reason)
     self:Panel(self.compose)
     self.invalid:SetText(ns.L(reason or ""))
-    self.contacts, self.contactSource = nil, "Recent"
+    self.switching,self.contacts,self.rosters,self.contactSource = nil,nil,nil,"Recent"
     self:ContactResults(0)
     if focus then self.nameBox:SetFocus() end
 end
@@ -174,16 +217,18 @@ function UI:ContactResults(page)
             entries[#entries+1] = {peer=peer, t=t}
         end
     end
-    if source == "Recent" or source == "Favorites" then
+    self.compose.selectedRow=nil
+    if source == "Recent" or source == "Favorites" or source=="Frequent" then
         for _, t in pairs(self.store.threads) do
-            if source == "Recent" or t.favorite then add(t) end
+            if source == "Recent" or source=="Frequent" and #t.lines>0 or source=="Favorites" and t.favorite then add(t) end
         end
     end
     for _, info in pairs(self:Directory()) do
-        if info[source] or source == "Recent" and query ~= "" and self.opts.completeNames then add(info.peer) end
+        if info[source] or not self.switching and source == "Recent" and query ~= "" and self.opts.completeNames then add(info.peer) end
     end
     table.sort(entries, function(a, b)
-        if source == "Recent" and (a.t.serial or 0) ~= (b.t.serial or 0) then
+        if source=="Frequent" and #a.t.lines~=#b.t.lines then return #a.t.lines>#b.t.lines end
+        if (source == "Recent" or source=="Frequent") and (a.t.serial or 0) ~= (b.t.serial or 0) then
             return (a.t.serial or 0) > (b.t.serial or 0)
         end
         return a.t.key < b.t.key
@@ -204,7 +249,7 @@ function UI:ContactResults(page)
             local t = entry.t
             row.hint = self:ContactHint(t)
             row.caption:SetText(self:Label(t))
-            self:Color(row.caption, "text")
+            self:Style(row,"panel","text")
             self:StyleContact(t, row.caption)
             row.detail:SetText(row.hint)
         end
@@ -221,7 +266,12 @@ function UI:BuildCompose()
     end)
     self:Button(p, 357, 7, 147, 28, "Search history", function() self:ShowHistory() end)
     self.nameBox = self:Edit(p, 16, 44, 368, 35, "First Surname or find a contact", 100)
-    local function start() self:Start(self.nameBox:GetText()) end
+    local function start()
+        if self.switching then
+            local peer=self.contactRows[1].peer
+            if peer then open(self,peer) end
+        else self:Start(self.nameBox:GetText()) end
+    end
     self.nameBox:SetScript("OnEnterPressed", start)
     self.nameBox:SetScript("OnTabPressed", function()
         local peer = self.contactRows[1].peer
@@ -244,6 +294,7 @@ function UI:BuildCompose()
         local row = self:Button(p, 16, 135+(i-1)*36, 488, 32, "", function(button)
             if button.peer then open(self, button.peer) end
         end)
+        self:Font(row.caption,13,true,"contact")
         row.caption:ClearAllPoints()
         row.caption:SetPoint("LEFT", row, "LEFT", 10, 0)
         row.caption:SetWidth(220)

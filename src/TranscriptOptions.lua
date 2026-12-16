@@ -3,7 +3,6 @@ local _, ns = ...
 ns.RegisterGroup({ "Messages",
     { "grouped", "Group consecutive messages", { false, true } },
     { "senderNames", "Show sender names", { false, true } },
-    { "portraits", "Available player portraits", { false, true } },
     { "plainChat", "Compact left-aligned chat", { false, true } },
     { "bubbleWidth", "Maximum bubble width", { 55, 65, 74, 85, 95 },
         { "55%", "65%", "74%", "85%", "95%" }, default=74 },

@@ -8,22 +8,116 @@ function UI:Sound(key)
     pcall(PlaySound, id, "Master")
 end
 
+-- Previews always use the latest incoming line, never an outgoing draft or echo.
+local function latest(t)
+    for i = #t.lines, 1, -1 do
+        if not t.lines[i].out then return t.lines[i] end
+    end
+end
+
 local function preview(ui, t)
-    local line = t.lines[#t.lines]
+    local line = latest(t)
     if not line or line.private or ui.store:IsPrivate(t) or t.hidePreviews or t.request
         or ui.opts.streamer or not ui.opts.toastPreview then return "" end
     return ns.PlainText(line.text)
 end
 
-function UI:DismissAlerts(t)
-    if self.toast and (not t or self.toast.thread == t or self.toast.combined) then
-        self.toast:Hide()
-        self.toast.thread, self.toast.count, self.toast.combined = nil, 0, nil
-        self.toast.heading:SetText("")
-        self.toast.detail:SetText("")
+local function dismiss(b)
+    b:Hide()
+    b.thread, b.members, b.count, b.combined, b.kind, b.summary = nil, nil, 0, nil, nil, nil
+    b.heading:SetText("")
+    b.detail:SetText("")
+end
+
+function UI:ExpireAlert(b)
+    dismiss(b)
+    self:PlaceAlerts()
+end
+
+local anchors = {TOP=true, TOPLEFT=true, TOPRIGHT=true, LEFT=true, RIGHT=true, CENTER=true,
+    BOTTOM=true, BOTTOMLEFT=true, BOTTOMRIGHT=true}
+local function origin(ui)
+    local saved, corner = ui.store.db.toastPosition, ui.opts.toastCorner
+    if type(saved) == "table" and saved.corner == corner and anchors[saved.point] and anchors[saved.relative]
+        and type(saved.x) == "number" and math.abs(saved.x) < 1e6 and type(saved.y) == "number" and math.abs(saved.y) < 1e6 then
+        return saved.point, saved.relative, saved.x, saved.y
     end
+    local x = corner:find("LEFT") and 30 or corner:find("RIGHT") and -30 or 0
+    return corner, corner, x, corner:find("TOP") and -74 or 120
+end
+
+function UI:PlaceAlerts()
+    local point, relative, x, y = origin(self)
+    local offset = relative:find("TOP") and -104 or 104
+    local shown = 0
+    for _, b in ipairs(self.toasts) do
+        if not b.dragging then
+            b.offset = shown * offset
+            b:SetScale(self.opts.toastScale / 100)
+            b:ClearAllPoints()
+            b:SetPoint(point, UIParent, relative, x, y + b.offset)
+        end
+        if b:IsShown() then shown = shown + 1 end
+    end
+end
+
+-- Reconcile unread state after a tab, launcher, or notification action. Keep
+-- the existing timer running when a cooldown only suppresses the next sound.
+local function refresh(ui, b)
+    local title, detail, t = b.summary, "", b.thread
+    if b.members then
+        local count, senders = 0, 0
+        for member, n in pairs(b.members) do
+            if member.unread == 0 or ui.store.threads[member.key] ~= member or member.ignored
+                or member.notify == "silent" or ui.store:IsMuted(member) then
+                b.members[member] = nil
+            else
+                t = member
+                senders, count = senders + 1, count + math.min(member.unread, n)
+            end
+        end
+        if count == 0 then dismiss(b) return end
+        if senders > 1 then t = nil end
+        b.thread, b.count, b.combined = t, count, senders > 1
+        title = t and (ui.opts.streamer and ns.L("New whisper") or ui:Label(t)) or ns.L("New whispers")
+        if count > 1 then title = title .. "  (" .. count .. ")" end
+        if t then detail = preview(ui, t) end
+    elseif t and not ui.opts.streamer then
+        detail = ui:Label(t)
+    end
+    b.heading:SetText(title)
+    b.detail:SetText(detail ~= "" and detail or ns.L(t and "Open conversation" or "Open notifications"))
+    b.reply:SetShown(t ~= nil and not ui.opts.streamer)
+    b.mark:SetShown(t ~= nil and b.members ~= nil)
+    b.mute:SetShown(t ~= nil)
+    b.dismiss:SetShown(not t)
+end
+
+function UI:UpdateAlertCounts()
+    if not self.toasts then return end
+    local changed = false
+    for _, b in ipairs(self.toasts) do
+        if b:IsShown() and b.members then
+            refresh(self, b)
+            if not b:IsShown() then changed = true end
+        end
+    end
+    if changed then self:PlaceAlerts() end
+end
+
+function UI:DismissAlerts(t)
+    if not self.toasts then return end
+    for _, b in ipairs(self.toasts) do
+        if not t or b.thread == t then dismiss(b)
+        elseif b.members and b.members[t] then
+            b.members[t] = nil
+            refresh(self, b)
+        end
+    end
+    self:PlaceAlerts()
     if t then
-        self.deferred[t.key] = nil
+        self.deferred[t.key], self.missed[t.key] = nil, nil
+        if self.alertReply.thread == t then self:CloseAlertReply() end
         for _, row in ipairs(self.notices) do
             if row.thread == t then
                 row.thread = nil
@@ -37,71 +131,101 @@ function UI:DismissAlerts(t)
 end
 
 function UI:ApplyAlerts()
-    if not self.toast then return end
+    if not self.toasts then return end
     self:DismissAlerts()
-    local corner = self.opts.toastCorner
-    local x = corner:find("LEFT") and 30 or corner:find("RIGHT") and -30 or 0
-    self.toast:ClearAllPoints()
-    self.toast:SetPoint(corner, UIParent, corner, x, corner:find("TOP") and -74 or 120)
-    self.toast:SetScale(self.opts.toastScale / 100)
+    if self.opts.streamer then self:CloseAlertReply() end
+    self:CheckNotifications()
     if self.notifications:IsVisible() then self:RefreshNotifications() end
     if self.compose:IsVisible() then self:ContactResults() end
 end
 
-function UI:ShowToast(thread, summary)
-    local toast = self.toast
-    local count = toast:IsShown() and thread and (toast.thread or toast.combined) and toast.count+1 or 1
-    if count > 1 and thread ~= toast.thread then
-        summary = ns.L("New whispers")
-        thread = nil
+function UI:ShowToast(thread, summary, silent, kind)
+    local limit = self.opts.toastStack
+    local existing, empty, oldest
+    for i = 1, limit do
+        local b = self.toasts[i]
+        if not b:IsShown() then
+            empty = empty or b
+        else
+            if not summary and b.members and b.members[thread] then existing = b end
+            if not oldest or b.serial < oldest.serial then oldest = b end
+        end
     end
-    toast.thread, toast.count, toast.combined = thread, count, count > 1 and not thread
-    local title = summary or (self.opts.streamer and ns.L("New whisper") or self:Label(thread))
-    if count > 1 then title = title .. "  (" .. count .. ")" end
-    toast.heading:SetText(title)
-    local text = thread and preview(self, thread) or ""
-    toast.detail:SetText(text ~= "" and text or ns.L(thread and "Open conversation" or "Open notifications"))
-    toast.remaining = self.opts.toastSeconds
-    toast:Show()
+    if silent and not existing then return end
+    local b = existing or empty or oldest
+    if not existing and (summary or limit > 1 or not b.members) then dismiss(b) end
+    if summary then
+        b.thread, b.kind, b.summary = thread, kind or "summary", summary
+    else
+        b.members = b.members or {}
+        b.members[thread] = (b.members[thread] or 0) + 1
+    end
+    if not silent then
+        self.toastSerial = self.toastSerial + 1
+        b.serial, b.remaining = self.toastSerial, self.opts.toastSeconds
+        if not b:IsShown() then
+            b.age = 0
+            b:SetAlpha(self.opts.motion and .1 or 1)
+        end
+    end
+    b:Show()
+    refresh(self, b)
+    self:PlaceAlerts()
+end
+
+function UI:MissedCount(map)
+    local total = 0
+    for key, count in pairs(map) do
+        local t = self.store.threads[key]
+        if t and not t.ignored and t.notify ~= "silent" and not self.store:IsMuted(t) then
+            total = total + math.min(count, t.unread)
+        end
+    end
+    return total
 end
 
 function UI:CombatSummary()
-    local total = 0
-    for key, count in pairs(self.deferred) do
-        local t = self.store.threads[key]
-        if t and not self.store:IsMuted(t) then total = total + math.min(count, t.unread) end
-    end
+    local total = self:MissedCount(self.deferred)
     self.deferred = {}
-    if total > 0 and self.opts.combatAlerts == "summary" and not self.opts.doNotDisturb then
+    if total > 0 and self.opts.combatAlerts == "summary" and not self:DndLabel() then
         self:ShowToast(nil, ns.L("Unread during combat • %d"):format(total))
     end
+    self:CheckNotifications(true)
 end
 
 function UI:IsUnknown(t)
     return self.opts.strangers ~= "normal"
-        and not (t.favorite or t.accepted or t.acceptedByUser or self:Directory()[t.key])
+        and not (t.favorite or t.accepted or t.acceptedByUser or t.notify == "always" or self:Directory()[t.key])
 end
 
 function UI:Notify(t, first, reading)
     local opts, combat = self.opts, InCombatLockdown()
-    local priority = opts.priority and t.favorite
     local unknown = self:IsUnknown(t)
     t.request = unknown and opts.strangers == "requests" or nil
-    if self.store:IsMuted(t) or unknown
-        or (reading and not opts.alertActive) or (opts.doNotDisturb and not priority) then return end
+    if self.store:IsMuted(t) or unknown or t.notify == "silent"
+        or (reading and not opts.alertActive and t.notify ~= "always") then return end
+    if self:DndLabel() and not self:BypassDnd(t) then
+        self.missed[t.key] = (self.missed[t.key] or 0) + 1
+        return
+    end
     if combat and opts.combatAlerts ~= "normal" then
         if opts.combatAlerts == "summary" then self.deferred[t.key] = (self.deferred[t.key] or 0)+1 end
         return
     end
+    local rule = self:KeywordRule(t.lines[#t.lines].text)
+    local priority = opts.priority and t.favorite or t.notify == "always" or rule and rule.priority
     local now = GetTime and GetTime() or time()
-    if not priority and ((opts.frequency == -1 and not first)
-        or (opts.frequency > 0 and t.lastAlert and now - t.lastAlert < opts.frequency)) then return end
-    t.lastAlert = now
-    if not (combat and opts.quiet) then self:Sound(t.favorite and t.sound) end
-    if opts.flash and FlashClientIcon then pcall(FlashClientIcon) end
+    local limited = not priority and ((opts.frequency == -1 and not first)
+        or (opts.frequency > 0 and t.lastAlert and now - t.lastAlert < opts.frequency))
+    if not limited then
+        ns.stats.alerts = ns.stats.alerts + 1
+        t.lastAlert = now
+        if not (combat and opts.quiet) then self:Sound(rule and rule.sound or t.favorite and t.sound) end
+        if opts.flash and FlashClientIcon then pcall(FlashClientIcon) end
+    end
     if opts.toasts then
-        if not (combat and opts.toastQuiet) then self:ShowToast(t) end
-    elseif not self.frame:IsShown() and not opts.streamer
+        if not (combat and opts.toastQuiet) then self:ShowToast(t, nil, limited) end
+    elseif not limited and not self.frame:IsShown() and not opts.streamer
         and (opts.popup == "always" or opts.popup == "safe" and not combat) then
         self:ShowThread(t)
         return true
@@ -111,14 +235,17 @@ end
 function UI:AcceptRequest(t)
     t.accepted, t.acceptedByUser, t.request = true, true, nil
     self.store:Open(t)
+    self.store.lastSender = t
     if self.notifications:IsVisible() then self:RefreshNotifications() end
     self:UpdateTabs()
 end
 
 function UI:RefreshNotifications(page)
+    self.notifications.selectedRow = nil
+    local query=self.noticeSearch:GetText():lower()
     local list = {}
     for _, t in pairs(self.store.threads) do
-        if t.unread > 0 or t.request then list[#list+1] = t end
+        if (t.unread > 0 or t.request) and self:Label(t):lower():find(query,1,true) then list[#list+1]=t end
     end
     table.sort(list, function(a,b) return a.serial > b.serial end)
     local last = math.max(0, math.ceil(#list/5)-1)
@@ -129,6 +256,7 @@ function UI:RefreshNotifications(page)
         ns.L("Page %d of %d"):format(self.noticePage+1, last+1))
     for i, row in ipairs(self.notices) do
         local t = list[self.noticePage*5+i]
+        self:Style(row, "panel", "text")
         row.thread = t
         row:SetShown(t ~= nil)
         row.action:SetShown(t ~= nil)
@@ -140,27 +268,25 @@ end
 
 function UI:ShowNotifications()
     self:Panel(self.notifications)
+    self.noticeSearch:SetText("")
     self:RefreshNotifications(0)
+    self:CheckNotifications()
 end
 
 function UI:BuildAlerts()
-    local toast = self:Button(UIParent, 0, 0, 300, 63, "", function(b)
-        local t = b.thread
-        self:DismissAlerts()
-        if t and self.store.threads[t.key] == t then self:ShowThread(t) else self:ShowNotifications() end
-    end)
-    toast:SetFrameStrata("DIALOG")
-    toast.heading = self:Text(toast, 14, 8, 271, 22, "", 14, "ink", "LEFT", true)
-    toast.detail = self:Text(toast, 14, 32, 271, 21, "", 13, "text")
-    toast:SetScript("OnUpdate", function(b, elapsed)
-        b.remaining = b.remaining - elapsed
-        if b.remaining <= 0 then self:DismissAlerts() end
-    end)
-    self.toast, self.deferred, self.notices = toast, {}, {}
+    self.toasts, self.deferred, self.notices, self.toastSerial = {}, {}, {}, 0
+    self:BuildNotificationTools()
+    self:BuildAlertReply()
+    for i = 1,4 do self.toasts[i] = self:BuildToast() end
+    self.toast = self.toasts[1]
     local p = self:Frame(self.frame, 0, 44, 520, 354)
     self.notifications = p
     p:Hide()
-    self:Text(p, 16, 6, 275, 34, "Notifications", 17, "text", "LEFT", true)
+    self:Text(p, 16, 6, 142, 34, "Notifications", 17, "text", "LEFT", true)
+    self.dndText = self:Text(p, 162, 7, 145, 32, "", 12, "ink")
+    self:Button(p, 312, 9, 47, 28, "...", function(button)
+        MenuUtil.CreateContextMenu(button, function(_,root) self:AlertMenu(root) end)
+    end, "Notification tools")
     self:Button(p, 365, 9, 139, 28, "Mark all read", function()
         for _, t in pairs(self.store.threads) do t.unread = 0 end
         self:RefreshNotifications(0)
@@ -175,6 +301,7 @@ function UI:BuildAlerts()
         row.caption:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -4)
         row.caption:SetSize(362, 20)
         row.caption:SetJustifyH("LEFT")
+        self:Font(row.caption, 13, true, "contact")
         row.detail = self:Text(row, 12, 24, 362, 19, "", 12, "soft")
         row.action = self:Button(p, 410, y, 94, 47, "", function()
             local t = row.thread
@@ -187,7 +314,9 @@ function UI:BuildAlerts()
         end)
         self.notices[i] = row
     end
-    self.noticeCount = self:Text(p, 100, 309, 320, 30, "", 12, "soft", "CENTER")
+    self.noticeSearch=self:Edit(p,58,309,158,32,"Find contact",80)
+    self.noticeSearch.changed=function() self:RefreshNotifications(0) end
+    self.noticeCount = self:Text(p, 220, 309, 245, 30, "", 12, "soft", "CENTER")
     local function turn(d) self:RefreshNotifications(self.noticePage+d) end
     self.prevNotice = self:Button(p, 16, 309, 34, 30, "", function() turn(-1) end, "Previous", "Left")
     self.nextNotice = self:Button(p, 470, 309, 34, 30, "", function() turn(1) end, "Next", "Right")

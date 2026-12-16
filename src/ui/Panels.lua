@@ -8,118 +8,185 @@ local tips = {
     "History stays on this character. Limits apply at login.",
 }
 
-function UI:ShowOptions()
-    self:Panel(self.settings)
-    self:Category(self.settings, 1)
+local function savedPage(ui, panel)
+    local pages = ui.store.db.optionPages
+    local saved = type(pages) == "table" and pages[panel.pageKey]
+    for index, group in ipairs(ns.groups) do if group[1] == saved then return index end end
+    return 1
 end
 
-local function choiceLabel(field, i)
+function UI:ShowOptions()
+    local p = self.settings
+    self:Panel(p)
+    self:Category(p, p.category or savedPage(self, p))
+end
+
+function ns.OptionLabel(field, i)
     local value = field[3][i]
     if type(value) == "boolean" then return ns.L(value and "On" or "Off") end
     local label = field[4] and field[4][i] or tostring(value)
-    if field == ns.fields.typeface and value:match("^file:") then return label end
+    if field.fontChoice and value:match("^file:") then return label end
     return ns.L(label)
 end
 
+local function searchFields(ui, panel)
+    local query = panel.lookup:GetText():lower():match("^%s*(.-)%s*$")
+    if query == "" and not panel.changedOnly then return end
+    local fields = {}
+    for _, group in ipairs(ns.groups) do
+        for i = 2, #group do
+            local field = group[i]
+            local terms = table.concat({group[1], ns.L(group[1]), field[1], field[2], ns.L(field[2])}, " "):lower()
+            if (not panel.changedOnly or ui.opts[field[1]] ~= field.default) and terms:find(query, 1, true) then
+                fields[#fields+1] = field
+            end
+        end
+    end
+    return fields
+end
+
+function UI:ShowPreference(row, field)
+    local ui = self
+    row.frame:SetShown(field ~= nil)
+    if not field then row.field = nil return end
+    local changed = row.field ~= field
+    local key, value = field[1], ui.opts[field[1]]
+    row.field = field
+    row.label:SetText(ns.L(field[2]))
+    local modified = value ~= field.default
+    row.reset:SetShown(modified)
+    row.reset.hint = ns.L("Reset") .. " • " .. ns.L(field[2]) .. " • " .. ns.OptionLabel(field, ns.Choice(field, field.default))
+    local browse = not row.preview and (field.fontChoice or key == "theme" or key == "sound")
+    row.browse:SetShown(browse)
+    row.browse.caption:SetText(ns.L(key == "sound" and "Listen" or "Browse"))
+    row.label:SetWidth(browse and 160 or 235)
+    local label = ns.OptionLabel(field, ns.Choice(field, value))
+    row.value:SetText(label)
+    local toggle = type(field[3][1]) == "boolean"
+    row.dropdown:SetShown(not toggle)
+    row.switch:SetShown(toggle)
+    if toggle then
+        ui:Color(row.switch.fill, value and "accent" or "edge")
+        row.knob:SetPoint("TOPLEFT", row.switch, "TOPLEFT", value and 23 or 3, -3)
+        row.state:SetText(label)
+    elseif changed then
+        row.dropdown:GenerateMenu()
+    end
+end
+
 function UI:Category(panel, index)
+    local db = self.store.db
+    if type(db.optionPages) ~= "table" then db.optionPages = {} end
     panel.category = index
     local group = ns.groups[index]
+    db.optionPages[panel.pageKey] = group[1]
     local start = math.floor((index-1)/4)*4+1
-    panel.prev:SetEnabled(start>1)
-    panel.next:SetEnabled(start+4<=#ns.groups)
+    local found = searchFields(self, panel)
+    if found then
+        local last = math.max(0, math.ceil(#found/6)-1)
+        panel.lookupPage = math.max(0, math.min(panel.lookupPage or 0, last))
+        panel.results:SetText(#found == 0 and ns.L("No matching settings") or
+            ns.L("%d settings   •   Page %d of %d"):format(#found, panel.lookupPage+1, last+1))
+        panel.prev:SetEnabled(panel.lookupPage > 0)
+        panel.next:SetEnabled(panel.lookupPage < last)
+    else
+        panel.prev:SetEnabled(start>1)
+        panel.next:SetEnabled(start+4<=#ns.groups)
+    end
+    panel.results:SetShown(found ~= nil)
+    self:Style(panel.changed, panel.changedOnly and "accent" or "panel", panel.changedOnly and "white" or "text")
     for i, b in ipairs(panel.categories) do
-        b:SetShown(i>=start and i<start+4)
+        b:SetShown(not found and i>=start and i<start+4)
         self:Style(b, i == index and "accent" or "panel", i == index and "white" or "text")
     end
     for i, row in ipairs(panel.controls) do
         local field = group[i+1]
-        row.frame:SetShown(field ~= nil)
-        if field then
-            local compact = #group > 6
-            row.frame:SetPoint("TOPLEFT", panel, "TOPLEFT", 16,
-                compact and -41-(i-1)*38 or -49-(i-1)*43)
-            local changed = row.field ~= field
-            row.field = field
-            row.label:SetText(ns.L(field[2]))
-            local label = choiceLabel(field, ns.Choice(field, self.opts[field[1]]))
-            row.value:SetText(label)
-            local toggle = type(field[3][1]) == "boolean"
-            row.dropdown:SetShown(not toggle)
-            row.switch:SetShown(toggle)
-            if toggle then
-                local enabled = self.opts[field[1]]
-                self:Color(row.switch.fill, enabled and "accent" or "edge")
-                row.knob:SetPoint("TOPLEFT", row.switch, "TOPLEFT", enabled and 23 or 3, -3)
-                row.state:SetText(label)
-            elseif changed then
-                row.dropdown:GenerateMenu()
-            end
-        end
+        if found then field = found[panel.lookupPage*6+i] end
+        self:ShowPreference(row, field)
     end
-    local colors = group[1]=="Colors"
+    local colors = not found and group[1]=="Colors"
     panel.custom:SetShown(colors)
     if colors then self:ColorEditor(panel.custom) end
-    panel.example:SetShown(group.visual or false)
-    panel.tip:SetShown(not group.visual)
-    panel.tip:SetText(ns.L(tips[index] or group.tip or "Use the arrows to browse all settings."))
-    for _, sample in ipairs(panel.example.samples) do
-        self:Color(sample.fill,self:BubbleRole(sample.out))
-        sample.fill.radius = self.opts.bubbleRadius
-        sample.fill:Fit(230,36)
+    local visual = not found and group.visual
+    panel.example:SetShown(visual or false)
+    panel.tip:SetShown(not visual)
+    panel.tip:SetText(ns.L(found and "Clear search to return to categories." or tips[index] or group.tip or
+        "Use the arrows to browse all settings."))
+    if visual then
+        for _, sample in ipairs(panel.example.samples) do
+            self:ApplySample(sample, 230, 36)
+        end
     end
-    panel.resetLook:SetShown(index == 2)
-    panel.privacy:SetShown(index == 4 and self.opts.retention == 0)
+    panel.resetLook:SetShown(not found and index == 2)
+    panel.testToast:SetShown(not found and (group[1] == "Toasts" or group[1] == "Toast layout"))
+    panel.privacy:SetShown(not found and index == 4 and self.opts.retention == 0)
+    if panel.browser and panel.browser:IsShown() then self:RefreshBrowser(panel) end
 end
 
 -- The game menu and messenger can be open on different pages.
 function UI:RefreshOptions()
     for _, panel in ipairs({self.settings, self.menuSettings}) do
-        if panel:IsVisible() then self:Category(panel, panel.category) end
+        if panel:IsVisible() then self:Category(panel, panel.category or savedPage(self, panel)) end
     end
 end
 
 function UI:ResetAppearance()
+    self:RememberAppearance()
     self.store:ResetLook()
+    self.store.db.toastPosition = nil
     self:ApplyLook()
+    self:ApplyAlerts()
     self:Position(self.frame, "window")
     self:Position(self.launcher, "launcher")
     self:ReflowMessages()
     self:RefreshOptions()
 end
 
-function UI:SetOption(field, value)
-    local key, group = field[1], ns.groups[field.page]
-    self.store:Set(key, value)
-    if key == "sound" then self:Sound() end
-    if key == "showMinimapIcon" then self:UpdateMinimapIcon() end
-    if key == "streamer" or key == "conceal" then
+function UI:SettingsChanged(changed, visual)
+    if changed.showMinimapIcon then self:UpdateMinimapIcon() end
+    if changed.streamer or changed.conceal then
         self.revealed = nil
         self.editor.cancel()
         if self.opts.streamer then
             self.nameBox:SetText("")
             self:ResetHistorySearch()
+            self:ConcealWorkspace()
             if GameTooltip then GameTooltip:Hide() end
         end
     end
-    if group.visual then self:ApplyLook()
-    else self:UpdateTabs() end
+    if visual then self:ApplyLook() else self:UpdateTabs() end
     if self.store.active then self:UpdateRecipient(self.store.active) end
     self:UpdateComposer()
-    if group[1]=="Time" or group[1]=="Chat" or key=="streamer" or key=="conceal" then self:ReflowMessages() end
+    if not visual then self:ReflowMessages() end
     if self.history:IsVisible() then self:Results() end
     self:ApplyAlerts()
     self:RefreshOptions()
 end
 
-local customRoles = {
+function UI:SetOption(field, value, silent)
+    if not field or not ns.Choice(field, value) then return end
+    local key, group = field[1], ns.groups[field.page]
+    if not self.settingBatch and not silent and group.visual and value ~= self.opts[key] then
+        self:RememberAppearance()
+    end
+    self.store:Set(key, value)
+    if self.settingBatch then self.settingBatch[key] = true return end
+    if key == "sound" and not silent then self:Sound() end
+    self:SettingsChanged({[key]=true}, group.visual)
+end
+
+ns.customRoles = {
     {"accent","Accent"}, {"ink","Highlight"}, {"base","Background"}, {"panel","Panel"},
     {"active","Selection"}, {"text","Labels"}, {"soft","Secondary"}, {"edge","Border"},
 }
 
 function UI:ColorEditor(bar)
-    local role = customRoles[bar.index]
+    local role = ns.customRoles[bar.index]
     bar.role.caption:SetText(ns.L(role[2]))
-    bar.hex:SetText(self:Hex(role[1]))
+    local hex = self:Hex(role[1], self.opts.theme)
+    bar.hex:SetText(hex)
+    bar.swatch:SetColorTexture(tonumber(hex:sub(1,2),16)/255, tonumber(hex:sub(3,4),16)/255, tonumber(hex:sub(5,6),16)/255)
+    bar.pick:SetShown(ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow ~= nil)
     bar.apply.caption:SetText(ns.L("Apply custom"))
 end
 
@@ -128,7 +195,7 @@ function UI:BuildColorEditor(panel)
     panel.custom, bar.index = bar,1
     bar.role = self:Button(bar,0,0,146,32,"",function(b)
         MenuUtil.CreateContextMenu(b,function(_,root)
-            for i,role in ipairs(customRoles) do
+            for i,role in ipairs(ns.customRoles) do
                 root:CreateButton(ns.L(role[2]),function()
                     bar.index=i
                     self:ColorEditor(bar)
@@ -138,49 +205,100 @@ function UI:BuildColorEditor(panel)
     end)
     self:Text(bar,153,0,16,32,"#",14,"soft")
     bar.hex = self:Edit(bar,169,0,120,32,"007AFF",12)
+    bar.pick = self:Button(bar,296,0,34,32,"",function()
+        local picker = ColorPickerFrame
+        if not picker or not picker.SetupColorPickerAndShow then return end
+        local hex, index = self:Hex(ns.customRoles[bar.index][1], self.opts.theme), bar.index
+        local previous = bar.hex:GetText()
+        picker:SetupColorPickerAndShow({
+            r=tonumber(hex:sub(1,2),16)/255, g=tonumber(hex:sub(3,4),16)/255, b=tonumber(hex:sub(5,6),16)/255,
+            swatchFunc=function()
+                if bar.index ~= index or not bar:IsVisible() then return end
+                local r,g,b = picker:GetColorRGB()
+                bar.hex:SetText(("%02X%02X%02X"):format(r*255+.5,g*255+.5,b*255+.5))
+                bar.swatch:SetColorTexture(r,g,b)
+            end,
+            cancelFunc=function()
+                if bar.index == index then self:ColorEditor(bar) bar.hex:SetText(previous) end
+            end,
+        })
+    end, "Pick a color, then apply it")
+    bar.swatch = bar.pick:CreateTexture(nil,"ARTWORK")
+    bar.swatch:SetSize(20,20)
+    bar.swatch:SetPoint("CENTER",bar.pick,"CENTER")
     local function apply()
         local hex = bar.hex:GetText():match("^#?(%x%x%x%x%x%x)$")
         if not hex then bar.apply.caption:SetText(ns.L("Use six hex digits")) return end
         local db = self.store.db
+        self:RememberAppearance()
         if type(db.custom)~="table" then db.custom={} end
-        db.custom[customRoles[bar.index][1]] = hex
+        db.custom[ns.customRoles[bar.index][1]] = hex
         bar.hex:ClearFocus()
-        self:SetOption(ns.fields.theme,"Custom")
+        self:SetOption(ns.fields.theme,"Custom",true)
     end
-    bar.apply = self:Button(bar,301,0,187,32,"Apply custom",apply)
+    bar.apply = self:Button(bar,337,0,151,32,"Apply custom",apply)
     bar.hex:SetScript("OnEnterPressed",apply)
 end
 
 function UI:BuildDropdown(row)
-    local dropdown = self:Frame(row.frame, 272, 3, 216, 32, "DropdownButton")
+    local dropdown = self:Frame(row.frame, 272, 1, 216, 30, "DropdownButton")
     row.dropdown = dropdown
-    self:Round(dropdown, 0, 0, 216, 32, 10, "panel")
-    self:Round(dropdown, 0, 0, 216, 32, 10, "active", "HIGHLIGHT")
-    row.value = self:Text(dropdown, 13, 0, 169, 32, "", 14, "ink")
-    self:Icon(dropdown, 188, 8, 16, "Down", "soft")
+    self:Round(dropdown, 0, 0, 216, 30, 10, "panel")
+    self:Round(dropdown, 0, 0, 216, 30, 10, "active", "HIGHLIGHT")
+    row.value = self:Text(dropdown, 13, 0, 169, 30, "", 14, "ink")
+    self:Icon(dropdown, 188, 7, 16, "Down", "soft")
     dropdown.disableSelectionText = true
     dropdown:SetupMenu(function(_, root)
         -- Rows are shared across pages. Bind actions to the field that opened this menu.
         local field = row.field
         if not field or type(field[3][1]) == "boolean" then return end
-        if field == ns.fields.typeface then
-            ns.RefreshFonts(self.opts.typeface)
-            row.value:SetText(choiceLabel(field, ns.Choice(field, self.opts.typeface)))
-            if #field[3] > 15 and root.SetScrollMode then root:SetScrollMode(320) end
+        if field.fontChoice then
+            ns.RefreshFonts(self.opts[field[1]])
+            row.value:SetText(ns.OptionLabel(field, ns.Choice(field, self.opts[field[1]])))
         end
+        if #field[3] > 15 and root.SetScrollMode then root:SetScrollMode(320) end
         local function selected(value) return self.opts[field[1]] == value end
         local function choose(value)
             if row.field == field and dropdown:IsVisible() then self:SetOption(field, value) end
         end
         for i, value in ipairs(field[3]) do
-            root:CreateRadio(choiceLabel(field, i), selected, choose, value)
+            root:CreateRadio(ns.OptionLabel(field, i), selected, choose, value)
         end
     end)
 end
 
+function UI:BuildPreference(p, y, preview)
+    local f = self:Frame(p, 16, y, 488, 32)
+    local row = {frame=f,preview=preview}
+    row.label = self:Text(f, 4, 0, 235, 32, "", 13)
+    row.reset = self:Button(f, 243, 3, 25, 26, "", function() self:SetOption(row.field, row.field.default) end,
+        "Reset", "Close")
+    row.browse = self:Button(f, 164, 3, 74, 26, "Browse", function()
+        self:OpenBrowser(p, row.field.fontChoice and "font" or row.field[1], row.field)
+    end)
+    self:BuildDropdown(row)
+    row.switch = self:Frame(f, 439, 4, 44, 24, "Button")
+    row.switch:SetScript("OnClick", function()
+        self:SetOption(row.field, not self.opts[row.field[1]])
+    end)
+    row.switch.fill = self:Round(row.switch, 0, 0, 44, 24, 11, "edge")
+    row.knob = self:Icon(row.switch, 3, 3, 18, "Round", "white")
+    row.state = self:Text(row.switch, -62, 0, 51, 24, "", 13, "soft", "RIGHT")
+    return row
+end
+
 function UI:BuildOptions(p)
     p.categories, p.controls = {}, {}
+    p.pageKey = p == self.settings and "window" or "game"
+    p:SetScript("OnHide",function()
+        if p.browser then p.browser:Hide() end
+    end)
     local function jump(delta)
+        if p.results:IsShown() then
+            p.lookupPage = p.lookupPage + delta
+            self:Category(p, p.category)
+            return
+        end
         local page = math.floor((p.category-1)/4) + delta
         if page>=0 and page*4<#ns.groups then self:Category(p,page*4+1) end
     end
@@ -189,30 +307,39 @@ function UI:BuildOptions(p)
     for i, group in ipairs(ns.groups) do
         p.categories[i] = self:Button(p, 36+(i-1)%4*113, 4, 108, 30, group[1], function() self:Category(p, i) end)
     end
+    p.results = self:Text(p, 36, 4, 448, 30, "", 13, "text", "CENTER")
+    p.lookup = self:Edit(p, 16, 39, 182, 31, "Search settings", 80)
+    p.lookup.changed = function()
+        p.lookupPage = 0
+        self:Category(p, p.category or savedPage(self,p))
+    end
+    local function clear()
+        p.changedOnly = false
+        p.lookup:ClearFocus()
+        if p.lookup:GetText() == "" then p.lookup.changed() else p.lookup:SetText("") end
+    end
+    p.lookup:SetScript("OnEscapePressed", clear)
+    self:Button(p, 199, 40, 25, 29, "", clear, "Clear filters", "Close")
+    p.changed = self:Button(p, 226, 40, 84, 29, "Changed", function()
+        p.changedOnly = not p.changedOnly
+        p.lookup.changed()
+    end, "Show settings changed from their defaults")
+    p.preview = self:Button(p, 316, 40, 79, 29, "Preview", function() self:OpenBrowser(p,"preview") end)
+    p.tools = self:Button(p, 401, 40, 103, 29, "Tools", function(b)
+        MenuUtil.CreateContextMenu(b, function(_,root) self:PreferencesMenu(root,p) end)
+    end, "Profiles, import, export, undo and reset")
     for i = 1, 6 do
-        local f = self:Frame(p, 16, 0, 488, 38)
-        local row = {frame=f}
-        p.controls[i] = row
-        row.label = self:Text(f, 4, 0, 255, 38, "", 14)
-        self:BuildDropdown(row)
-        row.switch = self:Frame(f, 439, 7, 44, 24, "Button")
-        row.switch:SetScript("OnClick", function()
-            self:SetOption(row.field, not self.opts[row.field[1]])
-        end)
-        row.switch.fill = self:Round(row.switch, 0, 0, 44, 24, 11, "edge")
-        row.knob = self:Icon(row.switch, 3, 3, 18, "Round", "white")
-        row.state = self:Text(row.switch, -62, 0, 51, 24, "", 13, "soft", "RIGHT")
+        p.controls[i] = self:BuildPreference(p, 74+(i-1)*32)
     end
     self:BuildColorEditor(p)
     p.example = self:Frame(p,16,309,488,36)
     p.example.samples = {}
     for i,text in ipairs({"Ready to go?", "On my way!"}) do
         local x, out = (i-1)*258, i==2
-        local sample = self:Round(p.example,x,0,230,36,13,self:BubbleRole(out))
-        self:Text(p.example,x+5,0,220,36,text,"message",out and "outgoing" or "incoming","CENTER")
-        p.example.samples[i] = {fill=sample,out=out}
+        p.example.samples[i] = self:Sample(p.example,x,0,230,36,text,out)
     end
     p.resetLook = self:Button(p, 172, 270, 176, 30, "Reset appearance", function() self:ResetAppearance() end)
+    p.testToast = self:Button(p, 160, 270, 200, 30, "Test notification", function() self:TestNotification() end)
     p.privacy = self:Text(p, 12, 209, 496, 32, "Saved history will be cleared at logout or reload.", 13, "ink", "CENTER")
     p.tip = self:Text(p, 10, 306, 500, 32, "", 12, "soft", "CENTER")
 end
@@ -233,7 +360,7 @@ function UI:RegisterSettings()
             self.menuSettings = self:Frame(card, 0, 44, 520, 354)
             self:BuildOptions(self.menuSettings)
         end
-        self:Category(self.menuSettings, self.menuSettings.category or 1)
+        self:Category(self.menuSettings, self.menuSettings.category or savedPage(self, self.menuSettings))
     end)
     local category = Settings.RegisterCanvasLayoutCategory(canvas, addon)
     Settings.RegisterAddOnCategory(category)

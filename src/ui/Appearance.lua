@@ -18,7 +18,7 @@ function UI:LayoutWindow(w,h)
     self.border:Fit(w+2,h+2)
     self.base:Fit(w,h)
     self.editor:SetSize(w,h)
-    for _, panel in ipairs({self.settings,self.history,self.compose,self.notifications}) do
+    for _, panel in ipairs({self.settings,self.history,self.compose,self.notifications,self.profile,self.storage}) do
         place(panel,(w-520)/2,44+(h-398)/2)
     end
     for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all}) do
@@ -26,6 +26,7 @@ function UI:LayoutWindow(w,h)
     end
     place(self.grip,w-16,h-16)
     h = h-44
+    w = self:LayoutSidebar(w,h)
     self.chat:SetSize(w,h)
     place(self.right,w-29,4)
     local slot = (w-58)/self.opts.tabCount
@@ -42,13 +43,13 @@ function UI:LayoutWindow(w,h)
     place(self.closeTab,w-72,43)
     place(self.error,(w-360)/2,h-102)
     place(self.quick,12,h-45)
-    place(self.input,49,h-48)
-    self:ResizeEdit(self.input,w-107)
     place(self.bytes,w-160,h-64)
     place(self.delivery,58,h-64)
     place(self.send,w-51,h-48)
     place(self.reveal,(w-190)/2,h-48)
+    self:LayoutComposer(w,h)
     self:LayoutLog(w,h)
+    if self.ApplyExtras then self:ApplyExtras() end
     self:UpdateTabs(true)
 end
 
@@ -64,6 +65,13 @@ function UI:ApplyLook()
         and size.w>=520 and size.w<=1040 and size.h>=398 and size.h<=860 then
         w,h = size.w,size.h
     end
+    if opts.layout=="sidebar" and (self.lastLayout=="tabs" or not size
+        or self.lastWidth and self.lastWidth~=opts.sidebarWidth) and w<520+opts.sidebarWidth then
+        w=520+opts.sidebarWidth
+        self.store.db.size={w=w,h=h}
+    end
+    self.lastLayout,self.lastWidth=opts.layout,opts.sidebarWidth
+    self:LauncherLook()
     self.frame:SetScale(opts.scale / 100 * (opts.compact and .84 or 1))
     self.launcher:SetScale(opts.buttonSize/44)
     self.frame:SetAlpha(1)
@@ -80,10 +88,11 @@ function UI:CheckIdle()
     local now = time()
     if timeout>0 then
         self:CloseWhere(function(t)
-            return t~=self.store.active and not t.pinned and t.unread==0 and not self.store.drafts[t.key]
+            return t~=self.store.active and not t.pinned and t.unread==0 and not self.store:HasDraft(t)
                 and t.activity and now-t.activity>=timeout
         end)
     end
+    if not self.chat:IsVisible() then return end
     if self.store.active then self:UpdateMute(self.store.active) end
     self:UpdateTabs()
 end
@@ -110,11 +119,22 @@ function UI:EnableSizing()
     end
     local elapsed = 0
     f:SetScript("OnUpdate",function(_,dt)
+        if self.dragTab then
+            local delta=self.left:IsVisible() and self.left:IsMouseOver() and -1
+                or self.right:IsVisible() and self.right:IsMouseOver() and 1
+            self.dragElapsed=delta and (self.dragElapsed or 0)+dt or 0
+            if self.dragElapsed>=.45 then
+                self.page=self.page+delta
+                self.dragElapsed=0
+                self:UpdateTabs()
+            end
+        end
         if not self.opts.fade then return end
         elapsed=elapsed+dt
         if elapsed<.15 then return end
         if f:IsMouseOver() or self.input:HasFocus() or self.search:HasFocus() or self.nameBox:HasFocus()
             or self.lineTools.query:HasFocus() or self.lineTools.copy:HasFocus()
+            or self.noticeSearch:HasFocus() or self.side.search:HasFocus() or self.PreferencesBusy and self:PreferencesBusy()
             or self.settings.custom.hex:HasFocus() or self.editor:IsShown() then
             self.idle=0
         else

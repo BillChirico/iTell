@@ -154,8 +154,8 @@ for line in xml:lines() do
     end
 end
 xml:close()
-assert(n==8)
+assert(n==10)
 event("PLAYER_LOGOUT")
 assert(iTellDB.replies[1]=="Let's meet on the dock." and not iTellDB.drafts)
 assert(#ns.NewStore(iTellDB):Find("temporary")==0)
-print("controls: quick replies, menus, pins, drag, idle tabs, privacy and eight bindings passed")
+print("controls: quick replies, menus, pins, drag, idle tabs, privacy and ten bindings passed")

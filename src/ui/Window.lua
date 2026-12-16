@@ -6,6 +6,9 @@ end
 
 function UI:Badges()
     local n = self.store:Unread()
+    self:UpdateStrip(n)
+    if n > (self.previousUnread or 0) and self.opts.pulse then self:Animate(self.launcher) end
+    self.previousUnread=n
     local mode = self.opts.launcher
     local minimized = not self.frame:IsShown()
     self.launcher:SetShown(mode == "always" or (minimized and (mode == "minimized" or mode == "unread" and n > 0)))
@@ -19,14 +22,14 @@ function UI:UpdateTabs(reveal)
     local tabs, active, size = self.store.tabs, self.store.active, self.opts.tabCount
     if reveal and active and active.tab then self.page = math.floor((active.tab-1)/size) end
     self.page = math.max(0, math.min(self.page, math.ceil(#tabs/size)-1))
-    self.left:SetShown(self.page > 0)
-    self.right:SetShown(#tabs > (self.page+1)*size)
+    self.left:SetShown(not self.sidebarVisible and self.page > 0)
+    self.right:SetShown(not self.sidebarVisible and #tabs > (self.page+1)*size)
     for i, b in ipairs(self.tabs) do
-        local t = i <= size and tabs[self.page*size+i] or nil
+        local t = not self.sidebarVisible and i <= size and tabs[self.page*size+i] or nil
         b.thread = t
         b:SetShown(t ~= nil)
         if t then
-            local muted, draft = self.store:IsMuted(t), self.store.drafts[t.key]
+            local muted, draft = self.store:IsMuted(t), self.store:HasDraft(t)
             b.caption:SetText(self:Label(t))
             b.hint = self:Label(t)
             if t.alias and not self.opts.streamer then b.hint = b.hint .. " • " .. (t.tag or t.name) end
@@ -42,6 +45,7 @@ function UI:UpdateTabs(reveal)
             local right = b:GetWidth()-4
             b.badge:SetText(t.unread > 0 and count(t.unread) or "")
             self:Color(b.badge,fg)
+            self:ContactColor(t,b.badge,true)
             if t.unread>0 then
                 right = right - (t.unread>9 and 28 or 15)
                 b.badge:SetPoint("TOPLEFT",b,"TOPLEFT",right,0)
@@ -60,17 +64,23 @@ function UI:UpdateTabs(reveal)
         end
     end
     self:Badges()
+    self:AccentFrame()
     self:RefreshLatest()
+    self:RefreshSidebar(reveal)
+    self:UpdateAlertCounts()
+    if self.storage and self.storage:IsVisible() then self:RefreshStorage() end
+    if self.profile and self.profile:IsVisible() then self:RefreshProfile() end
 end
 
 function UI:Panel(panel)
     if panel~=self.chat and self.chat:IsVisible() then self:SaveScroll() end
     if panel~=self.chat then self.revealed=nil end
-    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications}) do
+    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage}) do
         item:SetShown(item == panel)
     end
     self.back:SetShown(panel ~= self.chat and self.store.active ~= nil)
     self.frame:Show()
+    self:AccentFrame()
     self:Badges()
 end
 
@@ -93,19 +103,25 @@ function UI:UpdateComposer()
     for _, object in ipairs({self.input,self.quick,self.send,self.find,self.bytes,self.delivery}) do
         object:SetShown(visible)
     end
+    self:RefreshComposer()
     if not visible then self.error:Hide() return end
-    local text = self.input:GetText()
-    self.bytes:SetText(#text .. " / 255 B")
-    self:Color(self.bytes, #text>255 and "red" or #text>=220 and "ink" or "soft")
     local hint = ns.L(self:Delivery(t) or "")
-    if self.store:IsPrivate(t) then hint = ns.L("Private") .. "   " .. hint end
+    if self.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private or t.split and t.split.private then hint = ns.L("Private") .. "   " .. hint end
     self.delivery:SetText(hint)
 end
 
 function UI:ShowThread(thread, focus, match, query, latest)
     if not thread then self:NewChat(false) return end
     if self.chat:IsVisible() then self:SaveScroll() end
-    if thread~=self.store.active then self.revealed=nil end
+    if thread~=self.store.active then
+        self.previousThread=self.store.active
+        self.revealed=nil
+        self:Animate(self.chat)
+    end
+    if latest==nil and not match and not thread.scroll and thread.unread>0 and self.opts.firstUnread then
+        latest="unread"
+    end
+    self.peek=latest=="peek" and thread or nil
     self.store:Select(thread,true)
     thread.activity = time()
     self:Panel(self.chat)
@@ -124,7 +140,7 @@ end
 function UI:Open()
     local nextUnread = self.store:NextUnread()
     if not nextUnread and self.store:Unread()>0 then self:ShowNotifications() return end
-    self:ShowThread(nextUnread or self.store.active or self.store.tabs[1],false,nil,nil,nextUnread~=nil)
+    self:ShowThread(nextUnread or self.store.active or self.store.tabs[1],false,nil,nil,nextUnread and "unread" or nil)
 end
 
 function UI:CloseThread(thread)
@@ -153,6 +169,7 @@ end
 
 function UI:Submit()
     if not self.chat:IsVisible() or not self.store.active or not self:Reveal(self.store.active) then return end
+    if self:ConfirmPart() then return end
     local ok, reason = self:SendDraft(self.store.active, self.input:GetText())
     if not ok then
         self.error.label:SetText(ns.L(reason))
@@ -182,7 +199,7 @@ function UI:BuildTabs()
         b:RegisterForDrag("LeftButton")
         b:EnableMouseWheel(true)
         b:SetScript("OnMouseWheel",function(_,delta) move(delta>0 and -1 or 1) end)
-        b:SetScript("OnDragStart",function(button) self.dragTab=button.thread end)
+        b:SetScript("OnDragStart",function(button) self.dragTab,self.dragElapsed=button.thread,0 end)
         b:SetScript("OnDragStop",function()
             local t = self.dragTab
             self.dragTab=nil
@@ -195,6 +212,7 @@ function UI:BuildTabs()
                 end
             end
         end)
+        self:Font(b.caption,13,true,"tab")
         b.caption:SetPoint("TOPLEFT", b, "TOPLEFT", 6, 0)
         b.badge = self:Text(b,114,0,30,30,"",12,"ink","CENTER")
         b.draft = self:Icon(b,0,8,14,"Compose")
@@ -209,6 +227,7 @@ function UI:BuildChat()
     local chat = self.chat
     self:BuildTabs()
     self.recipient = self:Text(chat,17,42,218,28,"",14)
+    self:Font(self.recipient,14,nil,"contact")
     self.recipientHint = self:Frame(chat,17,42,218,28,"Button")
     self.recipientHint:SetScript("OnEnter",function(button)
         if GameTooltip and button.hint then
@@ -243,6 +262,7 @@ function UI:BuildChat()
         self.error:Hide()
         local t = self.store.active
         if t then
+            if text=="" then t.draftPrivate=nil end
             local hadDraft = self.store.drafts[t.key]~=nil
             self.store.drafts[t.key] = text ~= "" and text or nil
             if hadDraft~=(text~="") then self:UpdateTabs() end
@@ -285,6 +305,8 @@ function UI:BuildHeader()
     self.launcher = self:Button(UIParent, 0, 0, 44, 44, "", function()
         if self.frame:IsShown() then self.frame:Hide() else self:Open() end
     end, addon .. "   •   Created by Bill Chirico\nClick to toggle, drag to move", "Chat")
+    self.launchBorder = self:Icon(self.launcher,-2,-2,48,"Round","text")
+    self.launchBorder:SetDrawLayer("BACKGROUND",-2)
     local bg = self:Icon(self.launcher, 0, 0, 44, "Round", "accent")
     bg:SetDrawLayer("BACKGROUND")
     self.launcher.icon:SetSize(28, 28)
@@ -310,20 +332,24 @@ function ns.CreateWindow(store)
     self.settings = self:Frame(f, 0, 44, 520, 354)
     self:BuildHeader()
     self:BuildChat()
+    self:BuildComposer()
     self:BuildPanels()
     self:BuildEditor()
     self:BuildAlerts()
+    self:BuildWorkspace()
     self:EnableSizing()
     self:ApplyLook()
     f:SetScript("OnShow", function()
         self.frame:SetAlpha(1)
         self.idle=0
+        self:Animate(self.frame)
         if self.retryFont then self:ApplyLook() end
     end)
     f:SetScript("OnHide", function()
         if self.chat:IsShown() then self:SaveScroll() end
         self.editor.cancel()
         self.revealed=nil
+        self:RefreshComposer()
         if self.opts.streamer and self.renderedThread then self:ReleaseTranscript(self.renderedThread) end
         self.dragTab=nil
         self.input:ClearFocus()

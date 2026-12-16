@@ -10,6 +10,27 @@ function UI:ShowHistory()
     self.search:SetFocus()
 end
 
+function UI:FilteredHistory(filters)
+    self.historyFilters,self.historyPage=filters,0
+    self.search:SetText("")
+    self:ShowHistory()
+end
+
+function UI:JumpDate()
+    self:EditValue("Jump to date • YYYY-MM-DD",self.historyFilters.on or date("%Y-%m-%d"),function(value)
+        local y,m,d=value:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+        if not y or tonumber(y)<2000 or tonumber(y)>2099 or tonumber(m)<1 or tonumber(m)>12
+            or tonumber(d)<1 or tonumber(d)>31
+            or date("%Y-%m-%d",time({year=tonumber(y),month=tonumber(m),day=tonumber(d),hour=12}))~=value then
+            return ns.L("Use a valid YYYY-MM-DD date.")
+        end
+        self.filterPanel:Hide()
+        self.historyFilters.messages=true
+        self.search:SetText("on:"..value.." "..self.search:GetText():gsub("^on:%d%d%d%d%-%d%d%-%d%d%s*",""))
+        self:Results(0)
+    end)
+end
+
 function UI:ResetHistorySearch()
     self.historyFilters, self.historyPage = {}, 0
     self.filterPanel:Hide()
@@ -59,13 +80,15 @@ local function drawRow(ui, row, result, query)
     if not result then resetRow(row) return end
     local t, line = result.thread, result.line
     local messages = ui.historyFilters.messages
+    ui:Style(row.open,"panel","text")
     local text = ui.store:HistoryPreview(t, line)
+    if ui.historyFilters.drafts and not messages then text=ns.L("Draft") end
     local detail = text and ns.PlainText(text) or ns.L(t.tab and "Open tab" or "Closed tab")
     row.thread, row.line, row.match = t, line, result.index
     row.query = result.count ~= 0 and query or nil
     row.open:Show()
     row.forget:Show()
-    row.name:SetText(ui:Label(t) .. (t.unread > 0 and "   (" .. t.unread .. ")" or ""))
+    row.name:SetText((line and line.star and "★ " or "") .. ui:Label(t) .. (t.unread > 0 and "   (" .. t.unread .. ")" or ""))
     row.when:SetText(line and date("%b %d", line.at) or "")
     if messages then
         row.count:SetText(ns.L(line.out and "Sent" or "Received"))
@@ -74,15 +97,21 @@ local function drawRow(ui, row, result, query)
         row.count:SetText(result.count > 0 and format:format(result.count) or "")
     end
     row.preview:SetText(detail)
-    row.forget.caption:SetText(ns.L("Delete"))
-    row.forget.hint = ns.L(messages and "Delete just this message" or "Delete this conversation, including its draft and history")
-    ui:Style(row.forget, "panel", "red")
+    local unignore=not messages and ui.historyFilters.ignored
+    local discard=not messages and ui.historyFilters.drafts
+    row.forget.caption:SetText(ns.L(unignore and "Unignore" or discard and "Discard" or "Delete"))
+    row.forget.hint = ns.L(unignore and "Allow whispers in iTell" or discard and "Discard only this unfinished reply"
+        or messages and "Delete just this message" or "Delete this conversation, including its draft and history")
+    ui:Style(row.forget, "panel", unignore and "ink" or "red")
 end
 
 function UI:Results(page)
-    self.confirm = nil
+    self.confirm,self.searchTicket,self.history.selectedRow = nil,nil,nil
     if not self.history:IsVisible() then return end
+    local start=debugprofilestop and debugprofilestop()
     local query, list = queryResults(self)
+    self.searchRuns=(self.searchRuns or 0)+1
+    if start then self.searchMs=debugprofilestop()-start end
     local last = math.max(0, math.ceil(#list/5)-1)
     self.historyPage = math.max(0, math.min(last, page or self.historyPage or 0))
     local filtering = self.filterPanel:IsShown()
@@ -134,7 +163,9 @@ local function buildFilters(ui, p)
             {"Favorites","favorite"}, {"Requests","requests"}, {"Item links","items"}}) do
         button((i-1)%3*165, 122+math.floor((i-1)/3)*39, 158, flag[1], flag[2], true)
     end
-    ui:Text(f, 4, 207, 365, 32, "To search one day, start with on:YYYY-MM-DD", 12, "soft")
+    button(0,207,110,"Saved","star",true)
+    button(115,207,105,"Drafts","drafts",true)
+    ui:Button(f,225,207,140,31,"Jump to date",function() ui:JumpDate() end)
     ui:Button(f, 371, 207, 117, 32, "Clear filters", function()
         ui.historyFilters = {messages=ui.historyFilters.messages}
         ui.search:SetText((ui.search:GetText():gsub("^on:%d%d%d%d%-%d%d%-%d%d%s*", "")))
@@ -161,8 +192,21 @@ local function forget(ui, row)
     local t = row.thread
     local line = ui.historyFilters.messages and row.line
     if not t or ui.store.threads[t.key] ~= t then return end
-    if ui.confirm == (line or t) then
-        if line then ui.store:DeleteLine(t, line) else ui.store:Delete(t) end
+    if not line and ui.historyFilters.ignored then
+        t.ignored=nil
+        ui:Results()
+    elseif ui.confirm == (line or t) then
+        if line then
+            ui.store:DeleteLine(t, line)
+        elseif ui.historyFilters.drafts then
+            ui.store.drafts[t.key],t.draftPrivate,t.replyLine,t.split=nil,nil,nil,nil
+            if ui.store.active==t then
+                ui.input:SetText("")
+                ui:UpdateComposer()
+            end
+        else
+            ui.store:Delete(t)
+        end
         ui:Results()
         ui.back:SetShown(ui.store.active ~= nil)
         ui:UpdateTabs()
@@ -179,7 +223,18 @@ function UI:BuildHistory()
     local p = self.history
     self.historyFilters = {}
     self.search = self:Edit(p, 16, 6, 250, 34, "Search names and messages", 100)
-    self.search.changed = function() self:Results(0) end
+    self.search.changed = function()
+        self.confirm,self.searchTicket=nil,nil
+        if not self.history:IsVisible() then return end
+        if not (C_Timer and C_Timer.After) or self.search:GetText()=="" then self:Results(0) return end
+        -- Disable stale results during a typing burst, especially Delete.
+        for _,row in ipairs(self.rows) do resetRow(row) end
+        self.summary:SetText(ns.L("Searching…"))
+        local ticket={}
+        self.searchTicket=ticket
+        self.historyPage=0
+        C_Timer.After(.12,function() if self.searchTicket==ticket then self:Results(0) end end)
+    end
     self:Button(p, 269, 6, 29, 34, "", function() self:ResetHistorySearch() end, "Reset search and filters", "Close")
     self.resultMode = self:Button(p, 303, 6, 96, 34, "Threads", function()
         self.historyFilters.messages = not self.historyFilters.messages or nil
@@ -200,6 +255,7 @@ function UI:BuildHistory()
         end, "Right-click for conversation options")
         row.open:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         row.name = self:Text(row.open, 12, 4, 205, 19, "", 13)
+        self:Font(row.name,13,nil,"contact")
         row.count = self:Text(row.open, 218, 4, 102, 19, "", 11, "ink", "RIGHT")
         row.when = self:Text(row.open, 323, 4, 70, 19, "", 11, "soft", "RIGHT")
         row.preview = self:Text(row.open, 12, 23, 381, 18, "", 12, "soft")
@@ -212,7 +268,7 @@ function UI:BuildHistory()
     p:EnableMouseWheel(true)
     p:SetScript("OnMouseWheel", function(_, d) if not self.filterPanel:IsShown() then turn(-d) end end)
     p:SetScript("OnHide", function()
-        self.confirm = nil
+        self.confirm,self.searchTicket = nil,nil
         for _, row in ipairs(self.rows) do resetRow(row) end
     end)
 end

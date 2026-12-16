@@ -10,7 +10,7 @@ local function present(ui, thread, line)
     return false
 end
 
-local function quote(text)
+function ns.Quote(text)
     local plain = ns.PlainText(text)
     if #plain > 100 then
         local last = 100
@@ -20,10 +20,63 @@ local function quote(text)
     return "“" .. plain .. "” "
 end
 
+local function selectedLines(ui)
+    local bar, t = ui.lineTools, ui.store.active
+    local result = {}
+    if not t or t ~= bar.thread or not ui:Reveal(t) then return result end
+    for _, line in ipairs(t.lines) do
+        if bar.selected[line] then result[#result+1] = line end
+    end
+    return result
+end
+
+function UI:UpdateSelection()
+    local bar = self.lineTools
+    local lines = selectedLines(self)
+    bar.selected = {}
+    for _, line in ipairs(lines) do bar.selected[line] = true end
+    bar.count:SetText(ns.L("%d selected"):format(#lines))
+    bar.copyMany:SetEnabled(#lines > 0)
+    bar.deleteMany:SetEnabled(#lines > 0)
+    bar.deleteMany.caption:SetText(ns.L(bar.confirmMany and "Confirm" or "Delete"))
+end
+
+local function selectLine(ui, line)
+    local bar = ui.lineTools
+    if bar.mode ~= "select" then ui:LineTool("select",nil,nil,true) end
+    bar.selected[line] = not bar.selected[line] or nil
+    bar.confirmMany = false
+    ui:ReflowMessages()
+end
+
 function UI:LineMenu(row)
     local thread, line = self.store.active, row.line
     if not thread or not line or not present(self, thread, line) or not MenuUtil then return end
     MenuUtil.CreateContextMenu(row, function(_, root)
+        local function option(label,action)
+            root:CreateButton(ns.L(label),function()
+                if present(self,thread,line) then action() end
+            end)
+        end
+        option("Reply to message",function()
+            thread.replyLine = line
+            self:UpdateComposer()
+            self:ReflowMessages()
+            self.input:SetFocus()
+        end)
+        option(line.star and "Remove star" or "Star message",function()
+            self.store:Bookmark(thread,line)
+            self:ReflowMessages()
+        end)
+        if not line.out then
+            option("Mark unread from here",function()
+                self.store:MarkUnread(thread,line)
+                self.peek = thread
+                self:ReflowMessages()
+                self:UpdateTabs()
+            end)
+        end
+        option("Select messages",function() selectLine(self,line) end)
         root:CreateButton(ns.L("Copy message"), function()
             if present(self, thread, line) then
                 self:LineTool("copy", line)
@@ -31,8 +84,11 @@ function UI:LineMenu(row)
                 self.lineTools.copy:HighlightText()
             end
         end)
-        root:CreateButton(ns.L("Quote message"), function()
-            if present(self, thread, line) then self:InsertDraft(quote(line.text)) end
+        option("Quote message", function()
+            if self:InsertDraft(ns.Quote(line.text)) and line.private then
+                thread.draftPrivate = true
+                self:UpdateComposer()
+            end
         end)
         root:CreateButton(ns.L("Delete message"), function()
             if present(self, thread, line) then self:LineTool("delete", line) end
@@ -44,6 +100,9 @@ function UI:BindMessage(row)
     row:EnableMouse(true)
     row:SetScript("OnMouseUp", function(_, button)
         if button == "RightButton" then self:LineMenu(row) end
+        if button == "LeftButton" and self.lineTools.mode == "select" and row.line then
+            selectLine(self,row.line)
+        end
     end)
     row:SetScript("OnEnter", function()
         if self.opts.clock ~= "off" and self.opts.timeMode == "hover" then row.stamp:Show() end
@@ -54,6 +113,7 @@ function UI:BindMessage(row)
     if not row.SetHyperlinksEnabled then return end
     row:SetHyperlinksEnabled(true)
     row:SetScript("OnHyperlinkClick", function(_, link, text, button)
+        if self.lineTools.mode == "select" then return end
         if ns.Locked() or (issecretvalue and (issecretvalue(link) or issecretvalue(text))) then return end
         if button ~= "RightButton" and SetItemRef then SetItemRef(link, text, button) end
     end)
@@ -105,7 +165,7 @@ function UI:LineTool(mode, line, query, defer)
     local bar = self.lineTools
     bar.mode, bar.thread, bar.line = mode, mode and self.store.active, line
     bar:Hide()
-    bar.copy:SetText(mode == "copy" and ns.PlainText(line.text) or "")
+    bar.copy:SetText(mode == "copy" and (line and ns.PlainText(line.text) or query) or "")
     bar.copy:SetShown(mode == "copy")
     bar.copyHint:SetShown(mode == "copy")
     bar.confirm:SetShown(mode == "delete")
@@ -115,7 +175,11 @@ function UI:LineTool(mode, line, query, defer)
     bar.prev:SetShown(mode == "find")
     bar.next:SetShown(mode == "find")
     bar.hit = nil
-    bar.query:SetText(query or "")
+    bar.selected, bar.confirmMany = {}, false
+    bar.count:SetShown(mode=="select")
+    bar.copyMany:SetShown(mode=="select")
+    bar.deleteMany:SetShown(mode=="select")
+    bar.query:SetText(mode=="find" and query or "")
     bar:SetShown(mode ~= nil)
     self:FitTranscript()
     if not defer then self:ReflowMessages() end
@@ -147,7 +211,7 @@ function UI:BuildTranscriptTools()
     bar.counter = self:Text(bar, 230, 0, 67, 32, "", 12, "soft", "CENTER")
     bar.prev = self:Button(bar, 298, 1, 30, 30, "", function() selectHit(-1) end, "Previous match", "Left")
     bar.next = self:Button(bar, 332, 1, 30, 30, "", function() selectHit(1) end, "Next match", "Right")
-    bar.copy = self:Edit(bar, 0, 0, 262, 32, "", 4096)
+    bar.copy = self:Edit(bar, 0, 0, 262, 32, "", 65535)
     bar.copy:SetScript("OnEscapePressed", close)
     bar.copy:SetScript("OnEnterPressed", close)
     bar.copyHint = self:Text(bar, 268, 0, 95, 32, "Ctrl+C to copy", 12, "soft", "CENTER")
@@ -160,5 +224,26 @@ function UI:BuildTranscriptTools()
         close()
     end)
     self:Style(bar.confirm, "panel", "red")
+    bar.count = self:Text(bar,4,0,138,32,"",13,"ink")
+    bar.copyMany = self:Button(bar,158,1,96,30,"Copy",function()
+        local texts = {}
+        for _, line in ipairs(selectedLines(self)) do texts[#texts+1] = ns.PlainText(line.text) end
+        if #texts == 0 then return end
+        self:LineTool("copy",nil,table.concat(texts,"  •  "))
+        bar.copy:SetFocus()
+        bar.copy:HighlightText()
+    end)
+    bar.deleteMany = self:Button(bar,266,1,96,30,"Delete",function()
+        if bar.confirmMany then
+            for _, line in ipairs(selectedLines(self)) do self.store:DeleteLine(bar.thread,line) end
+            self:UpdateTabs()
+            close()
+        else
+            bar.confirmMany = true
+            self:UpdateSelection()
+        end
+    end)
+    self:Style(bar.deleteMany,"panel","red")
+    bar.selected = {}
     bar.close = self:Button(bar, 366, 1, 32, 30, "", close, "Close", "Close")
 end

@@ -81,9 +81,15 @@ local typeface = ns.fields.typeface
 local fixed = #typeface[3]
 function ns.RefreshFonts(selected)
     local keys, labels = typeface[3], typeface[4]
-    local keepPath, keepLabel
+    local keep = {}
     for i = #keys, fixed+1, -1 do
-        if keys[i] == selected then keepPath, keepLabel = faces[selected], labels[i] end
+        local value = keys[i]
+        if value == selected or (ns.ui and ns.ui.opts.typeface == value) then
+            keep[value] = {faces[value], labels[i]}
+        end
+        for _, role in ipairs(ns.fontRoles) do
+            if ns.ui and ns.ui.opts[role.."Font"] == value then keep[value] = {faces[value], labels[i]} end
+        end
         faces[keys[i]], keys[i], labels[i] = nil, nil, nil
     end
     local files, names, extra = {}, {}, {}
@@ -107,7 +113,7 @@ function ns.RefreshFonts(selected)
     sharedFonts(add)
     gameFonts(add)
     -- A temporary lookup failure must not invalidate a font already in use.
-    add(keepPath, keepLabel)
+    for _, entry in pairs(keep) do add(entry[1], entry[2]) end
     table.sort(extra, function(a, b)
         local x, y = a.label:lower(), b.label:lower()
         return x < y or x == y and a.key < b.key
@@ -122,19 +128,66 @@ function ns.RefreshFonts(selected)
         keys[#keys+1], labels[#labels+1] = face.key, label
         faces[face.key] = face.path
     end
+    for _, role in ipairs(ns.fontRoles) do
+        local field = ns.fields[role .. "Font"]
+        field[3], field[4] = {"inherit"}, {"Use main font"}
+        for i, key in ipairs(keys) do
+            field[3][i+1], field[4][i+1] = key, labels[i]
+        end
+    end
 end
 
--- Remember each label's role so switching fonts also updates hidden panels.
-function UI:Font(object, size, emphasis)
-    object.iTellSize, object.iTellEmphasis = size, emphasis
-    local path = faces[self.opts.typeface]
-    if emphasis and self.opts.typeface == "open" then path = faces.semibold end
-    local height = size == "message" and self.opts.font or size
+-- Font packs can register at any point through their PLAYER_LOGIN callbacks.
+local pending = {}
+function ns.PrepareFonts(options)
+    if type(options) ~= "table" then return end
+    if options.portraits == true and options.avatarMode == nil then options.avatarMode = "portrait" end
+    if not ns.fields.portraits then options.portraits = nil end
+    local refreshed = false
+    for key, field in pairs(ns.fields) do
+        local value = options[key]
+        if field.fontChoice and type(value) == "string" and value:match("^file:") then
+            if not refreshed then ns.RefreshFonts() refreshed = true end
+            if not ns.Choice(field, value) then pending[key] = value end
+        end
+    end
+end
+
+function ns.RestoreFonts(ui)
+    if not next(pending) then return end
+    local function restore()
+        ns.RefreshFonts()
+        for key, value in pairs(pending) do
+            local field = ns.fields[key]
+            if ui.opts[key] == field.default and ns.Choice(field, value) then
+                ui:SetOption(field, value, true)
+            end
+        end
+        pending = {}
+    end
+    if C_Timer and C_Timer.After then C_Timer.After(0, restore) else restore() end
+end
+
+function UI:TryFace(object, key, height, emphasis)
+    local path = emphasis and key == "open" and faces.semibold or faces[key]
     local ok, loaded = pcall(object.SetFont, object, path, height, "")
     if not ok or loaded == false or (loaded == nil and not object:GetFont()) then
         object:SetFont(STANDARD_TEXT_FONT, height, "")
-        self.retryFont = true
+        return false
     end
+    return true
+end
+
+-- Remember each label's role so switching fonts also updates hidden panels.
+function UI:Font(object, size, emphasis, role)
+    role = role or object.iTellFontRole or (size == "message" and "message")
+    object.iTellSize, object.iTellEmphasis, object.iTellFontRole = size, emphasis, role
+    local key = role and self.opts[role .. "Font"]
+    if not key or key == "inherit" then key = self.opts.typeface end
+    local height = size == "message" and self.opts.font or size
+    local override = role and self.opts[role .. "Size"]
+    if override and override > 0 then height = override end
+    if not self:TryFace(object, key, height, emphasis) then self.retryFont = true end
 end
 
 local themes = {
@@ -162,8 +215,13 @@ function UI:BubbleRole(out)
     return self.opts.incomingFill == "Theme" and "panel" or "incomingFill"
 end
 
-function UI:Hex(role)
-    local choice = self.opts.theme
+local contrast = {base="000000", panel="161616", text="ffffff", soft="eeeeee", edge="b8b8b8",
+    accent="0051ab", ink="92dfff", active="00264f", incoming="ffffff", outgoing="ffffff",
+    incomingFill="161616", outgoingFill="0051ab", badge="ffeb68", badgeText="000000", red="ffbabb"}
+
+function UI:Hex(role, sampleTheme)
+    local choice = sampleTheme or self.opts.theme
+    if not sampleTheme and self.opts.highContrast and contrast[role] then return contrast[role] end
     local theme = themes[choice] or themes["iMessage Blue"]
     if choice == "Custom" then
         local custom = self.store.db.custom
@@ -193,7 +251,7 @@ function UI:Color(object, role)
     local hex = self:Hex(role)
     local r, g, b = tonumber(hex:sub(1,2),16)/255, tonumber(hex:sub(3,4),16)/255, tonumber(hex:sub(5,6),16)/255
     if object.parts then
-        local alpha = role == "base" and self.opts.opacity / 100 or 1
+        local alpha = role == "base" and not self.opts.highContrast and self.opts.opacity / 100 or 1
         for _, part in ipairs(object.parts) do part:SetVertexColor(r, g, b, alpha) end
     elseif object.SetVertexColor then
         object:SetVertexColor(r, g, b)
@@ -356,4 +414,45 @@ function UI:Movable(frame, handle, key)
         self.store.db[key] = {point=point, relative=relative, x=x, y=y}
     end)
     self:Position(frame, key)
+end
+
+-- Use rectangular texture strips so gradients work even if the client lacks
+-- the modern color-object gradient API. Reuse them while resizing the window.
+function UI:Backdrop(parent, width, height)
+    local opts = self.opts
+    local style = opts.highContrast and "solid" or opts.backdrop
+    local pool = parent.iTellPattern or {}
+    parent.iTellPattern = pool
+    local used = 0
+    if style ~= "solid" and opts.backdropStrength > 0 then
+        local hex = self:Hex(opts.backdropTone)
+        local r, g, b = tonumber(hex:sub(1,2),16)/255, tonumber(hex:sub(3,4),16)/255, tonumber(hex:sub(5,6),16)/255
+        local function strip(x, y, w, h, factor)
+            used = used + 1
+            local texture = pool[used] or parent:CreateTexture(nil, "BORDER", nil, 1)
+            pool[used] = texture
+            place(texture, parent, x+6, y+6, w, h)
+            texture:SetColorTexture(r, g, b, opts.backdropStrength*factor/100)
+            texture:Show()
+        end
+        width, height = width-12, height-12
+        if style == "vertical" or style == "horizontal" then
+            local horizontal = style == "horizontal"
+            local size = (horizontal and width or height) / 64
+            for i = 0, 63 do
+                strip(horizontal and i*size or 0, horizontal and 0 or i*size,
+                    horizontal and size or width, horizontal and height or size, (64-i)/64)
+            end
+        else
+            for x = 0, width-1, 16 do strip(x, 0, 1, height, 1) end
+            if style == "grid" then
+                for y = 0, height-1, 16 do strip(0, y, width, 1, 1) end
+            end
+        end
+    end
+    for i = used+1, #pool do pool[i]:Hide() end
+end
+
+function UI:ApplyExtras()
+    self:Backdrop(self.frame, self.frame:GetWidth(), self.frame:GetHeight())
 end
