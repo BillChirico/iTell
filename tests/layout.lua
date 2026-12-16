@@ -47,19 +47,33 @@ toggle()
 assert(ns.ui.frame:IsVisible())
 toggle()
 assert(not ns.ui.frame:IsVisible())
+
+local function checkUntinted(texture, name)
+    local r, g, b = unpack(texture._color)
+    assert(r == 1 and g == 1 and b == 1, name .. " should keep its original colors")
+end
+
 local logos = {}
+local launcher = ns.ui.launcher
+local disk
 for _, object in ipairs(client.objects) do
     if object._path then asset(object._path, "textures") end
     if object._path == icon then logos[object:GetParent()] = object end
+    if object:GetParent() == launcher and object._layer == "BACKGROUND" then disk = object end
 end
 ns.store:Set("theme", "Ember")
 ns.ui:ApplyLook()
-client.fire(ns.ui.launcher, "OnEnter")
-client.fire(ns.ui.launcher, "OnLeave")
-for name, parent in pairs({header=ns.ui.title:GetParent(), launcher=ns.ui.launcher, compose=ns.ui.compose}) do
+client.fire(launcher, "OnEnter")
+client.fire(launcher, "OnLeave")
+assert(launcher.icon._path:match("Chat%.tga$"), "floating button should show the speech bubble")
+assert(launcher.icon:GetWidth() == 28 and launcher.icon:GetHeight() == 28)
+checkUntinted(launcher.icon, "speech bubble")
+assert(disk and disk._path:match("Round%.tga$") and disk.iTellRole == "accent")
+local x, y = select(4, ns.ui.launchBadge:GetPoint())
+assert(x == 27 and y == 5, "unread count should sit at the upper right")
+for name, parent in pairs({header=ns.ui.title:GetParent(), compose=ns.ui.compose}) do
     local logo = assert(logos[parent], name .. " should show the TOC logo")
-    local r, g, b = unpack(logo._color)
-    assert(r == 1 and g == 1 and b == 1, name .. " should keep the original logo colors")
+    checkUntinted(logo, name)
 end
 for _, face in ipairs({"open", "liberation"}) do
     ns.store:Set("typeface", face)

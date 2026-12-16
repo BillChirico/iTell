@@ -17,7 +17,7 @@ Each conversation has its own tab, unread count, and draft. Switch tabs mid-sent
 
 ## Start a whisper
 
-Click the floating iTell logo or type `/it`. The pencil opens **New whisper**, where you can enter a character’s full name or choose **Use current target**. **Open chat** selects the recipient and gives you a chance to check the name before you send anything.
+Click the floating speech bubble or type `/it`. The pencil opens **New whisper**, where you can enter a character’s full name or choose **Use current target**. **Open chat** selects the recipient and gives you a chance to check the name before you send anything.
 
 ![The New whisper screen in Lagoon with Mira Vale entered and options to use a target or find a conversation.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/new-whisper.png)
 
@@ -47,7 +47,7 @@ Try **iMessage Blue** for the classic look, **Lagoon** for teal, **Ember** for w
 
 ## Quiet during a pull
 
-Set **Open for incoming whispers** to **Outside combat** and turn on **Silence extra sound in combat**. When you’re ready, click the unread count on the floating logo to catch up.
+Set **Open for incoming whispers** to **Outside combat** and turn on **Silence extra sound in combat**. When you’re ready, click the unread count on the floating speech bubble to catch up.
 
 For one busy conversation, choose **Mute**. iTell keeps counting unread messages while silencing its sound, popup, and taskbar flash for that tab. The game’s own notifications still follow your WoW settings.
 

@@ -43,6 +43,13 @@ render("Close", function(x, y) return slash(x,y) or backslash(x,y) end)
 local shaft, head = stroke(32,16, 32,48), stroke(17,31, 32,16, 47,31)
 render("Send", function(x, y) return shaft(x,y) or head(x,y) end)
 
+render("Chat", function(x, y)
+    local bubble = ((x-32)/29)^2 + ((y-29)/24)^2 <= 1
+    local tail = y > 44 and x >= 14 - 0.048*(y-46)^2 and y <= 58 - 0.028*(x-8)^2
+    local dx = math.min(math.abs(x-20), math.abs(x-32), math.abs(x-44))
+    return (bubble or tail) and dx*dx + (y-29)^2 > 3.8^2
+end)
+
 local box = stroke(31,13, 16,13, 12,14, 9,17, 8,21, 8,48, 9,52, 12,55, 16,56,
     43,56, 47,55, 50,52, 51,48, 51,33)
 render("Compose", function(x, y)
