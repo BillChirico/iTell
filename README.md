@@ -10,9 +10,11 @@ A compact whisper messenger for World of Warcraft Forever (interface 16001). Eac
 
 [Preview conversations, history search, and themes](https://github.com/BillChirico/iTell/blob/main/docs/listing/description.md)
 
-## Upgrading from version 1.x
+## Upgrading to iTell
 
-Before starting iTell for the first time, quit WoW and move the previous add-on folder out of `Interface/AddOns/`. Update any macros to use `/itell`.
+iTell restarted its version numbers at **1.0.0** after **2.2.2**. If you already use iTell, install the latest release as usual. Your settings and history stay in place.
+
+If you still use **Bill's Chat**, quit WoW and move the previous add-on folder out of `Interface/AddOns/` before starting iTell. Update any macros to use `/itell`.
 
 To keep settings and history, open `_forever_/WTF/Account/<account>/<realm>/<character>/SavedVariables/` for each character. Copy the `.lua` file named after the previous add-on to `iTell.lua`. In the copy, change only the variable name before the first `= {` to `iTellDB`. Keep the original as a backup and skip any character that already has an `iTell.lua` file.
 
@@ -91,6 +93,8 @@ For a live check, verify that the add-on loads without errors, send and receive 
 ## Automatic releases
 
 Each successful push to `main` uses [Git Semantic Version](https://github.com/marketplace/actions/git-semantic-version) to calculate the next version from commits since the last release. A breaking change marked with `!:` or a `BREAKING CHANGE:` footer increments the major version. A `feat:` or `feat(scope):` commit increments the minor version. Other changes increment the patch version. The largest applicable change wins.
+
+CI keeps the releases from before the reset. If a calculated version already belongs to one of them, CI advances to the next unused patch number.
 
 CI updates the TOC and README, tests the versioned ZIP, pushes a release commit and matching `vX.Y.Z` tag together, and publishes the ZIP to GitHub Releases. Run `git pull --ff-only` after CI finishes to bring the release commit into a local checkout.
 

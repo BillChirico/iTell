@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      version: ${{ steps.semver.outputs.version }}
+      version: ${{ steps.next.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,22 +39,30 @@ jobs:
           sudo apt-get install -y --no-install-recommends lua5.1 unzip
 
       - name: Run the offline suite
-        run: sh tools/check.sh
-
-      - name: Seed the last untagged version in this checkout only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          if ! git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --abbrev=0 HEAD >/dev/null 2>&1; then
-            git tag v1.2.1 653cb38d7bb827ac84ac41351b0ce9ac04945f2c
-          fi
+          sh tools/check.sh
+          bash tests/release.sh
+
+      - name: Seed the release version in this checkout only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: bash tools/release-version.sh seed
 
       - name: Git Semantic Version
         id: semver
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
         with:
-          tag_prefix: v
+          tag_prefix: ci-v
           search_commit_body: true
+
+      - name: Skip versions published before the reset
+        id: next
+        if: steps.semver.outcome == 'success'
+        env:
+          VERSION: ${{ steps.semver.outputs.version }}
+        run: |
+          version=$(bash tools/release-version.sh next "$VERSION")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build and test the development ZIP
         if: steps.semver.outcome == 'skipped'
@@ -113,7 +121,7 @@ jobs:
           git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" "$RUNNER_TEMP/dist/iTell-$VERSION.zip" \
-              --verify-tag --generate-notes --title "iTell $tag"
+              --verify-tag --generate-notes --latest --title "iTell $tag"
             echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
 
