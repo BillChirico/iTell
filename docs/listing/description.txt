@@ -1,1 +1,1 @@
-iTell puts character and Battle.net whispers in one tabbed window for WoW Forever. New whispers won't interrupt your reply. Switch chats without losing your draft, search past messages, and mute individual conversations. Created by Bill Chirico.
+Manage character and Battle.net whispers in tabs or a searchable sidebar for WoW Forever. Keep drafts, star messages, reply from alerts and set reminders. Customize fonts, colors and notifications per character. Created by Bill Chirico.
