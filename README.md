@@ -1,11 +1,11 @@
-# Bill's Chat 1.2.0
+# Bill's Chat 1.2.1
 
 A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
 ## Getting started
 
-1. Keep `Bill's Chat.toc`, the Lua files and `media` directly inside `_forever_/Interface/AddOns/Bill's Chat/`. If you downloaded the GitHub source ZIP, rename the extracted `bills-chat-main` folder to `Bill's Chat` so its name matches the TOC.
-2. Restart WoW Forever after the first installation so it can load the fonts. Enable **Bill's Chat** in the character selection screen's AddOns list. When upgrading from 1.1.0, use `/reload`.
+1. Put `Bill's Chat.toc`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/Bill's Chat/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `bills-chat-main` folder to `Bill's Chat` so its name matches the TOC.
+2. Restart WoW Forever after installation or when upgrading from 1.2.0 or earlier. Version 1.2.1 moves the Lua files, fonts and textures to new paths. Enable **Bill's Chat** in the character selection screen's AddOns list.
 3. Click the blue speech bubble or type `/bc`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
@@ -50,28 +50,20 @@ Open `/bc options` and click any value with a down arrow to see all its choices.
 
 **Alerts → Whisper sound** previews the sound you pick. Choose Whisper, Map ping, Bell, Battle.net, Quest complete, Epic loot, Page turn, Soft click, Ready check or Raid warning. **Game sound only** turns off the extra alert.
 
-**Appearance → Font** changes the whole messenger. Open Sans is the default, with regular text and semibold controls. Liberation Sans, Game UI and Game chat are also available. Message size adjusts the transcript and reply box separately from labels. The bundled fonts and their SIL Open Font Licenses are in `media/`.
+**Appearance → Font** changes the whole messenger. Open Sans is the default, with regular text and semibold controls. Liberation Sans, Game UI and Game chat are also available. Message size adjusts the transcript and reply box separately from labels. The bundled fonts and their SIL Open Font Licenses are in `media/fonts/`.
 
 **History is local and unencrypted.** At logout or UI reload, WoW saves up to the 60 most recent eligible conversations and 150 messages per conversation in this character's SavedVariables. This can include names, BattleTags, message text and timestamps. Age limits apply on save and load. Drafts stay in memory only. Selecting **This session** and leaving it selected clears saved conversations when the game saves. Messages exchanged while that option is selected stay private to that session even if saving is re-enabled. Other chat add-ons and game logs have their own settings.
 
 Chat restrictions still apply. Bill's Chat skips restricted, secret and censored events and does not replay them. Use normal game chat for anything absent from the messenger. Outgoing lines appear on the game's outgoing whisper event. A successful API call does not guarantee delivery. Check normal chat for server errors. Immediate failures leave the draft editable. A single send is limited to 255 bytes, and the add-on never retries automatically.
 
-## Checks
+## Development
 
-The source folder includes an offline suite for Lua 5.1. The installation ZIP omits developer tools and tests.
+From the source checkout, run the offline checks with Lua 5.1 and a POSIX shell.
 
 ```sh
-luac5.1 -p *.lua tests/*.lua tools/*.lua
-lua5.1 tests/transport.lua
-lua5.1 tests/store.lua
-lua5.1 tests/window.lua
-lua5.1 tests/reload.lua
-lua5.1 tests/appearance.lua
-lua5.1 tests/tabs.lua
-lua5.1 tests/sounds.lua
-lua5.1 tests/dropdowns.lua
+sh tools/check.sh
 ```
 
-The tests use simulated client events and widget measurements. The game loads only the files in the TOC. The included textures are ready to use. Developers can regenerate them with `lua5.1 tools/icons.lua`.
+The checks validate Lua syntax, the TOC and bundled assets, then exercise the add-on using simulated client events and widget measurements. See `AGENTS.md` in the source checkout for the module map, development workflow and packaging instructions. The installation ZIP omits the development files.
 
 For a live check, verify that the add-on loads without errors, send and receive a character whisper and a Battle.net whisper, and confirm that switching tabs preserves a draft. Check the popup setting in and out of combat, follow an item link, drag the window, then reload and check the position, retention and unread count.

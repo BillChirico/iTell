@@ -1,5 +1,5 @@
 local ns = {}
-assert(loadfile("Transport.lua"))("Bill's Chat", ns)
+assert(loadfile("src/Transport.lua"))("Bill's Chat", ns)
 
 local secret = {}
 function issecretvalue(value) return value == secret end

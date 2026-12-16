@@ -1,17 +1,17 @@
 ## Interface: 16001
 ## Title: Bill's Chat
 ## Notes: Tabbed character and Battle.net whispers with configurable alerts and local history.
-## Version: 1.2.0
+## Version: 1.2.1
 ## Category: Chat & Communication
-## IconTexture: Interface\AddOns\Bill's Chat\media\Chat.tga
+## IconTexture: Interface\AddOns\Bill's Chat\media\textures\Chat.tga
 ## SavedVariablesPerCharacter: BillsChatDB
 ## AddonCompartmentFunc: BillsChat_OnAddonCompartmentClick
 
-Options.lua
-Store.lua
-Transport.lua
-Widgets.lua
-Bubbles.lua
-Window.lua
-Panels.lua
-Core.lua
+src\Options.lua
+src\Store.lua
+src\Transport.lua
+src\ui\Widgets.lua
+src\ui\Bubbles.lua
+src\ui\Window.lua
+src\ui\Panels.lua
+src\Core.lua

@@ -1,7 +1,7 @@
 -- Run lua5.1 tools/icons.lua from the add-on folder. White masks take their
 -- color from SetVertexColor in game. Sample each pixel on an 8 by 8 grid.
 local function render(name, inside)
-    local file = assert(io.open("media/" .. name .. ".tga", "wb"))
+    local file = assert(io.open("media/textures/" .. name .. ".tga", "wb"))
     -- Uncompressed true-color TGA, top-left origin, eight bits of alpha.
     file:write(string.char(0,0,2, 0,0,0,0,0, 0,0,0,0, 64,0,64,0,32,40))
     for y = 0, 63 do

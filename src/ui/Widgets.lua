@@ -3,9 +3,10 @@ local UI = {}
 ns.UI = UI
 
 local media = "Interface\\AddOns\\" .. addon .. "\\media\\"
+local fonts, textures = media .. "fonts\\", media .. "textures\\"
 local faces = {
-    open = media .. "OpenSans-Regular.ttf",
-    liberation = media .. "LiberationSans-Regular.ttf",
+    open = fonts .. "OpenSans-Regular.ttf",
+    liberation = fonts .. "LiberationSans-Regular.ttf",
     game = STANDARD_TEXT_FONT,
     chat = (ChatFontNormal and ChatFontNormal:GetFont()) or STANDARD_TEXT_FONT,
 }
@@ -14,7 +15,7 @@ local faces = {
 function UI:Font(object, size, emphasis)
     object.bcSize, object.bcEmphasis = size, emphasis
     local path = faces[self.opts.typeface]
-    if emphasis and self.opts.typeface == "open" then path = media .. "OpenSans-SemiBold.ttf" end
+    if emphasis and self.opts.typeface == "open" then path = fonts .. "OpenSans-SemiBold.ttf" end
     local height = size == "message" and self.opts.font or size
     local ok, loaded = pcall(object.SetFont, object, path, height, "")
     if not ok or loaded == false or (loaded == nil and not object:GetFont()) then
@@ -62,7 +63,7 @@ end
 
 function UI:Icon(parent, x, y, size, file, role)
     local icon = place(parent:CreateTexture(nil, "ARTWORK"), parent, x, y, size, size)
-    icon:SetTexture(media .. file .. ".tga")
+    icon:SetTexture(textures .. file .. ".tga")
     self:Color(icon, role or "text")
     return icon
 end
@@ -91,7 +92,7 @@ function UI:Round(parent, x, y, w, h, radius, role, layer)
             if i == 2 then p:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y-radius) end
         else
             local u, v = i % 2 == 0 and 0 or 0.5, i < 6 and 0 or 0.5
-            p:SetTexture(media .. "Round.tga")
+            p:SetTexture(textures .. "Round.tga")
             p:SetTexCoord(u, u+0.5, v, v+0.5)
             p:SetSize(radius, radius)
         end

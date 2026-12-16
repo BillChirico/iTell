@@ -33,7 +33,7 @@ assert(ui.launchBadge:IsVisible())
 click(ui.launchBadge)
 assert(ui.input:IsVisible() and not ui.launchBadge:IsVisible() and ui.launcher:IsVisible())
 
-local dir = "Interface\\AddOns\\Bill's Chat\\media\\"
+local dir = "Interface\\AddOns\\Bill's Chat\\media\\fonts\\"
 local regular = dir .. "OpenSans-Regular.ttf"
 assert(ui.input:GetFont() == regular and ui.bubbles[1].body:GetFont() == regular)
 assert(ui.title:GetFont() == dir .. "OpenSans-SemiBold.ttf")

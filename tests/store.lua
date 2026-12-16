@@ -1,10 +1,6 @@
 local ns = {}
-local function load(name)
-    local chunk = loadfile(name)
-    if chunk then chunk("Bill's Chat", ns) end
-end
-load("Options.lua")
-load("Store.lua")
+assert(loadfile("src/Options.lua"))("Bill's Chat", ns)
+assert(loadfile("src/Store.lua"))("Bill's Chat", ns)
 assert(ns.NewStore, "the conversation store is missing")
 local now = 1770000000
 time = function() return now end
