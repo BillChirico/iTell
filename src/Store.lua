@@ -74,7 +74,11 @@ local function preferences(t, now)
     if t.acceptedByUser == true then p.acceptedByUser = true end
     if t.privacy == "never" or t.privacy == "day" then p.privacy = t.privacy end
     if ns.sounds[t.sound] or t.sound == "off" then p.sound = t.sound end
-    p.alias = label(t.alias)
+    p.alias, p.note, p.group = label(t.alias), label(t.note), label(t.group)
+    if label(t.color) and t.color:match("^%x%x%x%x%x%x$") then p.color = t.color end
+    if t.notify == "silent" or t.notify == "always" then p.notify = t.notify end
+    if t.bypassDnd == true then p.bypassDnd = true end
+    if t.ignored == true then p.ignored = true end
     return p
 end
 
@@ -92,7 +96,7 @@ local function restoreHistory(self, saved, now)
         if type(line) == "table" and not line.private and type(line.text) == "string" and line.text:find("%S")
             and not line.text:find("|Hcensoredmessage:", 1, true)
             and number(line.at) and line.at >= minTime and line.at <= 32503680000 then
-            local item = {text=line.text, at=number(line.at), out=line.out == true,
+            local item = {star=line.star == true or nil, text=line.text, at=number(line.at), out=line.out == true,
                 serial=number(line.serial) or number(saved.serial) or 0}
             t.lines[#t.lines+1] = item
             t.eligible[#t.eligible+1] = item
@@ -105,7 +109,7 @@ local function restoreHistory(self, saved, now)
     if saved.muted == true then t.muted = true end -- v1.1 and earlier
     t.accepted = t.acceptedByUser or saved.accepted == true or countIncoming(t.lines) < #t.lines
     t.request = not t.accepted and saved.request == true
-    last.request = t.request or nil
+    t.retainedRequest = t.request or nil
     self.serial = math.max(self.serial, t.serial)
     self.threads[t.key] = t
     if self.options.restore then t.tab = number(saved.tab) end
@@ -153,7 +157,7 @@ function ns.NewStore(db)
     return self
 end
 
-local function savedThread(t, minTime)
+function Store:UnreadLines(t)
     local unseen, remaining = {}, t.unread
     for i = #t.lines, 1, -1 do
         if remaining == 0 then break end
@@ -162,14 +166,18 @@ local function savedThread(t, minTime)
             remaining = remaining - 1
         end
     end
-    local lines, unread, accepted, request = {}, 0, t.acceptedByUser
+    return unseen
+end
+
+local function savedThread(t, minTime, unseen)
+    local lines, unread, accepted, request = {}, 0, t.acceptedByUser, t.retainedRequest
     for _, line in ipairs(t.eligible) do
         if not line.private and line.at >= minTime then
             -- Whitelist fields so cached text and transient UI state stay local.
-            lines[#lines+1] = {at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
+            lines[#lines+1] = {star=line.star, at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
             if unseen[line] then unread = unread + 1 end
             if line.out then accepted = true end
-            request = line.request
+            request = request or line.request
         end
     end
     return {key=t.key, name=t.name, tag=t.tag, tab=t.tab, serial=lines[#lines].serial,
@@ -178,9 +186,8 @@ end
 
 -- Private traffic can fill the live window without evicting older saved
 -- messages. Rank only eligible lines and copy at most 60 conversations.
-function Store:Save()
-    local db, now = self.db, time()
-    db.history, db.selected, db.contacts = nil, nil, {}
+local function snapshot(self)
+    local db, now = {contacts={}}, time()
     local candidates = {}
     for _, t in pairs(self.threads) do
         local p = preferences(t, now)
@@ -200,14 +207,36 @@ function Store:Save()
             end
         end
     end
-    if self.options.retention == 0 then return end
+    if self.options.retention == 0 then return db end
     table.sort(candidates, recentFirst)
     db.history = {}
     for i = 1, math.min(#candidates, THREAD_LIMIT) do
         local t = self.threads[candidates[i].key]
-        db.history[i] = savedThread(t, candidates[i].minTime)
+        db.history[i] = savedThread(t, candidates[i].minTime, self:UnreadLines(t))
         if t.tab and t == self.active then db.selected = t.key end
     end
+    return db
+end
+
+function Store:Save()
+    local saved = snapshot(self)
+    self.db.history, self.db.selected, self.db.contacts = saved.history, saved.selected, saved.contacts
+end
+
+-- Report only what would actually survive the next logout, including limits.
+function Store:StorageInfo()
+    local saved = snapshot(self)
+    local info = {messages=0, threads=0, bytes=0, stars=0, contacts=0}
+    for _, t in ipairs(saved.history or {}) do
+        info.threads = info.threads + 1
+        for _, line in ipairs(t.lines) do
+            info.bytes = info.bytes + #line.text
+            info.messages = info.messages + 1
+            if line.star then info.stars = info.stars + 1 end
+        end
+    end
+    for _ in pairs(saved.contacts) do info.contacts = info.contacts + 1 end
+    return info
 end
 
 function Store:Set(key, value)
@@ -239,17 +268,22 @@ function Store:IsPrivate(t)
     return self.private or self.options.retention == 0 or (t and t.privacy == "never") or false
 end
 
+function Store:HasDraft(t)
+    return self.drafts[t.key] ~= nil or t.split ~= nil or t.replyLine ~= nil
+end
+
 function Store:HistoryPreview(t, line)
     if not self.options.previews or self.options.streamer or t.hidePreviews or t.request
         or self:IsPrivate(t) or (line and line.private) then return end
-    return line and line.text or self.drafts[t.key]
+    if line then return line.text end
+    if not t.draftPrivate and not (t.split and t.split.private) then return self.drafts[t.key] end
 end
 
 function Store:SetPrivacy(t, mode)
     if mode ~= "default" and mode ~= "never" and mode ~= "day" then return end
     t.privacy = mode
     if mode == "never" then
-        t.eligible = {}
+        t.eligible, t.retainedRequest = {}, nil
         for _, line in ipairs(t.lines) do line.private = true end
     end
 end
@@ -315,7 +349,7 @@ function Store:Add(peer, text, out, details)
     if peer.tag and peer.key == "bn:" .. peer.tag:lower() then t.tag = peer.tag end
     local lines = t.lines
     if #lines >= LINE_LIMIT then
-        table.remove(lines, 1)
+        if table.remove(lines, 1) == t.replyLine then t.replyLine = nil end
         t.unread = math.min(t.unread, countIncoming(lines))
     end
     t.activity = time()
@@ -355,7 +389,7 @@ end
 function Store:Clear(t)
     if self.onClear then self:onClear(t) end
     if self.lastSender == t then self.lastSender = nil end
-    t.scroll, t.request = nil, nil
+    t.scroll, t.request, t.replyLine, t.retainedRequest = nil, nil, nil, nil
     t.lines, t.eligible, t.unread, t.serial, t.activity = {}, {}, 0, 0, nil
 end
 
@@ -368,14 +402,87 @@ function Store:DeleteLine(t, line)
         if after < t.unread then t.unread = t.unread-1 end
     end
     table.remove(t.lines, i)
+    if t.replyLine == line then t.replyLine = nil end
     if t.scroll and (t.scroll.line == line or t.scroll.next == line) then t.scroll = nil end
     local saved = indexOf(t.eligible, line)
     if saved then table.remove(t.eligible, saved) end
     local last = t.lines[#t.lines]
     t.activity, t.serial = last and last.at, last and last.serial or 0
     if not last then t.request = nil end
+    if #t.eligible == 0 then t.retainedRequest = nil end
     if self.onDeleteLine then self:onDeleteLine(t, line) end
     return true
+end
+
+function Store:Bookmark(t, line)
+    if not indexOf(t.lines, line) then return false end
+    line.star = not line.star or nil
+    return true
+end
+
+function Store:MarkUnread(t, line)
+    local first = indexOf(t.lines, line)
+    if not first then return false end
+    local count = 0
+    for i = first, #t.lines do
+        if not t.lines[i].out then count = count + 1 end
+    end
+    t.unread = math.max(t.unread, count)
+    return count > 0
+end
+
+-- Capture line identities at confirmation time. Incoming whispers, even in
+-- the same second, must never be deleted by an already open prompt.
+function Store:CleanupPlan(filter)
+    local plan, seen = {}, {}
+    local before = filter.days and time() - filter.days * 86400
+    for _, t in pairs(self.threads) do
+        if not filter.thread or filter.thread == t then
+            for _, list in ipairs({t.lines, t.eligible}) do
+                for _, line in ipairs(list) do
+                    if not seen[line] and (not before or line.at < before)
+                        and (not filter.direction or (filter.direction == "out") == (line.out == true)) then
+                        seen[line] = true
+                        plan[#plan+1] = {thread=t, line=line}
+                    end
+                end
+            end
+        end
+    end
+    return plan
+end
+
+function Store:Clean(plan)
+    local targets={}
+    for _,entry in ipairs(plan) do
+        local t=entry.thread
+        if self.threads[t.key]==t then
+            targets[t]=targets[t] or {}
+            targets[t][entry.line]=true
+        end
+    end
+    for t,removed in pairs(targets) do
+        local unseen=self:UnreadLines(t)
+        local function keep(list)
+            local result={}
+            for _,line in ipairs(list) do
+                if not removed[line] then result[#result+1]=line end
+            end
+            return result
+        end
+        t.lines,t.eligible=keep(t.lines),keep(t.eligible)
+        t.unread=0
+        for _,line in ipairs(t.lines) do
+            if unseen[line] then t.unread=t.unread+1 end
+        end
+        if t.scroll and (removed[t.scroll.line] or removed[t.scroll.next]) then t.scroll=nil end
+        if removed[t.replyLine] then t.replyLine=nil end
+        local last=t.lines[#t.lines]
+        t.activity,t.serial=last and last.at,last and last.serial or 0
+        if not last then t.request=nil end
+        if #t.eligible==0 then t.retainedRequest=nil end
+        if self.onDeleteLine then self:onDeleteLine(t) end
+    end
 end
 
 function Store:Delete(t)
@@ -383,6 +490,7 @@ function Store:Delete(t)
     self:Close(t)
     local i = indexOf(self.closed, t)
     if i then table.remove(self.closed, i) end
+    t.split, t.draftPrivate = nil, nil
     self.threads[t.key], self.drafts[t.key] = nil, nil
 end
 
@@ -412,6 +520,7 @@ end
 
 local function lineMatches(line, query, filters, since)
     if filters.direction == "in" and line.out or filters.direction == "out" and not line.out then return false end
+    if filters.star and not line.star then return false end
     if filters.items and not line.text:find("|Hitem:", 1, true) then return false end
     if line.at < since then return false end
     if filters.on and date("%Y-%m-%d", line.at) ~= filters.on then return false end
@@ -425,19 +534,35 @@ function Store:MatchingLines(t, query, filters)
     query, filters = query:lower(), filters or {}
     local since = filters.days and time()-filters.days*86400 or 0
     local matches = {}
-    for i, line in ipairs(t.lines) do
-        if lineMatches(line, query, filters, since) then matches[#matches+1] = i end
+    local remaining = filters.messages and filters.unread and t.unread
+    local first = 1
+    if remaining then
+        first = #t.lines + 1
+        while first > 1 and remaining > 0 do
+            first = first - 1
+            if not t.lines[first].out then remaining = remaining - 1 end
+        end
+    end
+    for i = first, #t.lines do
+        local line = t.lines[i]
+        if (not remaining or not line.out) and lineMatches(line, query, filters, since) then
+            matches[#matches+1] = i
+        end
     end
     return matches
 end
 
 local function matchesThread(store, t, filters)
-    if not t.tab and #t.lines == 0 and not t.favorite and not t.pinned and not store.drafts[t.key]
-        and not filters.muted then return false end
+    if not t.tab and #t.lines == 0 and not t.favorite and not t.pinned and not store:HasDraft(t)
+        and not filters.muted and not filters.ignored and not filters.group then return false end
+    if filters.thread and t~=filters.thread then return false end
     if filters.source == "wow" and t.tag or filters.source == "bn" and not t.tag then return false end
     if filters.unread and t.unread == 0 or filters.closed and t.tab then return false end
     if filters.muted and not store:IsMuted(t) or filters.favorite and not t.favorite then return false end
     if filters.requests and not t.request then return false end
+    if filters.drafts and not store:HasDraft(t) then return false end
+    if filters.ignored and not t.ignored then return false end
+    if filters.group and t.group ~= filters.group then return false end
     return true
 end
 
@@ -446,7 +571,7 @@ end
 function Store:Find(query, filters)
     query, filters = query:lower(), filters or {}
     local list, previews, matches, hits = {}, {}, {}, {}
-    local lineFilter = filters.days or filters.on or filters.direction or filters.items or filters.messages
+    local lineFilter = filters.days or filters.on or filters.direction or filters.items or filters.messages or filters.star
     for _, t in pairs(self.threads) do
         if matchesThread(self, t, filters) then
             local name = contains(t.alias, query) or contains(t.tag or t.name, query)
