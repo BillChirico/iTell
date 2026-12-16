@@ -13,6 +13,14 @@ function UI:ShowOptions()
     self:Category(self.settings, 1)
 end
 
+local function choiceLabel(field, i)
+    local value = field[3][i]
+    if type(value) == "boolean" then return ns.L(value and "On" or "Off") end
+    local label = field[4] and field[4][i] or tostring(value)
+    if field == ns.fields.typeface and value:match("^file:") then return label end
+    return ns.L(label)
+end
+
 function UI:Category(panel, index)
     panel.category = index
     local group = ns.groups[index]
@@ -33,8 +41,8 @@ function UI:Category(panel, index)
             local changed = row.field ~= field
             row.field = field
             row.label:SetText(ns.L(field[2]))
-            local _, label = ns.Choice(field, self.opts[field[1]])
-            row.value:SetText(ns.L(label))
+            local label = choiceLabel(field, ns.Choice(field, self.opts[field[1]]))
+            row.value:SetText(label)
             local toggle = type(field[3][1]) == "boolean"
             row.dropdown:SetShown(not toggle)
             row.switch:SetShown(toggle)
@@ -42,7 +50,7 @@ function UI:Category(panel, index)
                 local enabled = self.opts[field[1]]
                 self:Color(row.switch.fill, enabled and "accent" or "edge")
                 row.knob:SetPoint("TOPLEFT", row.switch, "TOPLEFT", enabled and 23 or 3, -3)
-                row.state:SetText(ns.L(label))
+                row.state:SetText(label)
             elseif changed then
                 row.dropdown:GenerateMenu()
             end
@@ -155,13 +163,17 @@ function UI:BuildDropdown(row)
         -- Rows are shared across pages. Bind actions to the field that opened this menu.
         local field = row.field
         if not field or type(field[3][1]) == "boolean" then return end
+        if field == ns.fields.typeface then
+            ns.RefreshFonts(self.opts.typeface)
+            row.value:SetText(choiceLabel(field, ns.Choice(field, self.opts.typeface)))
+            if #field[3] > 15 and root.SetScrollMode then root:SetScrollMode(320) end
+        end
         local function selected(value) return self.opts[field[1]] == value end
         local function choose(value)
             if row.field == field and dropdown:IsVisible() then self:SetOption(field, value) end
         end
-        for _, value in ipairs(field[3]) do
-            local _, label = ns.Choice(field, value)
-            root:CreateRadio(ns.L(label), selected, choose, value)
+        for i, value in ipairs(field[3]) do
+            root:CreateRadio(choiceLabel(field, i), selected, choose, value)
         end
     end)
 end

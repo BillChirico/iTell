@@ -13,7 +13,7 @@ local expected = {
     theme = {"iMessage Blue", "Lagoon", "Ember", "Orchid", "iMessage Dark", "iMessage Light",
              "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "WoW Classic", "Class Color", "Custom"},
     scale = {"80%", "90%", "100%", "110%", "120%", "130%"},
-    typeface = {"Open Sans", "Liberation Sans", "Game UI", "Game chat"},
+    typeface = {"Open Sans", "Open Sans SemiBold", "Liberation Sans", "Game UI", "Game chat"},
     font = {"12", "13", "14", "15", "16", "18", "20"},
     opacity = {"65%", "75%", "85%", "95%", "100%"},
     clock = {"24 hour", "12 hour", "Hidden"},

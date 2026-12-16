@@ -101,7 +101,9 @@ Use the sliders, `/it options`, or **Menu → Options → AddOns → iTell**. Th
 | Contacts and Details | Name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
 | Integration | Optional chat filtering, modifier-click player links, player and friends menus, Shift-click link insertion and character social actions |
 
-Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle. Choose iMessage Blue, Lagoon, Ember, Orchid, iMessage Dark, iMessage Light, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic, Class Color or Custom. Open Sans is the default font. Liberation Sans, Game UI and Game chat are available. Font licenses are in `media/fonts/`.
+Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle. Choose iMessage Blue, Lagoon, Ember, Orchid, iMessage Dark, iMessage Light, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic, Class Color or Custom.
+
+Open **Appearance → Font** to choose Open Sans (the default), Open Sans SemiBold, Liberation Sans, Game UI or Game chat. Scroll down for fonts available through WoW and any enabled add-ons that share fonts through LibSharedMedia. The list refreshes each time you open it. Changing the font keeps your message size. If the chosen font is missing at login, iTell uses Open Sans. Bundled font licenses are in `media/fonts/`.
 
 The floating white speech bubble defaults to **When minimized**. **Always**, **Only with unread** and **Hidden** are also available. The minimap’s AddOn Compartment entry is independent. If you hide both, type `/it`. Choosing a sound previews it. **Game sound only** disables the extra sound.
 

@@ -38,8 +38,8 @@ ns.groups = {
             "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "WoW Classic", "Class Color", "Custom" } },
         { "scale", "Window size", { 80, 90, 100, 110, 120, 130 },
             { "80%", "90%", "100%", "110%", "120%", "130%" }, default=100 },
-        { "typeface", "Font", { "open", "liberation", "game", "chat" },
-            { "Open Sans", "Liberation Sans", "Game UI", "Game chat" } },
+        { "typeface", "Font", { "open", "semibold", "liberation", "game", "chat" },
+            { "Open Sans", "Open Sans SemiBold", "Liberation Sans", "Game UI", "Game chat" } },
         { "font", "Message size", { 12, 13, 14, 15, 16, 18, 20 }, default=14 },
         { "opacity", "Background opacity", { 65, 75, 85, 95, 100 },
             { "65%", "75%", "85%", "95%", "100%" }, default=95 },
@@ -106,10 +106,6 @@ ns.groups[2].visual = true
 
 function ns.Choice(field, value)
     for i, choice in ipairs(field[3]) do
-        if choice == value then
-            local label = field[4] and field[4][i]
-            if type(choice) == "boolean" then label = choice and "On" or "Off" end
-            return i, label or tostring(choice)
-        end
+        if choice == value then return i end
     end
 end

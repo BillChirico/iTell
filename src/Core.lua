@@ -196,6 +196,16 @@ SlashCmdList.ITELL = function(input)
     elseif not ns.Command(key, ui) then ui:Start(command) end
 end
 
+local pendingFont
+local function restoreFont()
+    local field = ns.fields.typeface
+    if ns.ui.opts.typeface == field.default then
+        ns.RefreshFonts()
+        if ns.Choice(field, pendingFont) then ns.ui:SetOption(field, pendingFont) end
+    end
+    pendingFont = nil
+end
+
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(frame, event, ...)
     if event == "ADDON_LOADED" then
@@ -206,6 +216,13 @@ events:SetScript("OnEvent", function(frame, event, ...)
         end
         if ... ~= addon then return end
         iTellDB = type(iTellDB) == "table" and iTellDB or {}
+        local saved = type(iTellDB.options) == "table" and iTellDB.options.typeface
+        if type(saved) == "string" and saved:match("^file:") then
+            ns.RefreshFonts()
+            -- A font pack may load after iTell. Retry at login if validation
+            -- would otherwise drop the saved file before its registration.
+            if not ns.Choice(ns.fields.typeface, saved) then pendingFont = saved end
+        end
         ns.store = ns.NewStore(iTellDB)
         ns.store.onClear = clearPending
         ns.store.onDeleteLine = function(_, t)
@@ -227,6 +244,10 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if ns.ui:RegisterSettings() then frame:UnregisterEvent(event) end
     elseif event == "PLAYER_LOGIN" then
         frame:UnregisterEvent(event)
+        -- Let the other add-ons finish their own PLAYER_LOGIN handlers first.
+        if pendingFont then
+            if C_Timer and C_Timer.After then C_Timer.After(0, restoreFont) else restoreFont() end
+        end
         ns.ui:UpdateMinimapIcon()
         ns.ui:RefreshContacts()
     elseif event == "PLAYER_LOGOUT" then

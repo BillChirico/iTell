@@ -45,6 +45,7 @@ function widget:SetupMenu(build)
 end
 function widget:GenerateMenu()
     local menu = {}
+    function menu:SetScrollMode(height) self.scrollHeight = height end
     function menu:CreateRadio(label, checked, pick, data)
         local entry = {label=label, checked=checked, pick=pick, data=data}
         table.insert(self, entry)

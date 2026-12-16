@@ -49,6 +49,7 @@ c.choose(opacity, "85%")
 assert(store.options.opacity == 85)
 local liberation = dir .. "LiberationSans-Regular.ttf"
 local fonts = {
+    {"Open Sans SemiBold", dir .. "OpenSans-SemiBold.ttf"},
     {"Game chat", "Fonts/narrow.ttf"}, {"Liberation Sans", liberation},
     {"Game UI", STANDARD_TEXT_FONT}, {"Open Sans", regular},
 }
@@ -106,4 +107,4 @@ assert(ns.ui.title:GetFont() == STANDARD_TEXT_FONT)
 ready = true
 late.event("CHAT_MSG_WHISPER", "Hello", "Sky Ash")
 assert(ns.ui.frame:IsVisible() and ns.ui.input:GetFont() == regular and ns.ui.bubbles[1].body:GetText() == "Hello")
-print("appearance: migration, launcher modes, four fonts, message sizes, opacity, reload and reset passed")
+print("appearance: migration, launcher modes, built-in fonts, message sizes, opacity, reload and reset passed")

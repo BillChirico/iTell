@@ -6,16 +6,129 @@ local media = "Interface\\AddOns\\" .. addon .. "\\media\\"
 local fonts, textures = media .. "fonts\\", media .. "textures\\"
 local faces = {
     open = fonts .. "OpenSans-Regular.ttf",
+    semibold = fonts .. "OpenSans-SemiBold.ttf",
     liberation = fonts .. "LiberationSans-Regular.ttf",
     game = STANDARD_TEXT_FONT,
     chat = (ChatFontNormal and ChatFontNormal:GetFont()) or STANDARD_TEXT_FONT,
 }
 
+-- WoW exposes font objects, often dozens of sizes and styles for the same
+-- file. Also check for stock files that no current widget is using.
+local stock = {
+    ["FRIZQT__.TTF"]="Friz Quadrata TT", ["ARIALN.TTF"]="Arial Narrow",
+    ["MORPHEUS.TTF"]="Morpheus", ["SKURRI.TTF"]="Skurri", ["NIM_____.ttf"]="Nimrod MT",
+    ["FRIZQT___CYR.TTF"]="Friz Quadrata Cyrillic", ["MORPHEUS_CYR.TTF"]="Morpheus Cyrillic",
+    ["SKURRI_CYR.TTF"]="Skurri Cyrillic", ["2002.TTF"]="2002", ["2002B.TTF"]="2002 Bold",
+    ["K_Damage.TTF"]="YDIWingsM", ["K_Pagetext.TTF"]="MoK",
+    ["ARHei.ttf"]="AR CrystalzcuheiGBK Demibold", ["ARKai_T.ttf"]="AR ZhongkaiGBK Medium",
+    ["ARKai_C.ttf"]="AR ZhongkaiGBK Medium (Combat)", ["bHEI00M.ttf"]="AR Heiti2 Medium B5",
+    ["bHEI01B.ttf"]="AR Heiti2 Bold B5", ["bKAI00M.ttf"]="AR Kaiti Medium B5",
+    ["bLEI00D.ttf"]="AR Leisu Demi B5", ["arheiuhk_bd.TTF"]="AR HeiUHK BD",
+}
+
+local function fileKey(path)
+    return "file:" .. path:lower():gsub("[/\\]+", "\\")
+end
+
+local stockNames = {}
+for file, label in pairs(stock) do stockNames[fileKey("Fonts\\" .. file)] = label end
+
+local alphabets = {"roman", "russian", "korean", "simplifiedchinese", "traditionalchinese"}
+local function gameFonts(add)
+    local known = C_UIFileAsset and C_UIFileAsset.IsKnownFile
+    for file in pairs(stock) do
+        local path = "Fonts\\" .. file
+        if ns.Read(known, path) then add(path) end
+    end
+    add(UNIT_NAME_FONT)
+    add(DAMAGE_TEXT_FONT)
+    local objects = ns.Read(GetFonts)
+    if type(objects) ~= "table" then return end
+    for _, name in ipairs(objects) do
+        local object = type(name) == "string" and _G[name] or name
+        if type(object) ~= "table" or not object.GetFont then
+            local info = ns.Read(GetFontInfo, name)
+            object = type(info) == "table" and info.fontObject
+        end
+        if type(object) == "table" then add(ns.Read(object.GetFont, object)) end
+        if type(object) == "table" and object.GetFontObjectForAlphabet then
+            for _, alphabet in ipairs(alphabets) do
+                local member = ns.Read(object.GetFontObjectForAlphabet, object, alphabet)
+                if type(member) == "table" then add(ns.Read(member.GetFont, member)) end
+            end
+        end
+    end
+end
+
+local function sharedFonts(add)
+    local lib = ns.Read(LibStub, "LibSharedMedia-3.0", true)
+    local shared = type(lib) == "table" and ns.Read(lib.HashTable, lib, "font")
+    if type(shared) ~= "table" then return end
+    -- Sort a copy so aliases for one file always resolve to the same name.
+    local names = {}
+    for name in pairs(shared) do
+        if type(name) == "string" then names[#names+1] = name end
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local label = name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        if label:find("[%c|]") or not label:find("%S") then label = nil end
+        add(shared[name], label)
+    end
+end
+
+local typeface = ns.fields.typeface
+local fixed = #typeface[3]
+function ns.RefreshFonts(selected)
+    local keys, labels = typeface[3], typeface[4]
+    local keepPath, keepLabel
+    for i = #keys, fixed+1, -1 do
+        if keys[i] == selected then keepPath, keepLabel = faces[selected], labels[i] end
+        faces[keys[i]], keys[i], labels[i] = nil, nil, nil
+    end
+    local files, names, extra = {}, {}, {}
+    for i = 1, fixed do
+        names[labels[i]:lower()] = true
+        -- Game UI and Game chat are roles. Allow choosing their current
+        -- files by name too, independently of future changes to those roles.
+        if keys[i] ~= "game" and keys[i] ~= "chat" then files[fileKey(faces[keys[i]])] = true end
+    end
+    local function add(path, label)
+        if type(path) ~= "string" or files[path] or path:find("[%c|]") then return end
+        -- Most members of WoW's font families repeat a handful of paths.
+        files[path] = true
+        local key = fileKey(path)
+        if files[key] or not key:match("%.[ot]t[fc]$") then return end
+        local stem = path:match("([^/\\]+)%.[^.]+$")
+        if not stem or not stem:find("%S") then return end
+        files[key] = true
+        extra[#extra+1] = {key=key, path=path, label=stockNames[key] or label or stem}
+    end
+    sharedFonts(add)
+    gameFonts(add)
+    -- A temporary lookup failure must not invalidate a font already in use.
+    add(keepPath, keepLabel)
+    table.sort(extra, function(a, b)
+        local x, y = a.label:lower(), b.label:lower()
+        return x < y or x == y and a.key < b.key
+    end)
+    for _, face in ipairs(extra) do
+        local label, n = face.label, 1
+        while names[label:lower()] do
+            n = n+1
+            label = face.label .. " (" .. n .. ")"
+        end
+        names[label:lower()] = true
+        keys[#keys+1], labels[#labels+1] = face.key, label
+        faces[face.key] = face.path
+    end
+end
+
 -- Remember each label's role so switching fonts also updates hidden panels.
 function UI:Font(object, size, emphasis)
     object.iTellSize, object.iTellEmphasis = size, emphasis
     local path = faces[self.opts.typeface]
-    if emphasis and self.opts.typeface == "open" then path = fonts .. "OpenSans-SemiBold.ttf" end
+    if emphasis and self.opts.typeface == "open" then path = faces.semibold end
     local height = size == "message" and self.opts.font or size
     local ok, loaded = pcall(object.SetFont, object, path, height, "")
     if not ok or loaded == false or (loaded == nil and not object:GetFont()) then
