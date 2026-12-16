@@ -1,6 +1,6 @@
 -- Exercise the installed paths, including assets the mock client would accept
 -- even if the file were missing or its name had the wrong case.
-local addon = "Bill's Chat"
+local addon = "iTell"
 local base = "Interface/AddOns/" .. addon .. "/"
 local checked = {}
 local function asset(path, folder)
@@ -14,9 +14,10 @@ local function asset(path, folder)
     checked[path] = true
 end
 
-local icon, modules = nil, {}
+local metadata, modules = {}, {}
 for line in io.lines(addon .. ".toc") do
-    icon = line:match("^## IconTexture:%s*(%S.-)%s*$") or icon
+    local key, value = line:match("^## (%w+):%s*(%S.-)%s*$")
+    if key then metadata[key] = value end
     local path = line:match("^%s*([^#].-%.lua)%s*$")
     if path then
         path = path:gsub("\\", "/")
@@ -28,11 +29,22 @@ end
 for _, path in ipairs(arg) do
     assert(modules[path], "missing TOC entry: " .. path)
 end
-asset(assert(icon, "missing TOC icon"), "textures")
+assert(metadata.Title == addon)
+assert(metadata.SavedVariablesPerCharacter == "iTellDB")
+assert(metadata.AddonCompartmentFunc == "iTell_OnAddonCompartmentClick")
+local icon = assert(metadata.IconTexture, "missing TOC icon")
+asset(icon, "textures")
 
 local client = dofile("tests/client.lua")
 local ns = client.load()
 client.event("ADDON_LOADED", addon)
+assert(ns.ui.title:GetText() == addon and ns.ui.launcher.hint:find(addon, 1, true))
+assert(ns.ui.frame == iTellWindow and UISpecialFrames[1] == "iTellWindow")
+local toggle = _G[metadata.AddonCompartmentFunc]
+toggle()
+assert(ns.ui.frame:IsVisible())
+toggle()
+assert(not ns.ui.frame:IsVisible())
 local headerLogo
 for _, object in ipairs(client.objects) do
     if object._path then asset(object._path, "textures") end
@@ -40,11 +52,11 @@ for _, object in ipairs(client.objects) do
         headerLogo = object
     end
 end
-assert(headerLogo and headerLogo.bcRole == "white", "header should show the TOC logo without tinting it")
+assert(headerLogo and headerLogo.iTellRole == "white", "header should show the TOC logo without tinting it")
 for _, face in ipairs({"open", "liberation"}) do
     ns.store:Set("typeface", face)
     ns.ui:ApplyLook()
     asset(ns.ui.title:GetFont(), "fonts")
     asset(ns.ui.input:GetFont(), "fonts")
 end
-print("layout: TOC, bundled fonts and textures passed")
+print("layout: TOC, window, add-on compartment, bundled fonts and textures passed")

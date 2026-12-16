@@ -32,9 +32,9 @@ local function toggle()
     if ns.ui.frame:IsShown() then ns.ui.frame:Hide() else ns.ui:Open() end
 end
 
-BillsChat_OnAddonCompartmentClick = toggle
-SLASH_BILLSCHAT1, SLASH_BILLSCHAT2, SLASH_BILLSCHAT3 = "/bchat", "/billschat", "/bc"
-SlashCmdList.BILLSCHAT = function(input)
+iTell_OnAddonCompartmentClick = toggle
+SLASH_ITELL1 = "/itell"
+SlashCmdList.ITELL = function(input)
     local command = input:match("^%s*(.-)%s*$")
     local ui = ns.ui
     if not ui then return end
@@ -57,8 +57,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
     if event == "ADDON_LOADED" then
         if ... ~= addon then return end
         frame:UnregisterEvent("ADDON_LOADED")
-        BillsChatDB = BillsChatDB or {}
-        ns.store = ns.NewStore(BillsChatDB)
+        iTellDB = iTellDB or {}
+        ns.store = ns.NewStore(iTellDB)
         frame:RegisterEvent("PLAYER_LOGOUT")
         ns.ui = ns.CreateWindow(ns.store)
         frame:RegisterEvent("CHAT_MSG_WHISPER")

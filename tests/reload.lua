@@ -2,7 +2,7 @@
 local function login()
     local c = dofile("tests/client.lua")
     local ns = c.load()
-    c.event("ADDON_LOADED", "Bill's Chat")
+    c.event("ADDON_LOADED", "iTell")
     return c, ns.ui, ns.store
 end
 
@@ -27,6 +27,7 @@ assert(s:Unread() == 1 and #s.tabs == 2)
 s:Set("launcher", "unread")
 s:Set("font", 18)
 c.event("PLAYER_LOGOUT")
+assert(iTellDB.options.font == 18 and #iTellDB.history == 2)
 local function forbidden(value)
     if type(value) == "table" then
         for _, item in pairs(value) do forbidden(item) end
@@ -34,7 +35,7 @@ local function forbidden(value)
         assert(value ~= "Private ID" and value ~= "private draft" and value ~= 12)
     end
 end
-forbidden(BillsChatDB)
+forbidden(iTellDB)
 
 c, ui, s = login()
 assert(#s.tabs == 2 and s:Unread() == 1 and ui.launcher:IsVisible())
@@ -56,7 +57,7 @@ c.event("PLAYER_LOGOUT")
 
 c, ui, s = login()
 assert(#s.tabs == 0 and #s:Find("") == 2 and not ui.launcher:IsVisible())
-SlashCmdList.BILLSCHAT("history")
+SlashCmdList.ITELL("history")
 c.click(ui.rows[1].open)
 assert(s.active.tag == "Rook#1073" and #s.tabs == 1)
 local link

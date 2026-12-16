@@ -10,9 +10,9 @@ C_ChatInfo = {
 SOUNDKIT = { TELL_MESSAGE = 3081, MAP_PING = 3175, ALARM_CLOCK_WARNING_3 = 12889 }
 local flashes = 0
 function FlashClientIcon() flashes = flashes + 1 end
-local name = "Bill's Chat"
+local name = "iTell"
 local toc = io.open(name .. ".toc")
-assert(toc, "no loadable add-on in Bill's Chat directory")
+assert(toc, "no loadable add-on in iTell directory")
 toc:close()
 ChatFontNormal:SetFont("Fonts/chat-test.ttf", 13)
 local ns = client.load()
@@ -21,7 +21,7 @@ assert(not ns.ui)
 event("ADDON_LOADED", name)
 event("PLAYER_LOGIN")
 local ui, s = ns.ui, ns.store
-local slash = SlashCmdList.BILLSCHAT
+local slash = SlashCmdList.ITELL
 assert(ui.launcher:IsVisible() and not ui.frame:IsVisible() and slash)
 click(ui.launcher)
 assert(ui.nameBox:IsVisible())
@@ -46,7 +46,7 @@ event("CHAT_MSG_WHISPER_INFORM", "just for Mira", a.name)
 assert(#a.lines == 1 and a.lines[1].out)
 assert(ui.bubbles[1].body:GetText() == "just for Mira")
 assert(ui.bubbles[1].body:GetFont():find("OpenSans-Regular.ttf", 1, true), "default to a regular width font")
-assert(ui:Hex("accent") == "007AFF" and ui.bubbles[1].fill.bcRole == "accent")
+assert(ui:Hex("accent") == "007AFF" and ui.bubbles[1].fill.iTellRole == "accent")
 click(ui.closeTab)
 assert(s.active == b and ui.input:GetText() == "draft for Fen")
 C_ChatInfo.InChatMessagingLockdown = function() return true end
@@ -157,5 +157,5 @@ assert(not ui.privacy:IsVisible(), "the session-only warning should match the ch
 client.choose(ui.controls[1], "This session")
 assert(ui.privacy:IsVisible())
 event("PLAYER_LOGOUT")
-assert(ns.store.options.retention == 0 and not BillsChatDB.history)
+assert(ns.store.options.retention == 0 and not iTellDB.history)
 print("window: TOC, events, drafts, echoes, popup policies, mute, alerts, options, history and scrolling passed")

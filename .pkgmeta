@@ -1,4 +1,4 @@
-package-as: "Bill's Chat"
+package-as: "iTell"
 ignore:
   - AGENTS.md
   - docs

@@ -1,4 +1,4 @@
-local addon = "Bill's Chat"
+local addon = "iTell"
 local function load()
     local c = dofile("tests/client.lua")
     ChatFontNormal:SetFont("Fonts/narrow.ttf", 13)
@@ -8,7 +8,7 @@ local function load()
 end
 
 -- Load the options of a character from v1.0.0.
-BillsChatDB = {options={opacity=96, font=16, sound="bell", popup="always"}}
+iTellDB = {options={opacity=96, font=16, sound="bell", popup="always"}}
 local c, ui, store = load()
 local click = c.click
 assert(store.options.opacity == 95 and store.options.font == 16 and store.options.sound == "bell")
@@ -19,7 +19,7 @@ local function control(name)
     end
     error("no visible control for " .. name)
 end
-SlashCmdList.BILLSCHAT("options")
+SlashCmdList.ITELL("options")
 local launcher = control("launcher")
 assert(not ui.launcher:IsVisible())
 c.choose(launcher, "Always")
@@ -33,7 +33,7 @@ assert(ui.launchBadge:IsVisible())
 click(ui.launchBadge)
 assert(ui.input:IsVisible() and not ui.launchBadge:IsVisible() and ui.launcher:IsVisible())
 
-local dir = "Interface\\AddOns\\Bill's Chat\\media\\fonts\\"
+local dir = "Interface\\AddOns\\iTell\\media\\fonts\\"
 local regular = dir .. "OpenSans-Regular.ttf"
 assert(ui.input:GetFont() == regular and ui.bubbles[1].body:GetFont() == regular)
 assert(ui.title:GetFont() == dir .. "OpenSans-SemiBold.ttf")
@@ -91,7 +91,7 @@ assert(ui.frame:IsShown() and not ui.launcher:IsVisible())
 
 -- If the first load fails, the whisper handlers still register and a later
 -- window opening retries the user's preferred font.
-BillsChatDB = {}
+iTellDB = {}
 local late = dofile("tests/client.lua")
 local widget = getmetatable(UIParent).__index
 local original = widget.SetFont

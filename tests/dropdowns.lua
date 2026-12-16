@@ -1,8 +1,8 @@
 local c = dofile("tests/client.lua")
 local ns = c.load()
-c.event("ADDON_LOADED", "Bill's Chat")
+c.event("ADDON_LOADED", "iTell")
 local ui, store = ns.ui, ns.store
-SlashCmdList.BILLSCHAT("options")
+SlashCmdList.ITELL("options")
 
 -- The lists should show every value, in human order, with the saved one checked.
 local expected = {

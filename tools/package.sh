@@ -7,12 +7,16 @@ tag=${2:-}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-addon="Bill's Chat"
+addon="iTell"
 install="$work/$addon"
 git archive --format=zip --prefix="$addon/" --output="$work/addon.zip" HEAD -- \
     "$addon.toc" src media LICENSE README.md
 unzip -q "$work/addon.zip" -d "$work"
 
+if ! grep -Fxq "## Title: $addon" "$install/$addon.toc"; then
+    echo "Expected $addon/$addon.toc with title $addon." >&2
+    exit 1
+fi
 version=$(sed -n 's/^## Version: //p' "$install/$addon.toc")
 if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
     [ "$(head -n 1 "$install/README.md")" != "# $addon $version" ]; then
@@ -35,6 +39,6 @@ tar -xf "$work/tests.tar" -C "$install"
 sh "$install/tools/check.sh" >&2
 
 mkdir -p "$output"
-archive="$output/Bills-Chat-$version.zip"
+archive="$output/$addon-$version.zip"
 mv "$work/addon.zip" "$archive"
 printf '%s\n' "$archive"

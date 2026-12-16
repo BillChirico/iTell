@@ -13,7 +13,7 @@ local faces = {
 
 -- Remember each label's role so switching fonts also updates hidden panels.
 function UI:Font(object, size, emphasis)
-    object.bcSize, object.bcEmphasis = size, emphasis
+    object.iTellSize, object.iTellEmphasis = size, emphasis
     local path = faces[self.opts.typeface]
     if emphasis and self.opts.typeface == "open" then path = fonts .. "OpenSans-SemiBold.ttf" end
     local height = size == "message" and self.opts.font or size
@@ -47,7 +47,7 @@ function UI:Color(object, role)
     else
         object:SetTextColor(r, g, b)
     end
-    object.bcRole = role
+    object.iTellRole = role
     self.colors[object] = role
 end
 
@@ -136,7 +136,7 @@ function UI:Button(parent, x, y, w, h, label, click, hint, icon)
         end
     end)
     b:SetScript("OnLeave", function(button)
-        if button.icon then self:Color(button.icon, button.icon.bcRole) end
+        if button.icon then self:Color(button.icon, button.icon.iTellRole) end
         button.caption:SetAlpha(1)
         if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     end)

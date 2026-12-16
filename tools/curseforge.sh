@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run in the tagged CI checkout. The check step has no publish credentials.
 set -euo pipefail
-addon="Bill's Chat"
+addon="iTell"
 version=$(sed -n 's/^## Version: //p' "$addon.toc")
 if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
     [[ $(git tag --points-at HEAD --list "v$version") != "v$version" ]]; then
@@ -9,8 +9,8 @@ if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
     exit 1
 fi
 
-archive=".release/Bills-Chat-$version.zip"
-packager=(bash .bigwigs/release.sh -g forever -u -e -l -n "Bills-Chat-$version")
+archive=".release/$addon-$version.zip"
+packager=(bash .bigwigs/release.sh -g forever -u -e -l -n "$addon-$version")
 # BigWigs normally skips a tagged checkout during a branch push in anticipation
 # of a tag event. Our workflow creates and packages the tag in the same run.
 unset GITHUB_EVENT_NAME

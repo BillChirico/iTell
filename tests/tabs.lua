@@ -10,24 +10,20 @@ MenuUtil = {CreateContextMenu = function(owner, build)
     build(owner, menu)
 end}
 local ns = c.load()
-c.event("ADDON_LOADED", "Bill's Chat")
+c.event("ADDON_LOADED", "iTell")
 local ui, s = ns.ui, ns.store
-local function command(alias, args)
-    for key, callback in pairs(SlashCmdList) do
-        local i = 1
-        while _G["SLASH_" .. key .. i] do
-            if _G["SLASH_" .. key .. i] == alias then return callback(args) end
-            i = i + 1
-        end
-    end
-    error("not registered: " .. alias)
-end
-command("/bc", "options")
+assert(SLASH_ITELL1 == "/itell")
+local command = assert(SlashCmdList.ITELL)
+command("")
+assert(ui.frame:IsVisible())
+command("")
+assert(not ui.frame:IsVisible())
+command("options")
 assert(ui.settings:IsVisible())
-command("/bchat", "Fen Grey")
+command("Fen Grey")
 local fen = s.active
 ui.input:SetText("draft for Fen")
-command("/billschat", "Mira Vale")
+command("Mira Vale")
 local mira = s.active
 ui.input:SetText("draft for Mira")
 c.event("CHAT_MSG_WHISPER", "Hello", fen.name)
@@ -57,8 +53,8 @@ assert(s.active == mira and ui.input:GetText() == "draft for Mira")
 click(ui.tabs[1], "MiddleButton")
 assert(#s.tabs == 0 and ui.compose:IsVisible())
 -- On a partial second page the clicked thread can be different from the active one.
-for _, name in ipairs({"Mira Vale", "Fen Grey", "Rook", "Sky"}) do command("/bc", name) end
+for _, name in ipairs({"Mira Vale", "Fen Grey", "Rook", "Sky"}) do command(name) end
 assert(ui.tabs[1].thread.name == "Sky")
 click(ui.tabs[1], "MiddleButton")
 assert(ui.tabs[3].thread == s.active and s.active.name == "Rook")
-print("tabs: aliases, active and background clicks, menu actions, overflow and drafts passed")
+print("tabs: /itell, active and background clicks, menu actions, overflow and drafts passed")

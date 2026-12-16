@@ -6,7 +6,7 @@ function UI:ApplyLook()
     self.retryFont = false
     for object, role in pairs(self.colors) do
         self:Color(object, role)
-        if object.bcSize then self:Font(object, object.bcSize, object.bcEmphasis) end
+        if object.iTellSize then self:Font(object, object.iTellSize, object.iTellEmphasis) end
     end
     self:Badges()
 end

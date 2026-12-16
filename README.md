@@ -1,21 +1,27 @@
-# Bill's Chat 1.3.0
+# iTell 1.3.0
 
-<img align="right" src="media/Logo.png" width="96" height="96" alt="Bill's Chat logo">
+<img align="right" src="media/Logo.png" width="96" height="96" alt="iTell logo">
 
-[![CI/CD](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml)
 
 A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
+## Upgrading from version 1.x
+
+Before starting iTell for the first time, quit WoW and move the previous add-on folder out of `Interface/AddOns/`. Update any macros to use `/itell`.
+
+To keep settings and history, open `_forever_/WTF/Account/<account>/<realm>/<character>/SavedVariables/` for each character. Copy the `.lua` file named after the previous add-on to `iTell.lua`. In the copy, change only the variable name before the first `= {` to `iTellDB`. Keep the original as a backup and skip any character that already has an `iTell.lua` file.
+
 ## Getting started
 
-Download `Bills-Chat-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico/bills-chat/releases) for a tagged version or from the **Artifacts** section of a successful [GitHub Actions run](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml) for a development build. Extract it into `_forever_/Interface/AddOns/`.
+Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico/iTell/releases) for a tagged version or from the **Artifacts** section of a successful [GitHub Actions run](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml) for a development build. Extract it into `_forever_/Interface/AddOns/`.
 
-1. Put `Bill's Chat.toc`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/Bill's Chat/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `bills-chat-main` folder to `Bill's Chat` so its name matches the TOC.
-2. Restart WoW Forever after installation or when upgrading from 1.2.0 or earlier. Version 1.2.1 moves the Lua files, fonts and textures to new paths. Enable **Bill's Chat** in the character selection screen's AddOns list.
-3. Click the blue speech bubble or type `/bc`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
+1. Put `iTell.toc`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/iTell/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `iTell-main` folder to `iTell` so its name matches the TOC.
+2. Restart WoW Forever after installation. Enable **iTell** in the character selection screen's AddOns list.
+3. Click the blue speech bubble or type `/itell`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
-The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, turn off its messenger or set **Bill's Chat → Alerts → Open for incoming whispers** to **Never**.
+The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, turn off its messenger or set **iTell → Alerts → Open for incoming whispers** to **Never**.
 
 ## Using the window
 
@@ -26,24 +32,22 @@ The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If a
 - New whispers never move keyboard focus or switch an open conversation. Click a tab to return to its unsent draft. The mouse wheel scrolls through messages. **Latest** returns to the bottom.
 - **Mute** turns off this add-on's sound, popup and taskbar flash for one conversation. Unread counts and the game's own notifications are independent.
 - **Close** removes a tab from view. Open it again from History or by whispering that person. Search matches names, BattleTags and message text. Selecting a text match scrolls to the newest matching line. **Delete** then **Confirm** removes the conversation and its draft.
-- Start a Battle.net thread by sending or receiving a whisper in the game. Bill's Chat uses BattleTags to distinguish accounts and checks the current recipient again when replying. It skips unverifiable Battle.net identities and will never send their messages as character whispers.
+- Start a Battle.net thread by sending or receiving a whisper in the game. iTell uses BattleTags to distinguish accounts and checks the current recipient again when replying. It skips unverifiable Battle.net identities and will never send their messages as character whispers.
 
 ## Commands
 
-`/bc`, `/bchat` and `/billschat` all accept the same commands.
-
 | Command | Action |
 | --- | --- |
-| `/bc` | Show or minimize the window |
-| `/bchat First Surname` | Open a character tab and focus its reply box |
-| `/bchat new` | Choose a character |
-| `/bchat history` | Search current and saved conversations |
-| `/bchat options` or `/bchat settings` | Open settings |
-| `/bchat reset` | Restore appearance, unlock movement and reset positions, preserving history and privacy settings |
+| `/itell` | Show or minimize the window |
+| `/itell First Surname` | Open a character tab and focus its reply box |
+| `/itell new` | Choose a character |
+| `/itell history` | Search current and saved conversations |
+| `/itell options` or `/itell settings` | Open settings |
+| `/itell reset` | Restore appearance, unlock movement and reset positions, preserving history and privacy settings |
 
 ## Settings and privacy
 
-Open `/bc options` and click any value with a down arrow to see all its choices. The menu marks the current selection. Pick a value to apply it immediately for this character. Opening a menu leaves the setting unchanged. On/off settings use switches.
+Open `/itell options` and click any value with a down arrow to see all its choices. The menu marks the current selection. Pick a value to apply it immediately for this character. Opening a menu leaves the setting unchanged. On/off settings use switches.
 
 | Page | Controls |
 | --- | --- |
@@ -60,7 +64,7 @@ Open `/bc options` and click any value with a down arrow to see all its choices.
 
 **History is local and unencrypted.** At logout or UI reload, WoW saves up to the 60 most recent eligible conversations and 150 messages per conversation in this character's SavedVariables. This can include names, BattleTags, message text and timestamps. Age limits apply on save and load. Drafts stay in memory only. Selecting **This session** and leaving it selected clears saved conversations when the game saves. Messages exchanged while that option is selected stay private to that session even if saving is re-enabled. Other chat add-ons and game logs have their own settings.
 
-Chat restrictions still apply. Bill's Chat skips restricted, secret and censored events and does not replay them. Use normal game chat for anything absent from the messenger. Outgoing lines appear on the game's outgoing whisper event. A successful API call does not guarantee delivery. Check normal chat for server errors. Immediate failures leave the draft editable. A single send is limited to 255 bytes, and the add-on never retries automatically.
+Chat restrictions still apply. iTell skips restricted, secret and censored events and does not replay them. Use normal game chat for anything absent from the messenger. Outgoing lines appear on the game's outgoing whisper event. A successful API call does not guarantee delivery. Check normal chat for server errors. Immediate failures leave the draft editable. A single send is limited to 255 bytes, and the add-on never retries automatically.
 
 ## Development
 
@@ -86,6 +90,6 @@ CI updates the TOC and README, tests the versioned ZIP, pushes a release commit 
 
 The workflow runs [BigWigs Packager](https://github.com/BigWigsMods/packager) for WoW Forever and compares the packaged files against the tagged source. GitHub releases work independently of CurseForge setup.
 
-1. Create the Bill's Chat project on CurseForge. Save its numeric project ID as the [GitHub Actions variable](https://github.com/BillChirico/bills-chat/settings/variables/actions) `CF_PROJECT_ID`.
-2. Generate a [CurseForge upload token](https://authors.curseforge.com/#/settings/api-tokens) and store it as the [GitHub Actions secret](https://github.com/BillChirico/bills-chat/settings/secrets/actions) `CF_API_KEY`. Keep it out of the repository.
-3. Future releases upload automatically. To upload the current release once, open [CI/CD](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml), select **Run workflow** on `main`, and check **Upload the current tagged main version to CurseForge**. This reuses the existing version. Leave the box unchecked for a test build.
+1. Create the iTell project on CurseForge. Save its numeric project ID as the [GitHub Actions variable](https://github.com/BillChirico/iTell/settings/variables/actions) `CF_PROJECT_ID`.
+2. Generate a [CurseForge upload token](https://authors.curseforge.com/#/settings/api-tokens) and store it as the [GitHub Actions secret](https://github.com/BillChirico/iTell/settings/secrets/actions) `CF_API_KEY`. Keep it out of the repository.
+3. Future releases upload automatically. To upload the current release once, open [CI/CD](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml), select **Run workflow** on `main`, and check **Upload the current tagged main version to CurseForge**. This reuses the existing version. Leave the box unchecked for a test build.

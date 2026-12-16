@@ -1,4 +1,4 @@
-local _, ns = ...
+local addon, ns = ...
 local UI = ns.UI
 local function count(n)
     return n > 99 and "99+" or tostring(n)
@@ -180,9 +180,9 @@ function UI:BuildHeader()
     local handle = self:Frame(f, 0, 0, 208, 44)
     self:Movable(f, handle, "window")
     self:Icon(handle, 12, 6, 32, "Logo", "white")
-    self.title = self:Text(handle, 50, 0, 115, 44, "Bill's Chat", 17, "text", "LEFT", true)
+    self.title = self:Text(handle, 50, 0, 56, 44, addon, 17, "text", "LEFT", true)
     local function unread() self:Open() end
-    self.unread = self:Button(f, 167, 11, 34, 22, "", unread, "Go to an unread conversation")
+    self.unread = self:Button(f, 108, 11, 34, 22, "", unread, "Go to an unread conversation")
     self:Style(self.unread, "accent", "white")
     self.back = self:Button(f, 224, 9, 74, 27, "Back", function() self:ShowThread(self.store.active) end)
     self.newButton = self:Button(f, 342, 6, 36, 32, "", function() self:NewChat(true) end, "New whisper", "Compose")
@@ -192,7 +192,7 @@ function UI:BuildHeader()
     self:Color(self.newButton.icon, "ink")
     self.launcher = self:Button(UIParent, 0, 0, 44, 44, "", function()
         if self.frame:IsShown() then self.frame:Hide() else self:Open() end
-    end, "Bill's Chat   •   Click to toggle, drag to move", "Chat")
+    end, addon .. "   •   Click to toggle, drag to move", "Chat")
     local bg = self:Icon(self.launcher, 0, 0, 44, "Round", "accent")
     bg:SetDrawLayer("BACKGROUND")
     self.launcher.icon:SetSize(28, 28)
@@ -205,7 +205,7 @@ end
 
 function ns.CreateWindow(store)
     local self = setmetatable({store=store, opts=store.options, colors={}}, {__index=UI})
-    local f = CreateFrame("Frame", "BillsChatWindow", UIParent)
+    local f = CreateFrame("Frame", "iTellWindow", UIParent)
     f:SetSize(520, 398)
     f:SetToplevel(true)
     f:EnableMouse(true)
@@ -229,7 +229,7 @@ function ns.CreateWindow(store)
         self.nameBox:ClearFocus()
         self:Badges()
     end)
-    table.insert(UISpecialFrames, "BillsChatWindow")
+    table.insert(UISpecialFrames, f:GetName())
     self:Badges()
     return self
 end

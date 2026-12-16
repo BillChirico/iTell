@@ -4,7 +4,7 @@ local widget = {}
 local meta = { __index = widget }
 local texture = setmetatable({}, meta)
 local textureMeta = { __index = texture }
-local title = "Bill's Chat"
+local title = "iTell"
 
 function client.load()
     local ns = {}

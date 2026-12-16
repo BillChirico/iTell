@@ -1,6 +1,6 @@
 local client = dofile("tests/client.lua")
 local ns = client.load()
-client.event("ADDON_LOADED", "Bill's Chat")
+client.event("ADDON_LOADED", "iTell")
 local ui, store = ns.ui, ns.store
 ui:ShowOptions()
 local sound = ui.controls[2]

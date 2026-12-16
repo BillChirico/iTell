@@ -16,8 +16,8 @@ if target=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
     exit 0
 fi
 
-git diff --exit-code HEAD -- "Bill's Chat.toc" README.md
-sed -i "s/^## Version: .*/## Version: $version/" "Bill's Chat.toc"
-sed -i "1s/^# Bill's Chat .*/# Bill's Chat $version/" README.md
-git commit -m "chore(release): $tag" -- "Bill's Chat.toc" README.md
-git tag -a "$tag" -m "Bill's Chat $tag"
+git diff --exit-code HEAD -- iTell.toc README.md
+sed -i "s/^## Version: .*/## Version: $version/" iTell.toc
+sed -i "1s/^# iTell .*/# iTell $version/" README.md
+git commit -m "chore(release): $tag" -- iTell.toc README.md
+git tag -a "$tag" -m "iTell $tag"

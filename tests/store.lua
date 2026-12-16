@@ -1,6 +1,6 @@
 local ns = {}
-assert(loadfile("src/Options.lua"))("Bill's Chat", ns)
-assert(loadfile("src/Store.lua"))("Bill's Chat", ns)
+assert(loadfile("src/Options.lua"))("iTell", ns)
+assert(loadfile("src/Store.lua"))("iTell", ns)
 assert(ns.NewStore, "the conversation store is missing")
 local now = 1770000000
 time = function() return now end
