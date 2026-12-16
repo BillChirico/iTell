@@ -61,6 +61,8 @@ assert(#s.tabs == 0 and #s:Find("") == 2 and not ui.launcher:IsVisible())
 SlashCmdList.ITELL("history")
 c.click(ui.rows[1].open)
 assert(s.active.tag == "Rook#1073" and #s.tabs == 1)
+assert(ui.side.rows[1].thread == s.active and not ui.side.rows[2]:IsVisible(),
+    "only the conversation reopened from history belongs in the sidebar")
 local link
 function SetItemRef(value) link = value end
 c.fire(ui.bubbles[1], "OnHyperlinkClick", "item:42", "[Test]", "LeftButton")
@@ -78,3 +80,13 @@ c.event("CHAT_MSG_BN_WHISPER_INFORM", "From chat", "Private ID", "", "", "", "",
 assert(s.active.key == "bn:rook#1073" and ui.recipient:GetText() == "Rook#1073")
 assert(ui.bubbles[3].body:GetText() == "From chat" and #sent == 1)
 print("reload: Battle.net ID changes, separated tabs, persistence, links and launcher passed")
+
+s:Set("unreadStrip", true)
+c.event("CHAT_MSG_WHISPER", "Read later", "Rook")
+c.event("PLAYER_LOGOUT")
+c, ui, s = login()
+assert(#s.tabs == 0 and ui.strip:IsVisible() and ui.strip.rows[1].thread.key == "wow:rook",
+    "the minimized strip must still show unread history with tab restoration disabled")
+c.click(ui.strip.rows[1])
+assert(ui.side.rows[1].thread == s.active and s.active.key == "wow:rook" and not ui.side.rows[2]:IsVisible())
+print("reload: unread strip opens a saved conversation without restoring other sidebar rows")

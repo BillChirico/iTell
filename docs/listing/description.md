@@ -10,7 +10,7 @@ Three friends whisper just as the tank pulls. Your cursor stays put and your rep
 
 ## Find your conversations
 
-**The sidebar is the default** for characters without a saved layout and after an appearance reset. Search pinned, favorite and recent chats by name or nickname. Drag the divider to give the list or the conversation more room.
+**The sidebar is the default** for characters without a saved layout and after an appearance reset. Search open chats by name or nickname. Drag the divider to give the list or the conversation more room.
 
 **Upgrading keeps your saved layout.** Click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar** or **Show tabs**. If the window is narrower than 700 UI units, iTell temporarily shows tabs. Widen the window to bring the sidebar back.
 
@@ -34,7 +34,8 @@ The sidebar above uses Midnight. Here’s the tab layout in the default iMessage
 - **Switch quickly.** Type `/it switch`, enter a few letters and press Enter. Use `/it last` to jump back.
 - **Right-click a sidebar conversation or tab** to pin it, set a nickname, choose a favorite’s whisper sound or **Open without marking read**.
 - **Catch up.** Click the unread count to jump to the next conversation. A divider marks the first new whisper. Click **Latest** to catch up or right-click an incoming whisper to **Mark unread from here**. Enable **Layout → Minimized unread strip** to see who’s waiting.
-- **Arrange tabs.** Show two to six at once. Drag over a page arrow to reorder across pages. Middle-click to close a tab. Use `/it undo` to restore the last group of tabs you closed together.
+- **Arrange tabs.** Show two to six at once. Drag over a page arrow to reorder across pages.
+- **Close a chat.** Middle-click a sidebar row or tab to close it and keep its history and draft. Use `/it reopen` to bring it back or `/it undo` to restore the last group of tabs you closed together.
 - **Finish a draft.** Open `/it drafts` to find unfinished replies, even in closed conversations. Drafts last until logout or reload.
 
 ## Start a whisper

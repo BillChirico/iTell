@@ -43,6 +43,7 @@ if locale == "esES" or locale == "esMX" then
         ["Remind me later"]="Recordármelo después", ["After combat"]="Tras el combate", ["Drafts"]="Borradores",
         ["Tabs"]="Pestañas", ["Sidebar"]="Lista lateral", ["Show sidebar"]="Mostrar lista lateral",
         ["Show tabs"]="Mostrar pestañas", ["Close tab"]="Cerrar pestaña", ["Mark as read"]="Marcar como leído",
+        ["Right-click for options • Middle-click to close"]="Clic derecho para ver opciones • Clic central para cerrar",
         ["Switch conversation"]="Cambiar de chat", ["Return to previous conversation"]="Volver al chat anterior",
         ["Latest"]="Último", ["Today"]="Hoy", ["Yesterday"]="Ayer", ["Now"]="Ahora",
         ["%d messages"]="%d mensajes", ["%d new"]="%d nuevos", ["%d minutes"]="%d minutos",

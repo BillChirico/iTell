@@ -31,7 +31,9 @@ By default, iTell leaves Blizzard's chat and reply bindings intact. The optional
 
 ## Conversations
 
-**Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. Search by name or nickname, scroll through pinned, favorite and recent conversations, or drag the divider to adjust its width. Closing a conversation leaves it in the sidebar if it has messages, a draft or a favorite star.
+**Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. It lists open chats under Pinned, Favorites and Recent. Search by name or nickname, scroll through the list or drag the divider to adjust its width.
+
+**Close a conversation.** Middle-click a sidebar row or tab, right-click and choose **Close tab**, or click **Close** above the messages. Closing removes the conversation from both layouts and keeps its history, pin, favorite and current draft. Use `/it reopen` to bring back the last one you closed. A new whisper also brings the conversation back.
 
 **Switch layouts.** Upgrading keeps your saved layout. If you see tabs, click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar**. Below 700 UI units wide, the window temporarily shows tabs. Widen it to bring the sidebar back. Choose **Show tabs** in the same menu to keep tabs at any width.
 
@@ -49,7 +51,7 @@ By default, iTell leaves Blizzard's chat and reply bindings intact. The optional
 
 Hover over a page arrow while dragging a tab to move between pages. Pinned tabs stay in their section. Use `/it undo` to reopen the most recent batch of manually closed tabs. Use `/it drafts` to find unfinished messages, including closed conversations. **Discard → Confirm** removes only the unfinished reply. Drafts, quoted replies and unsent parts stay in memory until logout or reload.
 
-**Right-click a sidebar conversation or tab**, or click the name above the transcript. Reply, pin, favorite, set a local nickname, mute, mark read, close or change history settings. The header keeps the real recipient alongside a nickname outside streamer mode. Hover for the full name and available details. Favorites can use a different sound. Mute turns off iTell alerts while retaining unread counts. Temporary mutes last 5 minutes, 15 minutes, an hour or until logout. In tab view, middle-click closes a tab.
+**Right-click a sidebar conversation or tab**, or click the name above the transcript. Reply, pin, favorite, set a local nickname, mute, mark read, close or change history settings. The header keeps the real recipient alongside a nickname outside streamer mode. Hover for the full name and available details. Favorites can use a different sound. Mute turns off iTell alerts while retaining unread counts. Temporary mutes last 5 minutes, 15 minutes, an hour or until logout.
 
 **View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Enable social actions under Integration to access the game’s separate **Ignore player** option. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
 

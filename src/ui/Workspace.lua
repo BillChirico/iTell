@@ -15,9 +15,10 @@ end
 local sections = {"Pinned","Favorites","Recent"}
 local function sorted(ui,query,unread)
     local list = {}
-    for _, t in pairs(ui.store.threads) do
-        if (t.tab or t.favorite or #t.lines>0 or ui.store:HasDraft(t)) and not t.request
-            and (not unread or t.unread>0)
+    -- The minimized strip also covers unread history when tab restoration is off.
+    local source = unread and ui.store.threads or ui.store.tabs
+    for _, t in pairs(source) do
+        if not t.request and (not unread or t.unread>0)
             and (query=="" or ui:Label(t):lower():find(query,1,true)
                 or not ui.opts.streamer and (t.tag or t.name):lower():find(query,1,true)) then
             list[#list+1] = t
@@ -78,7 +79,8 @@ function UI:RefreshSidebar(reveal)
                 and date(self.opts.clock=="12h" and "%I:%M %p" or "%H:%M",line.at) or "")
             self:Color(b.meta,t.unread>0 and "ink" or "soft")
             if t.unread>0 then self:ContactColor(t,b.meta,true) end
-            b.hint=self:ContactHint(t)
+            local info=self:ContactHint(t)
+            b.hint=(info~="" and info.."\n" or "")..ns.L("Right-click for options • Middle-click to close")
         else
             b.caption:SetText("")
             b.detail:SetText("")
@@ -141,10 +143,7 @@ function UI:BuildSidebar()
     side:EnableMouseWheel(true)
     side:SetScript("OnMouseWheel",function(_,d) shift(-d) end)
     for i=1,15 do
-        local b=self:Button(side,10,45,197,43,"",function(button,mouse)
-            if mouse=="RightButton" then self:TabMenu(button) else self:ShowThread(button.thread) end
-        end)
-        b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        local b=self:TabButton(side,10,45,197,43)
         b.group=self:Text(side,17,45,150,18,"",11,"ink")
         b.caption:SetJustifyH("LEFT")
         b.caption:SetHeight(20)

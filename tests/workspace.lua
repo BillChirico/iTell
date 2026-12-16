@@ -61,6 +61,7 @@ print("workspace: switching, sidebar, drafts, bookmarks, undo, peek and minimize
 local menu
 MenuUtil={CreateContextMenu=function(owner,build)
     menu={}
+    function menu:CreateTitle() end
     function menu:CreateButton(label,action) self[label]=action end
     function menu:CreateDivider() end
     build(owner,menu)
@@ -73,6 +74,34 @@ c.click(ui.all)
 menu["End private session"]()
 assert(ui.side.rows[1].detail:GetText()=="read later")
 print("workspace: changing session privacy updates sidebar previews passed")
+
+local first,second=ui.side.rows[1],ui.side.rows[2]
+c.click(ui.closeTab)
+assert(s.active==b and first.thread==b and not second:IsVisible(),"Close must remove a sidebar row even with history and a draft")
+ui.side.search:SetText("mira")
+assert(not first:IsVisible(),"sidebar search must exclude closed tabs")
+cmd("reopen")
+assert(first.thread==a and first.detail:GetText()=="read later" and ui.input:GetText()=="Unfinished")
+ui.side.search:SetText("")
+s:Favorite(a,true)
+ui:ShowThread(b,true)
+ui.input:SetText("Keep typing")
+c.event("CHAT_MSG_WHISPER","another whisper",a.name)
+c.click(first,"RightButton")
+menu["Close tab"]()
+assert(not a.tab and a.favorite and a.unread==0 and first.thread==b and not second:IsVisible(),
+    "closing a favorite should hide its row and keep the star")
+assert(s.active==b and ui.input:HasFocus() and ui.input:GetText()=="Keep typing")
+c.event("CHAT_MSG_WHISPER","welcome back",a.name)
+assert(first.thread==a and second.thread==b and a.unread==1,"new whispers bring back the closed row once")
+c.click(first,"MiddleButton")
+assert(not a.tab and first.thread==b and not second:IsVisible(),"middle-click must close the clicked sidebar conversation")
+assert(s.active==b and ui.input:HasFocus() and ui.input:GetText()=="Keep typing" and s:Unread()==0)
+ui.input:SetText("")
+cmd("reopen")
+assert(s.active==a and ui.input:GetText()=="Unfinished")
+print("workspace: sidebar close, search, reopen and new whispers passed")
+
 cmd("drafts")
 local row=ui.rows[1]
 local before=#a.lines

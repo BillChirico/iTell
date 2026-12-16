@@ -180,6 +180,17 @@ function UI:Submit()
     if self.opts.focus then self.input:SetFocus() else self.input:ClearFocus() end
 end
 
+function UI:TabButton(parent,x,y,w,h,keepFocus)
+    local b = self:Button(parent,x,y,w,h,"",function(button,mouse)
+        if not button.thread then return end
+        if mouse=="MiddleButton" then self:CloseThread(button.thread)
+        elseif mouse=="RightButton" then self:TabMenu(button)
+        elseif mouse=="LeftButton" then self:ShowThread(button.thread,keepFocus and self.input:HasFocus()) end
+    end)
+    b:RegisterForClicks("LeftButtonUp","MiddleButtonUp","RightButtonUp")
+    return b
+end
+
 function UI:BuildTabs()
     local function move(delta)
         self.page = self.page + delta
@@ -189,13 +200,7 @@ function UI:BuildTabs()
     self.right = self:Button(self.chat,491,4,24,30,"",function() move(1) end,"Next tabs","Right")
     self.tabs, self.page = {}, 0
     for i=1,6 do
-        local b = self:Button(self.chat,32,4,148,30,"",function(button,mouse)
-            if not button.thread then return end
-            if mouse=="MiddleButton" then self:CloseThread(button.thread)
-            elseif mouse=="RightButton" then self:TabMenu(button)
-            elseif mouse=="LeftButton" then self:ShowThread(button.thread,self.input:HasFocus()) end
-        end)
-        b:RegisterForClicks("LeftButtonUp","MiddleButtonUp","RightButtonUp")
+        local b = self:TabButton(self.chat,32,4,148,30,true)
         b:RegisterForDrag("LeftButton")
         b:EnableMouseWheel(true)
         b:SetScript("OnMouseWheel",function(_,delta) move(delta>0 and -1 or 1) end)
