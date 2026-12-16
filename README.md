@@ -4,6 +4,8 @@
 
 [![CI/CD](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml)
 
+Created by **Bill Chirico**.
+
 A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
 ## Upgrading from version 1.x
@@ -18,7 +20,7 @@ Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico
 
 1. Put `iTell.toc`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/iTell/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `iTell-main` folder to `iTell` so its name matches the TOC.
 2. Restart WoW Forever after installation. Enable **iTell** in the character selection screen's AddOns list.
-3. Click the blue speech bubble or type `/itell`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
+3. Open iTell with the blue speech bubble, `/itell`, or `/it`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
 The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, turn off its messenger or set **iTell → Alerts → Open for incoming whispers** to **Never**.
@@ -35,6 +37,8 @@ The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If a
 - Start a Battle.net thread by sending or receiving a whisper in the game. iTell uses BattleTags to distinguish accounts and checks the current recipient again when replying. It skips unverifiable Battle.net identities and will never send their messages as character whispers.
 
 ## Commands
+
+Use `/it` as a shortcut for any `/itell` command. For example, `/it history` opens your conversations and `/it options` opens settings.
 
 | Command | Action |
 | --- | --- |

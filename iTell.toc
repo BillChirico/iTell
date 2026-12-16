@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: iTell
+## Author: Bill Chirico
 ## Notes: Tabbed character and Battle.net whispers with configurable alerts and local history.
 ## Version: 2.0.1
 ## Category: Chat & Communication

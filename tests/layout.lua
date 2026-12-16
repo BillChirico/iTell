@@ -30,6 +30,7 @@ for _, path in ipairs(arg) do
     assert(modules[path], "missing TOC entry: " .. path)
 end
 assert(metadata.Title == addon)
+assert(metadata.Author == "Bill Chirico")
 assert(metadata.SavedVariablesPerCharacter == "iTellDB")
 assert(metadata.AddonCompartmentFunc == "iTell_OnAddonCompartmentClick")
 local icon = assert(metadata.IconTexture, "missing TOC icon")
@@ -39,6 +40,7 @@ local client = dofile("tests/client.lua")
 local ns = client.load()
 client.event("ADDON_LOADED", addon)
 assert(ns.ui.title:GetText() == addon and ns.ui.launcher.hint:find(addon, 1, true))
+assert(ns.ui.launcher.hint:find("Created by " .. metadata.Author, 1, true))
 assert(ns.ui.frame == iTellWindow and UISpecialFrames[1] == "iTellWindow")
 local toggle = _G[metadata.AddonCompartmentFunc]
 toggle()

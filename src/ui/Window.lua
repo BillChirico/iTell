@@ -192,7 +192,7 @@ function UI:BuildHeader()
     self:Color(self.newButton.icon, "ink")
     self.launcher = self:Button(UIParent, 0, 0, 44, 44, "", function()
         if self.frame:IsShown() then self.frame:Hide() else self:Open() end
-    end, addon .. "   •   Click to toggle, drag to move", "Chat")
+    end, addon .. "   •   Created by Bill Chirico\nClick to toggle, drag to move", "Chat")
     local bg = self:Icon(self.launcher, 0, 0, 44, "Round", "accent")
     bg:SetDrawLayer("BACKGROUND")
     self.launcher.icon:SetSize(28, 28)

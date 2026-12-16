@@ -33,7 +33,7 @@ local function toggle()
 end
 
 iTell_OnAddonCompartmentClick = toggle
-SLASH_ITELL1 = "/itell"
+SLASH_ITELL1, SLASH_ITELL2 = "/itell", "/it"
 SlashCmdList.ITELL = function(input)
     local command = input:match("^%s*(.-)%s*$")
     local ui = ns.ui
