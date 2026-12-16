@@ -69,7 +69,7 @@ function UI:RefreshSidebar(reveal)
             local active = t==self.store.active
             self:Style(b,active and "active" or "panel",active and "ink" or "text")
             b.caption:SetText(self:Label(t))
-            self:StyleContact(t,b.caption)
+            self:StyleContact(t,b.caption,true)
             local line=t.lines[#t.lines]
             local text=self.store:HistoryPreview(t,line)
             local draft=self.store:HasDraft(t)

@@ -4,7 +4,7 @@ local UI = ns.UI
 function UI:ClassAccent(t)
     if not t or self.opts.streamer or not self.opts.classAccent or self.opts.highContrast then return end
     local info=self:Directory()[t.key]
-    return info and RAID_CLASS_COLORS and RAID_CLASS_COLORS[self:ClassToken(info)]
+    return ns.ClassColor(self:ClassToken(info,t))
 end
 
 function UI:AccentFrame()

@@ -6,11 +6,13 @@
 
 After installing, restart WoW Forever. Click the speech bubble or type `/it` to open iTell. Click the pencil to start a whisper.
 
-![The Midnight sidebar showing pinned, favorite and recent conversations beside a dungeon chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+![The Midnight sidebar with class-colored character and Battle.net names, availability dots and unread counts beside a chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Find your conversations
 
 **The sidebar is the default** for characters without a saved layout and after an appearance reset. Search pinned, favorite and recent chats by name or nickname. Drag the divider to resize the list.
+
+Turn on **Contacts → Class colors** to see names in their class colors, including Battle.net friends playing WoW when their class is available. The dots show availability. A custom name color overrides the class color.
 
 **Upgrading keeps your saved layout.** To switch from tabs, click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar**. Below 700 UI units wide, iTell shows tabs until you widen the window. Choose **Show tabs** to keep them at any width.
 

@@ -202,7 +202,7 @@ local function scene(name, theme, setup)
     local now = os.time({year=2026,month=12,day=16,hour=20,min=43,sec=0})
     time = function(t) return t and os.time(t) or now end
     date = function(fmt,t) return os.date(fmt,t or now) end
-    C_FriendList = nil
+    C_FriendList, C_BattleNet, BNGetNumFriends, RAID_CLASS_COLORS = nil, nil, nil, nil
     -- Use the compact tab layout for the narrow previews.
     iTellDB = {options={theme=theme,opacity=100,motion=false,layout="tabs"}}
     local ns = client.load()
@@ -272,10 +272,33 @@ scene("history", "Ember", function(ui,s,c,add)
     ui.search:SetText("boat")
 end)
 scene("sidebar", "Midnight", function(ui,s,c,add)
+    local friends = {
+        {name="Mira Vale", connected=true, className="Druid", classTag="DRUID", level=19, area="Westfall"},
+        {name="Rowan Moss", connected=true, className="Mage", area="Ironforge"},
+        {name="Finn Hollow", connected=true, className="Rogue", afk=true},
+        {name="Sable Dawn", connected=true, className="Priest", dnd=true},
+    }
+    C_FriendList = {
+        GetNumFriends=function() return #friends end,
+        GetFriendInfoByIndex=function(i) return friends[i] end,
+    }
+    local account = {bnetAccountID=17, battleTag="Pipfin#2481",
+        gameAccountInfo={clientProgram="WoW", isOnline=true, className="Paladin"}}
+    function BNGetNumFriends() return 1 end
+    C_BattleNet = {
+        GetFriendAccountInfo=function(i) if i==1 then return account end end,
+        GetAccountInfoByID=function(id) if id==account.bnetAccountID then return account end end,
+    }
+    RAID_CLASS_COLORS = {
+        DRUID={r=1,g=.49,b=.04}, MAGE={r=.25,g=.78,b=.92}, PALADIN={r=.96,g=.55,b=.73},
+        PRIEST={r=1,g=1,b=1}, ROGUE={r=1,g=.96,b=.41},
+    }
+    c.event("PLAYER_LOGIN")
     s.db.size = {w=760,h=458}
     s:Set("layout","sidebar")
     s:Set("sidebarWidth",240)
     s:Set("avatarMode","initials")
+    s:Set("classColor",true)
     ui:ApplyLook()
     add("Sable Dawn","On my way!",false,18)
     add("Finn Hollow","Good luck in there.",false,8)
@@ -287,7 +310,7 @@ scene("sidebar", "Midnight", function(ui,s,c,add)
     add(t.name,"Where exactly?",true)
     add(t.name,"By the meeting stone.")
     s:Pin(t,true)
-    local favorite = add("Pipfin#2481","We saved you a spot.")
+    local favorite = add(account.battleTag,"We saved you a spot.")
     s:Favorite(favorite,true)
     favorite.unread = 1
     add("Rowan Moss","Need a portal?").unread = 1

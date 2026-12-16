@@ -8,6 +8,48 @@ local function availability(online, busy, afk)
     if online then return "Online" end
 end
 
+local function localizedToken(names, value)
+    if names then
+        for token, name in pairs(names) do
+            if value == name then return token end
+        end
+    end
+end
+
+function ns.ClassColor(token)
+    if not token then return end
+    local color = (RAID_CLASS_COLORS and RAID_CLASS_COLORS[token])
+        or read(C_ClassColor and C_ClassColor.GetClassColor, token)
+    if type(color) == "table" and type(public(color.r)) == "number" and type(public(color.g)) == "number"
+        and type(public(color.b)) == "number" then return color end
+end
+
+-- Some rosters provide just a display name, even on an English client.
+local function classToken(value)
+    if type(public(value)) ~= "string" or value == "" then return end
+    local key = value:upper():gsub("%s+", "")
+    if (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[key]) or ns.ClassColor(key) then return key end
+    return localizedToken(LOCALIZED_CLASS_NAMES_MALE, value) or localizedToken(LOCALIZED_CLASS_NAMES_FEMALE, value)
+end
+
+function ns.PlayerClass(guid)
+    if not GetPlayerInfoByGUID or type(public(guid)) ~= "string" or not guid:match("^Player%-") then return end
+    local ok, name, token = pcall(GetPlayerInfoByGUID, guid)
+    if ok then return classToken(token) or classToken(name) end
+end
+
+local function rosterClass(info)
+    local name = public(info.className) or public(info.classLocalized) or public(info.class)
+    local token = classToken(info.classTag) or classToken(info.classFileName)
+        or classToken(info.classFile) or classToken(info.classToken) or classToken(name)
+    local id = public(info.classID)
+    if not token and type(id) == "number" then
+        local class = read(C_CreatureInfo and C_CreatureInfo.GetClassInfo, id)
+        if type(class) == "table" then token = classToken(class.classFile) end
+    end
+    return name, token or ns.PlayerClass(public(info.playerGuid) or public(info.guid))
+end
+
 -- Client-only directory. Never read accountName or write social metadata into
 -- history. Rebuild on roster changes and validate the recipient again at send.
 local function directory(source)
@@ -41,8 +83,10 @@ local function directory(source)
             if type(f) == "table" then
                 local connected = public(f.connected)
                 local status = availability(connected, public(f.dnd), public(f.afk))
+                local class, token
+                if connected ~= false then class, token = rosterClass(f) end
                 contact(ns.Character(f.name), connected and "Friends" or "offlineFriend", status, f.level,
-                    f.className, public(f.classTag) or public(f.classFileName), f.area)
+                    class, token, f.area)
             end
         end
     end
@@ -55,8 +99,12 @@ local function directory(source)
                 local peer = ns.BattlePeer(f.bnetAccountID, f.battleTag)
                 local status = availability(public(game.isOnline), public(f.isDND) or public(game.isGameBusy),
                     public(f.isAFK) or public(game.isGameAFK))
-                local entry = contact(peer, "Battle.net", status, game.characterLevel, game.className,
-                    public(game.classTag) or public(game.classFileName), game.areaName)
+                local program = public(game.clientProgram)
+                local class, token
+                if peer and status ~= "Offline" and (not program or program == (BNET_CLIENT_WOW or "WoW")) then
+                    class, token = rosterClass(game)
+                end
+                local entry = contact(peer, "Battle.net", status, game.characterLevel, class, token, game.areaName)
                 if entry and status ~= "Offline" then entry.game = public(game.clientProgram) end
             end
         end
@@ -148,24 +196,19 @@ function UI:ContactHint(t)
 end
 
 local statusColors = {Online="71d691", Away="ffc359", Busy="ff9292", Offline="a4adbe"}
-function UI:ClassToken(info)
-    if not info then return end
-    local token = info.token
-    if not token and info.class then
-        for class, text in pairs(LOCALIZED_CLASS_NAMES_MALE or {}) do
-            if info.class == text or (LOCALIZED_CLASS_NAMES_FEMALE or {})[class] == info.class then token = class break end
-        end
-    end
-    return token
+function UI:ClassToken(info, thread)
+    if self.opts.streamer or ns.Locked() then return end
+    return (info and (classToken(info.token) or classToken(info.class))) or (thread and thread.whisperClass)
 end
 
-function UI:StyleContact(t, label)
+function UI:StyleContact(t, label, sidebar)
     if self.opts.streamer or not self:Reveal(t) then return end
     local info = self:Directory()[t.key]
-    if not info then self:ContactColor(t,label) return end
-    local token = self:ClassToken(info)
-    local color = token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
-    if color and self.opts.classColor then label:SetTextColor(color.r, color.g, color.b) end
+    local token = self:ClassToken(info, t)
+    if not self.opts.highContrast and (self.opts.classColor or sidebar and self.opts.classAccent) then
+        local color = ns.ClassColor(token)
+        if color then label:SetTextColor(color.r, color.g, color.b) end
+    end
     self:ContactColor(t,label)
     local icons = token and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]
     if self.opts.classIcon and icons then
@@ -173,7 +216,7 @@ function UI:StyleContact(t, label)
             icons[1]*256, icons[2]*256, icons[3]*256, icons[4]*256)
         label:SetText(icon .. label:GetText())
     end
-    local statusColor = statusColors[info.status]
+    local statusColor = info and statusColors[info.status]
     if self.opts.showStatus and statusColor then
         label:SetText("|cff" .. statusColor .. "•|r " .. label:GetText())
     end

@@ -127,7 +127,7 @@ local function matchEcho(ui, key, text)
     end
 end
 
-local function received(peer, text, sent)
+local function received(peer, text, sent, senderGUID)
     local ui, store = ns.ui, ns.store
     local item = sent and matchEcho(ui, peer.key, text) or nil
     if item and item.discard then return false end
@@ -155,6 +155,9 @@ local function received(peer, text, sent)
         end
     else
         stats.received = stats.received + 1
+        -- An incoming character whisper can identify a sender outside the roster.
+        -- Keep only the public class token on the in-memory thread.
+        if not thread.tag and not thread.whisperClass then thread.whisperClass = ns.PlayerClass(senderGUID) end
         local opened = ui:Notify(thread, first, reading and ui:AtEnd())
         local line = thread.lines[#thread.lines]
         if thread.request and not line.private then line.request, thread.retainedRequest = true, true end
@@ -181,8 +184,9 @@ local function capture(filter, event, ...)
         if not filter then stats.skipped = stats.skipped + 1 end
         return false
     end
+    local senderGUID = select(12, ...)
     if type(line) ~= "number" or line <= 0 or line % 1 ~= 0 then
-        if not filter then received(peer, text, sent) end
+        if not filter then received(peer, text, sent, senderGUID) end
         return false
     end
     local id = event .. ":" .. line .. ":" .. peer.key
@@ -194,7 +198,7 @@ local function capture(filter, event, ...)
         end
         return item.captured
     end
-    local captured = received(peer, text, sent)
+    local captured = received(peer, text, sent, senderGUID)
     if recent[cursor] then seen[recent[cursor]] = nil end
     recent[cursor], seen[id] = id, {captured=captured, event=not filter}
     cursor = cursor % 256 + 1

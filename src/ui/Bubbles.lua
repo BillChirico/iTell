@@ -127,7 +127,7 @@ local function contact(ui, thread, out)
     if out then
         unit = "player"
     else
-        token = ui:ClassToken(ui:Directory()[thread.key])
+        token = ui:ClassToken(ui:Directory()[thread.key], thread)
         if not thread.tag then
             local target = ns.Character(ns.TargetName())
             unit = target and target.key == thread.key and "target" or ui:ContactUnit(thread)
@@ -145,7 +145,7 @@ local function contact(ui, thread, out)
         count = count + 1
         if count == 2 or thread.tag then break end
     end
-    return {unit=unit, token=token, initials=initials, color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]}
+    return {unit=unit, token=token, initials=initials, color=ns.ClassColor(token)}
 end
 
 local function avatar(ui, row, info, x, show)
