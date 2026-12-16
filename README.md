@@ -31,7 +31,9 @@ By default, iTell leaves Blizzard's chat and reply bindings intact. The optional
 
 ## Conversations
 
-**Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. It lists open chats under Pinned, Favorites and Recent. Search by name or nickname, scroll through the list or drag the divider to adjust its width.
+**Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. It lists open chats under Pinned, Favorites and Recent. Search by name or nickname, or scroll through the list.
+
+**Resize the sidebar.** Drag the divider or choose **Layout → Sidebar width** (180–280) and click **Back**. A narrower sidebar gives more room to messages. The window widens only when needed to keep 520 units for chat. If you shrank the window by hand, you can select the same width again to restore the full sidebar.
 
 **Close a conversation.** Middle-click a sidebar row or tab, right-click and choose **Close tab**, or click **Close** above the messages. Closing removes the conversation from both layouts and keeps its history, pin, favorite and current draft. Use `/it reopen` to bring back the last one you closed. A new whisper also brings the conversation back.
 

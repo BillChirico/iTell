@@ -40,7 +40,7 @@ end
 
 -- Validate the whole change before applying anything. Use the same setter as
 -- direct menu choices, then redraw once without playing selected sounds.
-local function apply(ui, values, visual)
+local function apply(ui, values, visual, snapshot)
     for key, value in pairs(values) do
         if not ns.fields[key] or not ns.Choice(ns.fields[key], value) then return false end
     end
@@ -50,6 +50,13 @@ local function apply(ui, values, visual)
     end
     local changed = ui.settingBatch
     ui.settingBatch = nil
+    if snapshot then
+        -- Undo restores the exact split, including a manually narrowed window.
+        for _, key in ipairs(layoutKeys) do
+            ui.store.db[key] = snapshot[key]
+            changed[key] = true
+        end
+    end
     ui:SettingsChanged(changed, visual)
     return true
 end
@@ -58,8 +65,7 @@ function UI:UndoAppearance()
     local snapshot = self.previousAppearance
     if not snapshot then return end
     self.previousAppearance = nil
-    for _, key in ipairs(layoutKeys) do self.store.db[key] = snapshot[key] end
-    apply(self, snapshot.options, true)
+    apply(self, snapshot.options, true, snapshot)
     self:Position(self.frame,"window")
     self:Position(self.launcher,"launcher")
 end

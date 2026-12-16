@@ -110,3 +110,48 @@ c,ns,ui=setup()
 assert(ui.opts.layout=="sidebar" and ui.sidebarVisible and ui.frame:GetWidth()==740,
     "invalid saved settings should fall back to the default sidebar")
 print("customize: every settings page, resize, fade, launcher, custom colors and visual reset passed")
+
+-- The in-window settings hide chat. Check the split after Back, including
+-- the case where a manual resize left less room than the selected width.
+local function chooseWidth(width)
+    c.click(ui.optionsButton)
+    ui:Category(ui.settings, ns.fields.sidebarWidth.page)
+    c.choose(ui.settings.controls[2], tostring(width))
+    c.click(ui.back)
+    assert(ui.side:IsVisible() and ui.side:GetWidth()==width, "Back should show the requested sidebar width")
+    assert(select(4,ui.chat:GetPoint())==width and select(4,ui.side.drag:GetPoint())==width-7)
+    assert(ui.side.rows[1]:IsVisible() and ui.side.rows[1]:GetWidth()==width-23)
+    assert(ui.side.search:GetWidth()==width-23 and ui.chat:GetWidth()==ui.frame:GetWidth()-width)
+end
+
+iTellDB={size={w=700,h=450},options={layout="sidebar",sidebarWidth=280}}
+c,ns,ui=setup()
+ui:Start("Mira Vale")
+c.event("CHAT_MSG_WHISPER_INFORM","Hello","Mira Vale")
+ui.input:SetText("Unsent")
+assert(ui.side:GetWidth()==180 and ui.frame:GetWidth()==700)
+chooseWidth(280)
+assert(ui.frame:GetWidth()==800 and ui.frame:GetHeight()==450 and ui.chat:GetWidth()==520)
+ui:UndoAppearance()
+assert(ui.frame:GetWidth()==700 and ui.side:GetWidth()==180, "undo should restore the narrower window")
+chooseWidth(240)
+assert(ui.frame:GetWidth()==760 and ui.chat:GetWidth()==520)
+ui:UndoAppearance()
+assert(ui.opts.sidebarWidth==280 and ui.frame:GetWidth()==700 and ui.side:GetWidth()==180)
+chooseWidth(240)
+chooseWidth(180)
+assert(ui.frame:GetWidth()==760 and ui.chat:GetWidth()==580 and ui.log:GetWidth()==548)
+assert(ui.input:GetWidth()==473 and ui.input:GetText()=="Unsent")
+c.event("PLAYER_LOGOUT")
+c,ns,ui=setup()
+ui:Open()
+assert(ui.side:IsVisible() and ui.side:GetWidth()==180 and ui.frame:GetWidth()==760)
+
+iTellDB=nil
+c,ns,ui=setup()
+ui:Start("Mira Vale")
+chooseWidth(220)
+assert(not iTellDB.size, "reselecting a fitting default should leave automatic sizing alone")
+chooseWidth(180)
+assert(ui.frame:GetWidth()==740 and ui.chat:GetWidth()==560, "give freed space to chat even before a manual resize")
+print("customize: sidebar width selection, Back, undo and reload passed")

@@ -170,7 +170,11 @@ function UI:SettingsChanged(changed, visual)
             if GameTooltip then GameTooltip:Hide() end
         end
     end
-    if visual then self:ApplyLook() else self:UpdateTabs() end
+    if visual then
+        self:ApplyLook(not changed.size and (changed.layout or changed.sidebarWidth))
+    else
+        self:UpdateTabs()
+    end
     if self.store.active then self:UpdateRecipient(self.store.active) end
     self:UpdateComposer()
     if not visual then self:ReflowMessages() end
@@ -182,7 +186,9 @@ end
 function UI:SetOption(field, value, silent)
     if not field or not ns.Choice(field, value) then return end
     local key, group = field[1], ns.groups[field.page]
-    if not self.settingBatch and not silent and group.visual and value ~= self.opts[key] then
+    local refit = (key=="sidebarWidth" or key=="layout") and self.opts.layout=="sidebar"
+        and self.frame:GetWidth()<520+self.opts.sidebarWidth
+    if not self.settingBatch and not silent and group.visual and (value ~= self.opts[key] or refit) then
         self:RememberAppearance()
     end
     self.store:Set(key, value)

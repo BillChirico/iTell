@@ -53,7 +53,7 @@ function UI:LayoutWindow(w,h)
     self:UpdateTabs(true)
 end
 
-function UI:ApplyLook()
+function UI:ApplyLook(fitSidebar)
     local opts, size = self.opts, self.store.db.size
     self.retryFont = false
     for object, role in pairs(self.colors) do
@@ -61,18 +61,17 @@ function UI:ApplyLook()
         if object.iTellSize then self:Font(object, object.iTellSize, object.iTellEmphasis) end
     end
     local sidebar = opts.layout=="sidebar"
-    local w, h = 520 + (sidebar and opts.sidebarWidth or 0), 398
-    if type(size)=="table" and type(size.w)=="number" and type(size.h)=="number"
+    local minWidth = 520 + (sidebar and opts.sidebarWidth or 0)
+    local w,h = minWidth,398
+    if sidebar and fitSidebar then
+        -- Split the current window, growing only when chat would be too narrow.
+        -- The sidebar may have been squeezed below the selected width by a resize.
+        w,h = math.max(minWidth,self.frame:GetWidth()),self.frame:GetHeight()
+        if size or w>minWidth then self.store.db.size={w=w,h=h} end
+    elseif type(size)=="table" and type(size.w)=="number" and type(size.h)=="number"
         and size.w>=520 and size.w<=1040 and size.h>=398 and size.h<=860 then
         w,h = size.w,size.h
-        -- Preserve a narrow saved window until the player asks to show or resize the sidebar.
-        if sidebar and (self.lastLayout=="tabs" or self.lastWidth and self.lastWidth~=opts.sidebarWidth)
-            and w<520+opts.sidebarWidth then
-            w=520+opts.sidebarWidth
-            self.store.db.size={w=w,h=h}
-        end
     end
-    self.lastLayout,self.lastWidth=opts.layout,opts.sidebarWidth
     self:LauncherLook()
     self.frame:SetScale(opts.scale / 100 * (opts.compact and .84 or 1))
     self.launcher:SetScale(opts.buttonSize/44)

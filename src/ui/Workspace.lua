@@ -35,7 +35,8 @@ end
 
 function UI:RefreshSidebar(reveal)
     local side = self.side
-    if not side or not side:IsVisible() or not side.limit then return end
+    if not side or not side:IsVisible() then return end
+    if not side.limit then self:LayoutSidebarControls() end
     local current=self.store.active
     local detail=current and self:ContactHint(current) or ""
     side.status:SetText(detail~="" and detail or current and (current.tag and "Battle.net" or ns.L("Character")) or "")
@@ -104,6 +105,15 @@ function UI:LayoutSidebar(w,h)
     if width==0 then return w end
     place(side,-width,0)
     side:SetSize(width,h)
+    -- Settings can change the split while chat is hidden. Fit the controls
+    -- to the visible sidebar on the next refresh, including Back from Layout.
+    side.limit=nil
+    return w-width
+end
+
+function UI:LayoutSidebarControls()
+    local side=self.side
+    local width,h=side:GetWidth(),side:GetHeight()
     side.limit=math.min(#side.rows,math.floor((h-45-57-40)/47))
     self:ResizeEdit(side.search,width-23)
     place(side.down,width-42,h-36)
@@ -120,7 +130,6 @@ function UI:LayoutSidebar(w,h)
         b.detail:SetWidth(width-39)
         place(b.meta,width-90,2)
     end
-    return w-width
 end
 
 function UI:BuildSidebar()
