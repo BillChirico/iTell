@@ -301,7 +301,7 @@ local function draw(ui, row, r)
         row.star:Show()
     elseif row.star then row.star:Hide() end
     local selected = bar.hit == line or bar.line == line or bar.selected[line] or ui.renderedThread.replyLine == line
-    if selected or keyword or class then
+    if selected or keyword or (class and not line.out) then
         if not row.marker then
             row.marker = row:CreateTexture(nil,"OVERLAY")
             row.marker:SetColorTexture(1,1,1,1)
