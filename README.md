@@ -1,2 +1,77 @@
-# bills-chat
-World of Warcraft whisper addon
+# Bill's Chat 1.2.0
+
+A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
+
+## Getting started
+
+1. Keep `Bill's Chat.toc`, the Lua files and `media` directly inside `_forever_/Interface/AddOns/Bill's Chat/`. If you downloaded the GitHub source ZIP, rename the extracted `bills-chat-main` folder to `Bill's Chat` so its name matches the TOC.
+2. Restart WoW Forever after the first installation so it can load the fonts. Enable **Bill's Chat** in the character selection screen's AddOns list. When upgrading from 1.1.0, use `/reload`.
+3. Click the blue speech bubble or type `/bc`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
+4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
+
+The add-on leaves Blizzard's chat, reply bindings and other add-ons intact. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, turn off its messenger or set **Bill's Chat → Alerts → Open for incoming whispers** to **Never**.
+
+## Using the window
+
+- Drag the title or the floating button to move it. Click the minus sign to minimize. The floating button opens an unread conversation first.
+- Three tabs fit at once. The side arrows page through more tabs while your reply stays addressed to the full name shown above the messages. Click the unread count to jump to an unread thread.
+- **Middle-click** a tab to close it and clear its unread badge. The conversation stays in History and the draft stays available for this session.
+- **Right-click** a tab to reply, mute or unmute, mark unread messages as read, or close it. Opening the menu on a background tab leaves the active conversation alone.
+- New whispers never move keyboard focus or switch an open conversation. Click a tab to return to its unsent draft. The mouse wheel scrolls through messages. **Latest** returns to the bottom.
+- **Mute** turns off this add-on's sound, popup and taskbar flash for one conversation. Unread counts and the game's own notifications are independent.
+- **Close** removes a tab from view. Open it again from History or by whispering that person. Search matches names, BattleTags and message text. Selecting a text match scrolls to the newest matching line. **Delete** then **Confirm** removes the conversation and its draft.
+- Start a Battle.net thread by sending or receiving a whisper in the game. Bill's Chat uses BattleTags to distinguish accounts and checks the current recipient again when replying. It skips unverifiable Battle.net identities and will never send their messages as character whispers.
+
+## Commands
+
+`/bc`, `/bchat` and `/billschat` all accept the same commands.
+
+| Command | Action |
+| --- | --- |
+| `/bc` | Show or minimize the window |
+| `/bchat First Surname` | Open a character tab and focus its reply box |
+| `/bchat new` | Choose a character |
+| `/bchat history` | Search current and saved conversations |
+| `/bchat options` or `/bchat settings` | Open settings |
+| `/bchat reset` | Restore appearance, unlock movement and reset positions, preserving history and privacy settings |
+
+## Settings and privacy
+
+Open `/bc options` and click any value with a down arrow to see all its choices. The menu marks the current selection. Pick a value to apply it immediately for this character. Opening a menu leaves the setting unchanged. On/off settings use switches.
+
+| Page | Controls |
+| --- | --- |
+| Alerts | Set popup behavior, extra sounds, combat silence, floating button visibility and taskbar flash on supported systems. |
+| Appearance | Choose a theme, 80–130% scale, font, message size, background opacity and movement lock. The old 96% opacity becomes 95% on upgrade. |
+| Chat | 12-hour, 24-hour or hidden times, day separators, message spacing, continued typing after sending and Enter to send. |
+| History | This session, 1 day, 7 days, 30 days by default, 90 days or no age limit. Restore open tabs and show or hide previews. |
+
+**Floating button** defaults to **When minimized**. Choose **Always** to keep it visible with the window open. Click the bubble to toggle the window or the count to jump to unread messages. **Only with unread** and **Hidden** are also available.
+
+**Alerts → Whisper sound** previews the sound you pick. Choose Whisper, Map ping, Bell, Battle.net, Quest complete, Epic loot, Page turn, Soft click, Ready check or Raid warning. **Game sound only** turns off the extra alert.
+
+**Appearance → Font** changes the whole messenger. Open Sans is the default, with regular text and semibold controls. Liberation Sans, Game UI and Game chat are also available. Message size adjusts the transcript and reply box separately from labels. The bundled fonts and their SIL Open Font Licenses are in `media/`.
+
+**History is local and unencrypted.** At logout or UI reload, WoW saves up to the 60 most recent eligible conversations and 150 messages per conversation in this character's SavedVariables. This can include names, BattleTags, message text and timestamps. Age limits apply on save and load. Drafts stay in memory only. Selecting **This session** and leaving it selected clears saved conversations when the game saves. Messages exchanged while that option is selected stay private to that session even if saving is re-enabled. Other chat add-ons and game logs have their own settings.
+
+Chat restrictions still apply. Bill's Chat skips restricted, secret and censored events and does not replay them. Use normal game chat for anything absent from the messenger. Outgoing lines appear on the game's outgoing whisper event. A successful API call does not guarantee delivery. Check normal chat for server errors. Immediate failures leave the draft editable. A single send is limited to 255 bytes, and the add-on never retries automatically.
+
+## Checks
+
+The source folder includes an offline suite for Lua 5.1. The installation ZIP omits developer tools and tests.
+
+```sh
+luac5.1 -p *.lua tests/*.lua tools/*.lua
+lua5.1 tests/transport.lua
+lua5.1 tests/store.lua
+lua5.1 tests/window.lua
+lua5.1 tests/reload.lua
+lua5.1 tests/appearance.lua
+lua5.1 tests/tabs.lua
+lua5.1 tests/sounds.lua
+lua5.1 tests/dropdowns.lua
+```
+
+The tests use simulated client events and widget measurements. The game loads only the files in the TOC. The included textures are ready to use. Developers can regenerate them with `lua5.1 tools/icons.lua`.
+
+For a live check, verify that the add-on loads without errors, send and receive a character whisper and a Battle.net whisper, and confirm that switching tabs preserves a draft. Check the popup setting in and out of combat, follow an item link, drag the window, then reload and check the position, retention and unread count.

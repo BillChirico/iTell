@@ -38,3 +38,9 @@ luac.out
 *.i*86
 *.x86_64
 *.hex
+
+# Local tooling and working notes
+/.agents/
+/.aws/
+/.codex/
+/docs/superpowers/

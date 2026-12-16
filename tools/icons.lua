@@ -1,0 +1,76 @@
+-- Run lua5.1 tools/icons.lua from the add-on folder. White masks take their
+-- color from SetVertexColor in game. Sample each pixel on an 8 by 8 grid.
+local function render(name, inside)
+    local file = assert(io.open("media/" .. name .. ".tga", "wb"))
+    -- Uncompressed true-color TGA, top-left origin, eight bits of alpha.
+    file:write(string.char(0,0,2, 0,0,0,0,0, 0,0,0,0, 64,0,64,0,32,40))
+    for y = 0, 63 do
+        for x = 0, 63 do
+            local count = 0
+            for j = 1, 15, 2 do
+                for i = 1, 15, 2 do
+                    if inside(x + i/16, y + j/16) then count = count + 1 end
+                end
+            end
+            file:write(string.char(255, 255, 255, math.floor(count * 255/64 + 0.5)))
+        end
+    end
+    assert(file:close())
+end
+
+-- Distance to the nearest point along each segment gives round caps and joins.
+local function stroke(...)
+    local p = {...}
+    return function(x, y)
+        for i = 1, #p - 2, 2 do
+            local a, b = x - p[i], y - p[i+1]
+            local u, v = p[i+2] - p[i], p[i+3] - p[i+1]
+            local t = math.max(0, math.min(1, (a*u + b*v)/(u*u + v*v)))
+            a, b = a - t*u, b - t*v
+            if a*a + b*b <= 2.65^2 then return true end
+        end
+    end
+end
+
+render("Round", function(x, y) return (x-32)^2 + (y-32)^2 <= 32^2 end)
+render("Left",  stroke(43,9, 20,32, 43,55))
+render("Right", stroke(21,9, 44,32, 21,55))
+render("Down",  stroke(9,21, 32,44, 55,21))
+render("Minus", stroke(8.5,32, 55.5,32))
+local slash, backslash = stroke(9,55, 55,9), stroke(9,9, 55,55)
+render("Close", function(x, y) return slash(x,y) or backslash(x,y) end)
+
+local shaft, head = stroke(32,16, 32,48), stroke(17,31, 32,16, 47,31)
+render("Send", function(x, y) return shaft(x,y) or head(x,y) end)
+
+render("Chat", function(x, y)
+    local bubble = ((x-32)/29)^2 + ((y-29)/24)^2 <= 1
+    local tail = y > 44 and x >= 14 - 0.048*(y-46)^2 and y <= 58 - 0.028*(x-8)^2
+    local dx = math.min(math.abs(x-20), math.abs(x-32), math.abs(x-44))
+    return (bubble or tail) and dx*dx + (y-29)^2 > 3.8^2
+end)
+
+local box = stroke(31,13, 16,13, 12,14, 9,17, 8,21, 8,48, 9,52, 12,55, 16,56,
+    43,56, 47,55, 50,52, 51,48, 51,33)
+render("Compose", function(x, y)
+    local along, across = (x-y+18)/math.sqrt(2), math.abs(x+y-64)/math.sqrt(2)
+    local pencil = across <= 5 and across <= 0.62*along and along < 35
+    local cap = along >= 38 and math.max(0, along-41)^2 + across^2 <= 25
+    return pencil or cap or box(x,y)
+end)
+
+local arrow = stroke(8.5,9.5, 13.5,23, 27,18.5)
+local hands = stroke(34,19, 34,32, 43,38)
+render("History", function(x, y)
+    local arc = math.abs(math.sqrt((x-34)^2 + (y-32)^2) - 23) <= 2.65
+    return (arc and (x >= 34 or y <= 22 or y >= 33)) or (x-11)^2 + (y-33)^2 <= 2.65^2
+        or arrow(x,y) or hands(x,y)
+end)
+
+local rail = stroke(8.5,0, 55.5,0)
+render("Options", function(x, y)
+    for row = 0, 2 do
+        local dy, dx = y - 12 - 20*row, x - (row == 1 and 42 or 22)
+        if dy*dy + dx*dx <= 6.7^2 or rail(x,dy) then return true end
+    end
+end)
