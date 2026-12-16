@@ -3,7 +3,7 @@
 ## Notes: Tabbed character and Battle.net whispers with configurable alerts and local history.
 ## Version: 1.2.1
 ## Category: Chat & Communication
-## IconTexture: Interface\AddOns\Bill's Chat\media\textures\Chat.tga
+## IconTexture: Interface\AddOns\Bill's Chat\media\textures\Logo.tga
 ## SavedVariablesPerCharacter: BillsChatDB
 ## AddonCompartmentFunc: BillsChat_OnAddonCompartmentClick
 

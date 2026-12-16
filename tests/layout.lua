@@ -33,9 +33,14 @@ asset(assert(icon, "missing TOC icon"), "textures")
 local client = dofile("tests/client.lua")
 local ns = client.load()
 client.event("ADDON_LOADED", addon)
+local headerLogo
 for _, object in ipairs(client.objects) do
     if object._path then asset(object._path, "textures") end
+    if object._path == icon and object:GetParent() == ns.ui.title:GetParent() then
+        headerLogo = object
+    end
 end
+assert(headerLogo and headerLogo.bcRole == "white", "header should show the TOC logo without tinting it")
 for _, face in ipairs({"open", "liberation"}) do
     ns.store:Set("typeface", face)
     ns.ui:ApplyLook()

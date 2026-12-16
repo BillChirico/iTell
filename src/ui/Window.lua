@@ -179,7 +179,7 @@ function UI:BuildHeader()
     local f = self.frame
     local handle = self:Frame(f, 0, 0, 208, 44)
     self:Movable(f, handle, "window")
-    self:Icon(handle, 15, 9, 27, "Chat", "accent")
+    self:Icon(handle, 12, 6, 32, "Logo", "white")
     self.title = self:Text(handle, 50, 0, 115, 44, "Bill's Chat", 17, "text", "LEFT", true)
     local function unread() self:Open() end
     self.unread = self:Button(f, 167, 11, 34, 22, "", unread, "Go to an unread conversation")

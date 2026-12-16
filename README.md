@@ -1,5 +1,7 @@
 # Bill's Chat 1.2.1
 
+<img align="right" src="media/Logo.png" width="96" height="96" alt="Bill's Chat logo">
+
 [![CI/CD](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml)
 
 A compact whisper messenger for World of Warcraft Forever (interface 16001). Each character or Battle.net correspondent gets a tab. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
