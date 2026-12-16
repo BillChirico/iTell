@@ -100,4 +100,58 @@ assert(second.ui.settings.category == 4 and second.ui.menuSettings.category == 3
     "both settings views should reopen their own last category after reload")
 late.click(second.ui.menuSettings.categories[1])
 assert(second.ui.menuSettings.controls[2].value:GetText() == "Bell")
+
+-- The category strip should use the whole row even on the last, shorter page.
+local function left(w) return select(4, w:GetPoint()) end
+local function right(w) return left(w) + w:GetWidth() end
+local function top(w) return -select(5, w:GetPoint()) end
+local function bottom(w) return top(w) + w:GetHeight() end
+for _, panel in ipairs({second.ui.settings, second.ui.menuSettings}) do
+    local buttons = {panel.lookup, panel.changed, panel.preview, panel.tools}
+    assert(left(panel.prev) == left(panel.lookup) and right(panel.next) == right(panel.tools),
+        "align both toolbar rows with the settings list")
+    for i = 2, #buttons do
+        local b = buttons[i]
+        assert(top(b) == top(panel.lookup) and bottom(b) == bottom(panel.lookup))
+        assert(left(b) - right(buttons[i-1]) >= 6 and b:GetWidth() == panel.tools:GetWidth())
+    end
+    assert(top(panel.lookup) - bottom(panel.prev) >= 5)
+    assert(top(panel.controls[1].frame) - bottom(panel.lookup) >= 6)
+    assert(not panel.clear:IsVisible(), "no stray clear button on an empty search")
+    while true do
+        local first, last
+        for _, b in ipairs(panel.categories) do
+            if b:IsVisible() then
+                first = first or b
+                assert(b:GetWidth() == first:GetWidth() and (not last or left(b) >= right(last)))
+                last = b
+            end
+        end
+        local gap = left(first) - right(panel.prev)
+        assert(gap >= 0 and gap <= 4 and left(panel.next) - right(last) == gap,
+            "no empty category slot between the last button and the arrow")
+        if not panel.next:IsEnabled() then break end
+        late.click(panel.next)
+    end
+    late.click(panel.categories[#second.groups-1])
+    local previous = panel.category
+    panel.lookup:SetText("sidebarWidth")
+    assert(panel.results:GetText() == "1 setting" and not panel.categories[previous]:IsVisible())
+    assert(panel.clear:IsVisible() and panel.clear:GetParent() == panel.lookup)
+    assert(right(panel.clear) <= panel.lookup:GetWidth() and panel.lookup._insets[2] >= panel.lookup:GetWidth()-left(panel.clear))
+    late.click(panel.clear)
+    assert(panel.categories[previous]:IsVisible() and not panel.clear:IsVisible())
+    late.click(panel.changed)
+    assert(panel.clear:IsVisible() and panel.results:IsVisible())
+    late.click(panel.clear)
+    assert(not panel.changedOnly and panel.category == previous and not panel.results:IsVisible())
+    panel.lookup:SetText("a")
+    assert(panel.next:IsEnabled() and not panel.prev:IsEnabled() and panel.results:GetText():find("Page 1 of"))
+    late.click(panel.next)
+    assert(panel.prev:IsEnabled() and panel.results:GetText():find("Page 2 of"))
+    panel.lookup:SetText("unmatched search")
+    assert(panel.results:GetText() == "No matching settings" and not panel.next:IsEnabled())
+    late.fire(panel.lookup, "OnEscapePressed")
+    assert(panel.categories[previous]:IsVisible() and not panel.clear:IsVisible())
+end
 print("settings: AddOns registration, shared pages, shared values and independent navigation passed")

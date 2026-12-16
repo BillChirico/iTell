@@ -1,5 +1,16 @@
 local addon, ns = ...
 local UI = ns.UI
+local categoriesPerPage = 4
+
+local function firstCategory(index)
+    return index - (index-1)%categoriesPerPage
+end
+
+local function setArrow(ui, button, enabled)
+    button:SetEnabled(enabled)
+    button:SetAlpha(enabled and 1 or .4)
+    ui:Color(button.icon, enabled and "ink" or "soft")
+end
 
 local tips = {
     "Mute silences extra alerts and keeps unread counts.",
@@ -80,23 +91,28 @@ function UI:Category(panel, index)
     panel.category = index
     local group = ns.groups[index]
     db.optionPages[panel.pageKey] = group[1]
-    local start = math.floor((index-1)/4)*4+1
+    local start = firstCategory(index)
     local found = searchFields(self, panel)
     if found then
         local last = math.max(0, math.ceil(#found/6)-1)
         panel.lookupPage = math.max(0, math.min(panel.lookupPage or 0, last))
-        panel.results:SetText(#found == 0 and ns.L("No matching settings") or
-            ns.L("%d settings   •   Page %d of %d"):format(#found, panel.lookupPage+1, last+1))
-        panel.prev:SetEnabled(panel.lookupPage > 0)
-        panel.next:SetEnabled(panel.lookupPage < last)
+        local summary = #found == 0 and ns.L("No matching settings") or
+            ns.L(#found == 1 and "%d setting" or "%d settings"):format(#found)
+        if last > 0 then
+            summary = summary .. "   •   " .. ns.L("Page %d of %d"):format(panel.lookupPage+1, last+1)
+        end
+        panel.results:SetText(summary)
+        setArrow(self, panel.prev, panel.lookupPage > 0)
+        setArrow(self, panel.next, panel.lookupPage < last)
     else
-        panel.prev:SetEnabled(start>1)
-        panel.next:SetEnabled(start+4<=#ns.groups)
+        setArrow(self, panel.prev, start > 1)
+        setArrow(self, panel.next, start + categoriesPerPage <= #ns.groups)
     end
     panel.results:SetShown(found ~= nil)
+    panel.clear:SetShown(panel.lookup:GetText() ~= "" or panel.changedOnly == true)
     self:Style(panel.changed, panel.changedOnly and "accent" or "panel", panel.changedOnly and "white" or "text")
     for i, b in ipairs(panel.categories) do
-        b:SetShown(not found and i>=start and i<start+4)
+        b:SetShown(not found and i>=start and i<start+categoriesPerPage)
         self:Style(b, i == index and "accent" or "panel", i == index and "white" or "text")
     end
     for i, row in ipairs(panel.controls) do
@@ -110,7 +126,7 @@ function UI:Category(panel, index)
     local visual = not found and group.visual
     panel.example:SetShown(visual or false)
     panel.tip:SetShown(not visual)
-    panel.tip:SetText(ns.L(found and "Clear search to return to categories." or tips[index] or group.tip or
+    panel.tip:SetText(ns.L(found and "Clear filters to return to categories." or tips[index] or group.tip or
         "Use the arrows to browse all settings."))
     if visual then
         for _, sample in ipairs(panel.example.samples) do
@@ -299,16 +315,25 @@ function UI:BuildOptions(p)
             self:Category(p, p.category)
             return
         end
-        local page = math.floor((p.category-1)/4) + delta
-        if page>=0 and page*4<#ns.groups then self:Category(p,page*4+1) end
+        local first = firstCategory(p.category) + delta*categoriesPerPage
+        if ns.groups[first] then self:Category(p,first) end
     end
-    p.prev = self:Button(p,6,4,28,30,"",function() jump(-1) end,"Previous settings","Left")
-    p.next = self:Button(p,486,4,28,30,"",function() jump(1) end,"More settings","Right")
+    -- Share the space between the arrows equally, including the last partial page.
+    self:Round(p,16,1,488,34,11,"panel")
+    p.prev = self:Button(p,16,1,34,34,"",function() jump(-1) end,"Previous settings","Left")
+    p.next = self:Button(p,470,1,34,34,"",function() jump(1) end,"More settings","Right")
     for i, group in ipairs(ns.groups) do
-        p.categories[i] = self:Button(p, 36+(i-1)%4*113, 4, 108, 30, group[1], function() self:Category(p, i) end)
+        local first = firstCategory(i)
+        local width = 420 / math.min(categoriesPerPage, #ns.groups-first+1)
+        p.categories[i] = self:Button(p, 51+(i-first)*width, 4, width-2, 28, group[1], function() self:Category(p, i) end)
     end
-    p.results = self:Text(p, 36, 4, 448, 30, "", 13, "text", "CENTER")
-    p.lookup = self:Edit(p, 16, 39, 182, 31, "Search settings", 80)
+    p.results = self:Text(p, 50, 1, 420, 34, "", 13, "text", "CENTER", true)
+    p.lookup = self:Edit(p, 16, 41, 218, 31, "Search settings", 80)
+    self:Icon(p.lookup, 10, 8, 15, "Find", "soft")
+    p.lookup:SetTextInsets(32, 30, 0, 0)
+    p.lookup.prompt:ClearAllPoints()
+    p.lookup.prompt:SetPoint("TOPLEFT", p.lookup, "TOPLEFT", 32, 0)
+    p.lookup.prompt:SetWidth(156)
     p.lookup.changed = function()
         p.lookupPage = 0
         self:Category(p, p.category or savedPage(self,p))
@@ -319,17 +344,21 @@ function UI:BuildOptions(p)
         if p.lookup:GetText() == "" then p.lookup.changed() else p.lookup:SetText("") end
     end
     p.lookup:SetScript("OnEscapePressed", clear)
-    self:Button(p, 199, 40, 25, 29, "", clear, "Clear filters", "Close")
-    p.changed = self:Button(p, 226, 40, 84, 29, "Changed", function()
+    p.clear = self:Button(p.lookup, 188, 2, 26, 27, "", clear, "Clear filters", "Close")
+    p.clear.icon:ClearAllPoints()
+    p.clear.icon:SetPoint("CENTER", p.clear, "CENTER")
+    p.clear.icon:SetSize(14, 14)
+    p.clear:Hide()
+    p.changed = self:Button(p, 240, 41, 84, 31, "Changed", function()
         p.changedOnly = not p.changedOnly
         p.lookup.changed()
     end, "Show settings changed from their defaults")
-    p.preview = self:Button(p, 316, 40, 79, 29, "Preview", function() self:OpenBrowser(p,"preview") end)
-    p.tools = self:Button(p, 401, 40, 103, 29, "Tools", function(b)
+    p.preview = self:Button(p, 330, 41, 84, 31, "Preview", function() self:OpenBrowser(p,"preview") end)
+    p.tools = self:Button(p, 420, 41, 84, 31, "Tools", function(b)
         MenuUtil.CreateContextMenu(b, function(_,root) self:PreferencesMenu(root,p) end)
     end, "Profiles, import, export, undo and reset")
     for i = 1, 6 do
-        p.controls[i] = self:BuildPreference(p, 74+(i-1)*32)
+        p.controls[i] = self:BuildPreference(p, 80+(i-1)*32)
     end
     self:BuildColorEditor(p)
     p.example = self:Frame(p,16,309,488,36)
@@ -338,8 +367,8 @@ function UI:BuildOptions(p)
         local x, out = (i-1)*258, i==2
         p.example.samples[i] = self:Sample(p.example,x,0,230,36,text,out)
     end
-    p.resetLook = self:Button(p, 172, 270, 176, 30, "Reset appearance", function() self:ResetAppearance() end)
-    p.testToast = self:Button(p, 160, 270, 200, 30, "Test notification", function() self:TestNotification() end)
+    p.resetLook = self:Button(p, 172, 276, 176, 28, "Reset appearance", function() self:ResetAppearance() end)
+    p.testToast = self:Button(p, 160, 276, 200, 28, "Test notification", function() self:TestNotification() end)
     p.privacy = self:Text(p, 12, 209, 496, 32, "Saved history will be cleared at logout or reload.", 13, "ink", "CENTER")
     p.tip = self:Text(p, 10, 306, 500, 32, "", 12, "soft", "CENTER")
 end

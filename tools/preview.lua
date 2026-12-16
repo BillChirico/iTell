@@ -99,7 +99,7 @@ local function render(client, ui, name, withToasts)
         if value == "" then return end
         local path, size = obj:GetFont()
         local align = obj._justifyH or "LEFT"
-        if obj._kind == "EditBox" then x=x+14 end
+        if obj._kind == "EditBox" then x=x+(obj._insets and obj._insets[1] or 14) end
         if align == "RIGHT" then x=x+w elseif align == "CENTER" then x=x+w/2 end
         local at = align == "RIGHT" and "end" or align == "CENTER" and "middle" or "start"
         local family = path:find("Liberation") and "Liberation Sans" or "Open Sans"
@@ -128,7 +128,10 @@ local function render(client, ui, name, withToasts)
             draw('<clipPath id="view%d"><rect x="%g" y="%g" width="%g" height="%g"/></clipPath><g clip-path="url(#view%d)">',
                 clips,x,y,w,h,clips)
         end
+        local fade = obj._kind == "Button" and obj._alpha and obj._alpha < 1
+        if fade then draw('<g opacity="%g">', obj._alpha) end
         for _, child in ipairs(obj.children or {}) do paint(child) end
+        if fade then draw("</g>") end
         if obj._kind == "EditBox" then text(obj,x,y,w,h) end
         if obj._child then draw("</g>") end
     end
