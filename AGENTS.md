@@ -30,6 +30,7 @@ Register each runtime file once in the TOC, before its first consumer. Load `ui/
 
 ## Making changes
 
+- **Documentation.** Always update the relevant documentation when making changes. Update `README.md` for player-facing changes and `AGENTS.md` for changes to internals, tests, tooling or workflows.
 - **Settings.** Add a stable key and allowed values to `ns.groups` in `Options.lua`. Set `default` explicitly if it differs from the first value. Boolean choices render as switches. Other choices use a native dropdown. Each page reuses six rows. Check layout and reset behavior when adding rows or reordering pages. Apply changes through `UI:SetOption` and `Store:Set`.
 - **Appearance.** Use the shared widget helpers and theme roles. Keep iMessage Blue (`#007AFF`) as the default accent. Keep font licenses beside the files in `media/fonts/`. Edit `tools/icons.lua` and run `lua5.1 tools/icons.lua` to regenerate the masks in `media/textures/`. Include the generated textures with the change.
 - **Whispers.** Keep `wow:` and `bn:` identities separate. Preserve surnames and hyphens. Verify Battle.net recipients against their full BattleTag before sending. Skip restricted, secret or censored messages. Submit each message once and wait for the matching `*_INFORM` event to display it. Keep the draft on immediate failure.
