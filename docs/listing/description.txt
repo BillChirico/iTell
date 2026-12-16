@@ -1,1 +1,1 @@
-Manage character and Battle.net whispers in tabs or a searchable sidebar for WoW Forever. Keep drafts, star messages, reply from alerts and set reminders. Customize fonts, colors and notifications per character. Created by Bill Chirico.
+Manage character and Battle.net whispers in a searchable sidebar or tabs for WoW Forever. Keep drafts, star messages, reply from alerts and set reminders. Customize fonts, colors and notifications per character. Created by Bill Chirico.
