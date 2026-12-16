@@ -1,20 +1,31 @@
 # iTell
 
-**Manage character and Battle.net whispers in a searchable sidebar or tabs for World of Warcraft Forever.** When two friends whisper while you’re writing to Mira, your cursor stays put and your reply still goes to Mira. Switch conversations and return to the same draft and reading position.
+**iTell brings character and Battle.net whispers together in a searchable sidebar for World of Warcraft Forever.** See who’s online, spot unread messages and pick up where you left off. Prefer tabs? Switch layouts at any time.
 
-**New in 1.5** · Reply from a notification, star a meeting spot, set a reminder for after combat or copy your settings to another character.
+When a friend whispers while you’re writing to someone else, your cursor stays put and your reply still goes to the person you chose. Answer from a notification, set a reminder for after combat or switch chats and come back to your draft and reading position.
 
-After installing, restart WoW Forever. Click the speech bubble or type `/it` to open iTell. Click the pencil to start a whisper.
+**Get started.** Restart WoW Forever after installing. Click the speech bubble or type `/it`, then click the pencil to start a whisper.
 
 ![The Midnight sidebar with class-colored character and Battle.net names, availability dots and unread counts beside a chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Find your conversations
 
-**The sidebar is the default** for characters without a saved layout and after an appearance reset. Search pinned, favorite and recent chats by name or nickname. Drag the divider to resize the list.
+**The sidebar is the default** for characters without a saved layout and after an appearance reset. Search pinned, favorite and recent chats by name or nickname. Drag the divider to give the list or the conversation more room.
 
-Turn on **Contacts → Class colors** to see names in their class colors, including Battle.net friends playing WoW when their class is available. The dots show availability. A custom name color overrides the class color.
+**Upgrading keeps your saved layout.** Click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar** or **Show tabs**. If the window is narrower than 700 UI units, iTell temporarily shows tabs. Widen the window to bring the sidebar back.
 
-**Upgrading keeps your saved layout.** To switch from tabs, click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar**. Below 700 UI units wide, iTell shows tabs until you widen the window. Choose **Show tabs** to keep them at any width.
+### Recognize friends by class
+
+Open `/it options` and search for `class` to find both color settings.
+
+- Turn on **Contacts → Class colors** to show class colors in the sidebar, tabs and contact picker.
+- Turn on **Styling → Class-colored headers** to color conversation headers and sidebar names, even when **Class colors** is off.
+
+For Battle.net friends, iTell uses the class of the character they’re playing in WoW. If the class is unknown, the name keeps its theme color. The dot shows availability and the highlighted row marks your open chat.
+
+To override a friend’s class color, right-click their conversation and choose **View contact → Name color**. Streamer mode and high contrast hide both custom and class colors on names.
+
+### Switch between chats
 
 The sidebar above uses Midnight. Here’s the tab layout in the default iMessage Blue theme.
 
@@ -73,10 +84,12 @@ Who suggested meeting on the boat to Booty Bay? Click the **clock** and search f
 
 ## Make iTell your own
 
-Search **107 settings across 23 pages** in `/it options` or **Menu → Options → AddOns → iTell**. Choose **Changed** to review your adjustments. Click × inside the search box to clear filters or × beside a setting to reset just that one.
+Open `/it options` or **Menu → Options → AddOns → iTell**. Each window remembers its last page. Use the arrows beside the categories to browse **23 pages**, or type in **Search settings** to search all **107 settings**.
 
 ![Orchid appearance settings with the category bar above Search settings, Changed, Preview and Tools.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
 
+- **Review your changes.** Choose **Changed** to see settings that differ from their defaults. Combine it with a search to narrow the list. The top bar shows the match count and arrows to page through results.
+- **Clear a search or reset a setting.** Click × inside the search box or press Escape there to clear both filters and return to your category. Click × beside a setting to reset only that setting.
 - **Try 14 themes.** Match your class color or build a palette with hex colors. Try gradients, patterns, portraits, bubble shapes, relative timestamps or compact text. **Preview** shows a sample chat. **Tools → Undo appearance change** reverses your last visual edit.
 - **Fit your screen.** Drag the lower-right corner to resize. Under **Layout**, enable edge snapping or choose a launcher icon. Hide the floating button and minimap entry independently.
 - **Adjust readability.** Browse game and add-on fonts for messages, names, tabs and timestamps. Try high contrast, reduced motion or Ctrl + mouse wheel to resize message text.
