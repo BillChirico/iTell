@@ -1,0 +1,95 @@
+local client = dofile("tests/client.lua")
+local event, click, choose = client.event, client.click, client.choose
+local canvas
+Settings = {}
+function Settings.RegisterCanvasLayoutCategory(panel, name)
+    return {panel=panel, name=name}
+end
+function Settings.RegisterAddOnCategory(category)
+    assert(category.name == "iTell" and not canvas, "expected one top-level iTell category")
+    canvas = category.panel
+end
+
+iTellDB = {options={popup="never"}}
+local ns = client.load()
+event("ADDON_LOADED", "Other")
+assert(not canvas)
+event("ADDON_LOADED", "iTell")
+event("PLAYER_LOGIN")
+assert(canvas, "iTell is missing from Options > AddOns")
+assert(not canvas:IsVisible())
+canvas:Show()
+local ui, menu = ns.ui, ns.ui.menuSettings
+assert(menu:IsVisible() and not ui.frame:IsShown())
+assert(menu.controls[1].value:GetText() == "Never")
+choose(menu.controls[2], "Bell")
+assert(#client.sounds == 1 and client.sounds[1] == 12889)
+choose(menu.controls[4], "Hidden")
+assert(not ui.launcher:IsVisible())
+
+-- Editing the menu leaves the active whisper and its unsent text alone.
+SlashCmdList.ITELL("Mira Vale")
+ui.input:SetText("draft")
+event("CHAT_MSG_WHISPER_INFORM", "Hello", "Mira Vale")
+assert(ui.bubbles[1].day:IsVisible())
+click(menu.categories[2])
+choose(menu.controls[2], "120%")
+assert(ui.frame:GetScale() == 1.2)
+click(menu.resetLook)
+assert(ui.frame:GetScale() == 1 and iTellDB.options.popup == "never")
+click(menu.categories[3])
+click(menu.controls[2].switch)
+assert(not ui.bubbles[1].day:IsVisible())
+assert(ui.chat:IsVisible() and ui.input:GetText() == "draft")
+SlashCmdList.ITELL("history")
+assert(ui.rows[1].preview:GetText() == "Hello")
+click(menu.categories[4])
+click(menu.controls[3].switch)
+assert(ui.rows[1].preview:GetText() == "Open tab")
+
+-- The two settings views share values while keeping their own selected page.
+SlashCmdList.ITELL("options")
+local window = ui.settings
+assert(window.controls[2].value:GetText() == "Bell")
+choose(menu.controls[1], "This session")
+assert(menu.privacy:IsVisible() and window.controls[1].value:GetText() == "Never")
+click(window.categories[4])
+assert(window.privacy:IsVisible())
+choose(window.controls[1], "7 days")
+assert(not menu.privacy:IsVisible() and menu.controls[1].value:GetText() == "7 days")
+canvas:Hide()
+choose(window.controls[1], "90 days")
+canvas:Show()
+assert(menu.controls[1].value:GetText() == "90 days" and #client.sounds == 1)
+
+-- Shortening the transcript behind the Options window must not read a whisper.
+click(ui.back)
+for i = 1, 30 do event("CHAT_MSG_WHISPER_INFORM", "Line " .. i, "Mira Vale") end
+ui:Scroll(ui.bottom - 10)
+event("CHAT_MSG_WHISPER", "Unread", "Mira Vale")
+assert(ui.store:Unread() == 1)
+local bottom = ui.bottom
+click(menu.categories[3])
+choose(menu.controls[3], "Tight")
+assert(ui.bottom < bottom and not ui:AtEnd())
+assert(ui.store:Unread() == 1 and ui.latest:IsVisible())
+click(ui.latest)
+assert(ui.store:Unread() == 0)
+event("PLAYER_LOGOUT")
+assert(iTellDB.options.retention == 90 and iTellDB.options.sound == "bell")
+
+-- The Settings module can finish loading after iTell.
+local api = Settings
+Settings, canvas = nil, nil
+local late = dofile("tests/client.lua")
+local second = late.load()
+late.event("ADDON_LOADED", "iTell")
+SlashCmdList.ITELL("settings")
+assert(second.ui.settings:IsVisible())
+Settings = api
+late.event("ADDON_LOADED", "Blizzard_Settings")
+late.event("PLAYER_LOGIN")
+assert(canvas, "missing settings after a delayed load")
+canvas:Show()
+assert(second.ui.menuSettings.controls[2].value:GetText() == "Bell")
+print("settings: AddOns registration, all four pages, shared values and independent navigation passed")

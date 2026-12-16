@@ -38,11 +38,8 @@ function UI:Scroll(to)
     end
 end
 
-function UI:RenderMessages(keepScroll)
-    local thread = self.store.active
-    if not thread then return end
+local function layoutMessages(self, thread)
     local opts, y, lastDay = self.opts, 0
-    local offset = keepScroll and self.log:GetVerticalScroll()
     for i, line in ipairs(thread.lines) do
         local row = self.bubbles[i] or bubble(self)
         self.bubbles[i] = row
@@ -85,7 +82,24 @@ function UI:RenderMessages(keepScroll)
     self.bottom = math.max(0, y - opts.spacing - HEIGHT)
     self.content:SetHeight(HEIGHT + self.bottom)
     self.log:UpdateScrollChildRect()
+end
+
+function UI:RenderMessages(keepScroll)
+    local thread = self.store.active
+    if not thread then return end
+    local offset = keepScroll and self.log:GetVerticalScroll()
+    layoutMessages(self, thread)
     self:Scroll(offset or self.bottom)
+end
+
+-- Changing layout behind the game menu is not a request to read new messages.
+function UI:ReflowMessages()
+    local thread = self.store.active
+    if not thread or not self.chat:IsVisible() then return end
+    local distance = self.bottom - self.log:GetVerticalScroll()
+    layoutMessages(self, thread)
+    self.log:SetVerticalScroll(math.max(0, self.bottom - distance))
+    self.latest:SetShown(thread.unread > 0 or not self:AtEnd())
 end
 
 function UI:BuildLog()

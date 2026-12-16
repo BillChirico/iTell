@@ -60,9 +60,10 @@ ns.groups = {
     },
 }
 ns.fields = {}
-for _, group in ipairs(ns.groups) do
+for page, group in ipairs(ns.groups) do
     for i = 2, #group do
         local field = group[i]
+        field.page = page
         if field.default == nil then field.default = field[3][1] end
         ns.fields[field[1]] = field
     end

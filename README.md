@@ -51,7 +51,9 @@ Use `/it` as a shortcut for any `/itell` command. For example, `/it history` ope
 
 ## Settings and privacy
 
-Open `/itell options` and click any value with a down arrow to see all its choices. The menu marks the current selection. Pick a value to apply it immediately for this character. Opening a menu leaves the setting unchanged. On/off settings use switches.
+Go to **Menu → Options → AddOns → iTell** to change settings without leaving your conversation. The sliders in the iTell window and `/itell options` open the same four pages. Changes apply immediately to this character.
+
+Click a down arrow to see all choices and the current selection. Opening a menu leaves the setting unchanged. On/off settings use switches.
 
 | Page | Controls |
 | --- | --- |

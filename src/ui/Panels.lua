@@ -1,4 +1,4 @@
-local _, ns = ...
+local addon, ns = ...
 local UI = ns.UI
 
 function UI:ApplyLook()
@@ -130,21 +130,21 @@ local tips = {
 
 function UI:ShowOptions()
     self:Panel(self.settings)
-    self:Category(1)
+    self:Category(self.settings, 1)
 end
 
-function UI:Category(index)
-    self.category = index
+function UI:Category(panel, index)
+    panel.category = index
     local group = ns.groups[index]
-    for i, b in ipairs(self.categories) do
+    for i, b in ipairs(panel.categories) do
         self:Style(b, i == index and "accent" or "panel", i == index and "white" or "text")
     end
-    for i, row in ipairs(self.controls) do
+    for i, row in ipairs(panel.controls) do
         local field = group[i+1]
         row.frame:SetShown(field ~= nil)
         if field then
             local compact = #group > 6
-            row.frame:SetPoint("TOPLEFT", self.settings, "TOPLEFT", 16,
+            row.frame:SetPoint("TOPLEFT", panel, "TOPLEFT", 16,
                 compact and -41-(i-1)*38 or -49-(i-1)*43)
             local changed = row.field ~= field
             row.field = field
@@ -164,18 +164,38 @@ function UI:Category(index)
             end
         end
     end
-    self.tip:SetText(tips[index])
-    self.resetLook:SetShown(index == 2)
-    self.privacy:SetShown(index == 4 and self.opts.retention == 0)
+    panel.tip:SetText(tips[index])
+    panel.resetLook:SetShown(index == 2)
+    panel.privacy:SetShown(index == 4 and self.opts.retention == 0)
 end
+
+-- The game menu and messenger can be open on different pages.
+function UI:RefreshOptions()
+    for _, panel in ipairs({self.settings, self.menuSettings}) do
+        if panel:IsVisible() then self:Category(panel, panel.category) end
+    end
+end
+
+function UI:ResetAppearance()
+    self.store:ResetLook()
+    self:ApplyLook()
+    self:Position(self.frame, "window")
+    self:Position(self.launcher, "launcher")
+    self:ReflowMessages()
+    self:RefreshOptions()
+end
+
+local transcriptOptions = {typeface=true, font=true, clock=true, dates=true, spacing=true}
 
 function UI:SetOption(field, value)
     local key = field[1]
     self.store:Set(key, value)
     if key == "sound" then self:Sound() end
-    if self.category == 2 then self:ApplyLook() end
+    if field.page == 2 then self:ApplyLook() end
     if key == "launcher" then self:Badges() end
-    self:Category(self.category)
+    if transcriptOptions[key] then self:ReflowMessages() end
+    if key == "previews" and self.history:IsVisible() then self:Results() end
+    self:RefreshOptions()
 end
 
 function UI:BuildDropdown(row)
@@ -201,16 +221,15 @@ function UI:BuildDropdown(row)
     end)
 end
 
-function UI:BuildOptions()
-    local p = self.settings
-    self.categories, self.controls = {}, {}
+function UI:BuildOptions(p)
+    p.categories, p.controls = {}, {}
     for i, group in ipairs(ns.groups) do
-        self.categories[i] = self:Button(p, 16+(i-1)*124, 4, 116, 30, group[1], function() self:Category(i) end)
+        p.categories[i] = self:Button(p, 16+(i-1)*124, 4, 116, 30, group[1], function() self:Category(p, i) end)
     end
     for i = 1, 6 do
         local f = self:Frame(p, 16, 0, 488, 38)
         local row = {frame=f}
-        self.controls[i] = row
+        p.controls[i] = row
         row.label = self:Text(f, 4, 0, 255, 38, "", 14)
         self:BuildDropdown(row)
         row.switch = self:Frame(f, 439, 7, 44, 24, "Button")
@@ -221,19 +240,36 @@ function UI:BuildOptions()
         row.knob = self:Icon(row.switch, 3, 3, 18, "Round", "white")
         row.state = self:Text(row.switch, -62, 0, 51, 24, "", 13, "soft", "RIGHT")
     end
-    self.resetLook = self:Button(p, 172, 270, 176, 30, "Reset appearance", function()
-        self.store:ResetLook()
-        self:ApplyLook()
-        self:Position(self.frame, "window")
-        self:Position(self.launcher, "launcher")
-        self:Category(2)
+    p.resetLook = self:Button(p, 172, 270, 176, 30, "Reset appearance", function() self:ResetAppearance() end)
+    p.privacy = self:Text(p, 12, 209, 496, 32, "Saved history will be cleared at logout or reload.", 13, "ink", "CENTER")
+    p.tip = self:Text(p, 10, 306, 500, 32, "", 12, "soft", "CENTER")
+end
+
+function UI:RegisterSettings()
+    if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
+    local canvas = CreateFrame("Frame", nil, UIParent)
+    canvas:Hide()
+    canvas:SetScript("OnShow", function()
+        if not self.menuSettings then
+            local card = CreateFrame("Frame", nil, canvas)
+            card:SetSize(520, 398)
+            card:SetPoint("TOP", canvas, "TOP", 0, -16)
+            self:Round(card, 0, 0, 520, 398, 17, "base")
+            self:Icon(card, 12, 6, 32, "Logo", "white")
+            self:Text(card, 50, 0, 100, 44, addon, 17, "text", "LEFT", true)
+            self:Text(card, 160, 0, 340, 44, "Changes apply to this character.", 13, "soft", "RIGHT")
+            self.menuSettings = self:Frame(card, 0, 44, 520, 354)
+            self:BuildOptions(self.menuSettings)
+        end
+        self:Category(self.menuSettings, self.menuSettings.category or 1)
     end)
-    self.privacy = self:Text(p, 12, 209, 496, 32, "Saved history will be cleared at logout or reload.", 13, "ink", "CENTER")
-    self.tip = self:Text(p, 10, 306, 500, 32, "", 12, "soft", "CENTER")
+    local category = Settings.RegisterCanvasLayoutCategory(canvas, addon)
+    Settings.RegisterAddOnCategory(category)
+    return true
 end
 
 function UI:BuildPanels()
     self:BuildCompose()
     self:BuildHistory()
-    self:BuildOptions()
+    self:BuildOptions(self.settings)
 end

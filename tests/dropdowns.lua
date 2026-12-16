@@ -21,8 +21,8 @@ local expected = {
 }
 local seen = {}
 for page = 1, 4 do
-    c.click(ui.categories[page])
-    for _, row in ipairs(ui.controls) do
+    c.click(ui.settings.categories[page])
+    for _, row in ipairs(ui.settings.controls) do
         if row.frame:IsVisible() then
             local key = row.field[1]
             assert(row.dropdown, "missing dropdown control for " .. key)
@@ -53,8 +53,8 @@ end
 for key in pairs(expected) do assert(seen[key], "missing setting " .. key) end
 assert(store.options.scale == 130 and store.options.font == 20 and store.options.retention == -1)
 assert(#c.sounds == 1, "preview only the chosen sound")
-c.click(ui.categories[2])
-c.click(ui.resetLook)
+c.click(ui.settings.categories[2])
+c.click(ui.settings.resetLook)
 assert(store.options.scale == 100 and store.options.font == 14 and store.options.opacity == 95)
 assert(store.options.sound == "raid" and store.options.retention == -1)
 print("dropdowns: 11 complete menus, saved selections, direct choices, switches and reset passed")

@@ -14,7 +14,7 @@ local click = c.click
 assert(store.options.opacity == 95 and store.options.font == 16 and store.options.sound == "bell")
 assert(store.options.popup == "always")
 local function control(name)
-    for _, row in ipairs(ui.controls) do
+    for _, row in ipairs(ui.settings.controls) do
         if row.frame:IsVisible() and row.field[1] == name then return row end
     end
     error("no visible control for " .. name)
@@ -38,9 +38,9 @@ local regular = dir .. "OpenSans-Regular.ttf"
 assert(ui.input:GetFont() == regular and ui.bubbles[1].body:GetFont() == regular)
 assert(ui.title:GetFont() == dir .. "OpenSans-SemiBold.ttf")
 click(ui.optionsButton)
-click(ui.categories[2])
+click(ui.settings.categories[2])
 local opacity, typeface = control("opacity"), control("typeface")
-assert(opacity.value:GetText() == "95%" and ui.controls[1].label:GetFont() == regular)
+assert(opacity.value:GetText() == "95%" and ui.settings.controls[1].label:GetFont() == regular)
 c.choose(opacity, "100%")
 assert(store.options.opacity == 100)
 c.choose(opacity, "95%")
@@ -68,8 +68,8 @@ c.click(ui.launcher)
 assert(ui.input:GetFont() == liberation and ui.bubbles[1].body:GetFont() == liberation)
 assert(ui.frame:IsVisible() and ui.launcher:IsVisible())
 c.click(ui.optionsButton)
-c.click(ui.categories[2])
-c.click(ui.resetLook)
+c.click(ui.settings.categories[2])
+c.click(ui.settings.resetLook)
 assert(ui.input:GetFont() == regular and store.options.opacity == 95 and store.options.launcher == "always")
 -- A newly added font file may be unavailable until the client restarts.
 local setFont = ui.input.SetFont
@@ -81,7 +81,7 @@ c.choose(control("typeface"), "Liberation Sans")
 assert(ui.input:GetFont() == STANDARD_TEXT_FONT, "font exceptions must fall back to the game UI")
 c.choose(control("typeface"), "Open Sans")
 assert(ui.input:GetFont() == regular, "a nil return alone need not indicate failure")
-c.click(ui.categories[1])
+c.click(ui.settings.categories[1])
 c.choose(control("launcher"), "Only with unread")
 assert(not ui.launcher:IsVisible())
 c.click(ui.minimize)

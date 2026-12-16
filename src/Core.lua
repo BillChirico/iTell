@@ -44,10 +44,7 @@ SlashCmdList.ITELL = function(input)
     elseif key == "history" then ui:ShowHistory()
     elseif key == "new" then ui:NewChat(true)
     elseif key == "reset" then
-        ns.store:ResetLook()
-        ui:ApplyLook()
-        ui:Position(ui.frame, "window")
-        ui:Position(ui.launcher, "launcher")
+        ui:ResetAppearance()
         ui:Open()
     else ui:Start(command) end
 end
@@ -55,8 +52,12 @@ end
 events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(frame, event, ...)
     if event == "ADDON_LOADED" then
+        if ... == "Blizzard_Settings" and ns.ui then
+            frame:UnregisterEvent(event)
+            ns.ui:RegisterSettings()
+            return
+        end
         if ... ~= addon then return end
-        frame:UnregisterEvent("ADDON_LOADED")
         iTellDB = iTellDB or {}
         ns.store = ns.NewStore(iTellDB)
         frame:RegisterEvent("PLAYER_LOGOUT")
@@ -65,6 +66,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         frame:RegisterEvent("CHAT_MSG_WHISPER_INFORM")
         frame:RegisterEvent("CHAT_MSG_BN_WHISPER")
         frame:RegisterEvent("CHAT_MSG_BN_WHISPER_INFORM")
+        if ns.ui:RegisterSettings() then frame:UnregisterEvent(event) end
     elseif event == "PLAYER_LOGOUT" then
         ns.store:Save()
     else

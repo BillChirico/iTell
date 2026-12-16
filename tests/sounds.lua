@@ -3,7 +3,7 @@ local ns = client.load()
 client.event("ADDON_LOADED", "iTell")
 local ui, store = ns.ui, ns.store
 ui:ShowOptions()
-local sound = ui.controls[2]
+local sound = ui.settings.controls[2]
 local function receive()
     client.event("CHAT_MSG_WHISPER", "Hello", "Wren Ash")
 end
