@@ -60,15 +60,17 @@ function UI:ApplyLook()
         self:Color(object, role)
         if object.iTellSize then self:Font(object, object.iTellSize, object.iTellEmphasis) end
     end
-    local w, h = 520,398
+    local sidebar = opts.layout=="sidebar"
+    local w, h = 520 + (sidebar and opts.sidebarWidth or 0), 398
     if type(size)=="table" and type(size.w)=="number" and type(size.h)=="number"
         and size.w>=520 and size.w<=1040 and size.h>=398 and size.h<=860 then
         w,h = size.w,size.h
-    end
-    if opts.layout=="sidebar" and (self.lastLayout=="tabs" or not size
-        or self.lastWidth and self.lastWidth~=opts.sidebarWidth) and w<520+opts.sidebarWidth then
-        w=520+opts.sidebarWidth
-        self.store.db.size={w=w,h=h}
+        -- Preserve a narrow saved window until the player asks to show or resize the sidebar.
+        if sidebar and (self.lastLayout=="tabs" or self.lastWidth and self.lastWidth~=opts.sidebarWidth)
+            and w<520+opts.sidebarWidth then
+            w=520+opts.sidebarWidth
+            self.store.db.size={w=w,h=h}
+        end
     end
     self.lastLayout,self.lastWidth=opts.layout,opts.sidebarWidth
     self:LauncherLook()

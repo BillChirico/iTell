@@ -33,10 +33,11 @@ ui.input:SetText("just for Mira")
 event("CHAT_MSG_WHISPER", "hey", "Fen Grey")
 local b = s.tabs[2]
 assert(s.active == a and ui.input:GetText() == "just for Mira" and s:Unread() == 1)
-click(ui.tabs[2])
+assert(ui.side.rows[1].thread == b)
+click(ui.side.rows[1])
 assert(s.active == b and ui.input:GetText() == "" and s:Unread() == 0)
 ui.input:SetText("draft for Fen")
-click(ui.tabs[1])
+click(ui.side.rows[2])
 assert(ui.input:GetText() == "just for Mira")
 fire(ui.input, "OnEnterPressed")
 assert(#sends == 1 and sends[1][1] == "just for Mira" and sends[1][2] == a.name)
@@ -112,6 +113,7 @@ assert(#sends == 1)
 click(ui.send)
 assert(#sends == 2 and sends[2][2] == "Fen Grey" and ui.input:HasFocus())
 -- The tab strip scrolls independently and history can reopen a closed conversation.
+ui:SetOption(ns.fields.layout, "tabs")
 for _, peer in ipairs({"Rook", "Jade", "Olive", "Blue"}) do event("CHAT_MSG_WHISPER", "hi", peer) end
 local active = s.active
 click(ui.right)

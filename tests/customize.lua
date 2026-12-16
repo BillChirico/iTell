@@ -4,7 +4,9 @@ local function setup()
     c.event("ADDON_LOADED","iTell")
     return c,ns,ns.ui
 end
+iTellDB={options={layout="tabs"}}
 local c,ns,ui=setup()
+assert(ui.opts.layout=="tabs" and ui.frame:GetWidth()==520,"keep a saved tab layout")
 -- A translation affects new labels, never saved IDs or roster data.
 ns.locales.enUS={["Color theme"]="Palette",["Mira Vale"]="Player",["Alert frequency"]="Frequency"}
 ui:ShowOptions()
@@ -45,7 +47,7 @@ assert(not ui.grip:IsShown())
 c.event("PLAYER_LOGOUT")
 c,ns,ui=setup()
 p,f=ui.settings,ui.frame
-assert(f:GetWidth()==760 and ui.launcher:GetScale()==56/44 and not ui.grip:IsShown())
+assert(ui.opts.layout=="tabs" and f:GetWidth()==760 and ui.launcher:GetScale()==56/44 and not ui.grip:IsShown())
 ui:ShowOptions()
 local visited={}
 repeat
@@ -96,6 +98,15 @@ assert(f:GetScale()==.84)
 set("streamer",true)
 ui:ResetAppearance()
 assert(ui.opts.streamer and ui.opts.theme=="iMessage Blue" and ui:Hex("accent")=="007AFF")
-assert(not iTellDB.custom and not iTellDB.size and f:GetWidth()==520 and ui.opts.tabCount==3)
+assert(not iTellDB.custom and not iTellDB.size and f:GetWidth()==740 and ui.opts.tabCount==3)
+assert(ui.opts.layout=="sidebar" and ui.sidebarVisible and ui.chat:GetWidth()==520)
 assert(ui.opts.incomingFill=="Theme" and ui.launcher:GetScale()==1 and ui.grip:IsShown())
+iTellDB={size={w=650,h=450}}
+c,ns,ui=setup()
+assert(ui.opts.layout=="sidebar" and ui.frame:GetWidth()==650 and not ui.sidebarVisible,
+    "keep a valid narrow window on upgrade and fall back to tabs")
+iTellDB={options={layout="invalid"},size={w="bad",h=450}}
+c,ns,ui=setup()
+assert(ui.opts.layout=="sidebar" and ui.sidebarVisible and ui.frame:GetWidth()==740,
+    "invalid saved settings should fall back to the default sidebar")
 print("customize: every settings page, resize, fade, launcher, custom colors and visual reset passed")

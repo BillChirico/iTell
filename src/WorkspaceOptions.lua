@@ -1,6 +1,6 @@
 local _, ns = ...
 ns.RegisterGroup({ "Layout",
-    { "layout", "Conversation list", {"tabs","sidebar"}, {"Tabs","Sidebar"} },
+    { "layout", "Conversation list", {"tabs","sidebar"}, {"Tabs","Sidebar"}, default="sidebar" },
     { "sidebarWidth", "Sidebar width", {180,200,220,240,260,280}, default=220 },
     { "snap", "Snap to screen edges", {false,true} },
     { "unreadStrip", "Minimized unread strip", {false,true} },

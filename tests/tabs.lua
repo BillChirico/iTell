@@ -9,6 +9,7 @@ MenuUtil = {CreateContextMenu = function(owner, build)
     function menu:CreateDivider() end
     build(owner, menu)
 end}
+iTellDB = {options={layout="tabs"}}
 local ns = c.load()
 c.event("ADDON_LOADED", "iTell")
 local ui, s = ns.ui, ns.store

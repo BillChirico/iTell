@@ -13,11 +13,11 @@ s:Set("popup","never")
 cmd("Finn")
 local b=s.active
 for i=1,30 do c.event("CHAT_MSG_WHISPER","line "..i,"Holly") end
-c.click(ui.tabs[1])
+assert(ui.side.rows[1].thread==a)
+c.click(ui.side.rows[1])
 assert(a.unread==30 and not ui:AtEnd(),"open long unread run at the divider")
 c.click(ui.latest)
 assert(a.unread==0)
-ui:SetOption(ns.fields.layout,"sidebar")
 assert(ui.chat:GetWidth()>=520)
 ui:SetOption(ns.fields.sidebarWidth,280)
 assert(ui.side:GetWidth()==280,"widen default window with selected width")

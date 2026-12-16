@@ -200,7 +200,8 @@ local function scene(name, theme, setup)
     time = function(t) return t and os.time(t) or now end
     date = function(fmt,t) return os.date(fmt,t or now) end
     C_FriendList = nil
-    iTellDB = {options={theme=theme,opacity=100,motion=false}}
+    -- Use the compact tab layout for the narrow previews.
+    iTellDB = {options={theme=theme,opacity=100,motion=false,layout="tabs"}}
     local ns = client.load()
     -- The real client uses seven textured regions per rounded rectangle.
     -- Preserve its current sizing, radius and tint as one SVG shape.

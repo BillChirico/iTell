@@ -7,6 +7,7 @@ C_FriendList={
 local ns=c.load()
 c.event("ADDON_LOADED","iTell")
 local ui,s,cmd=ns.ui,ns.store,SlashCmdList.ITELL
+ui:SetOption(ns.fields.layout,"tabs")
 for _,name in ipairs({"Rook","Fern","Sage","Ash","Mira Vale"}) do cmd(name) end
 local first=s.tabs[1]
 local last=s.tabs[5]

@@ -31,6 +31,9 @@ local function right(i)
 end
 local slash = SlashCmdList.ITELL
 slash("Mira Vale")
+click(ui.all)
+menu["Show tabs"]()
+assert(ui.tabs[1]:IsVisible() and not ui.side:IsVisible())
 local mira=s.active
 click(ui.quick)
 menu["Edit replies"]["Reply 1"]()
