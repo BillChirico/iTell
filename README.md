@@ -1,4 +1,4 @@
-# iTell 1.5.6
+# iTell 1.5.7
 
 <img align="right" src="media/Logo.png" width="96" height="96" alt="iTell logo">
 
