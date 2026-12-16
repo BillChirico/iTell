@@ -3,24 +3,34 @@ name: CI/CD
 on:
   push:
     branches: ['**']
-    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_curseforge:
+        description: Upload the current tagged main version to CurseForge
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# Finish a release before the next main build reads the previous version tag.
+concurrency:
+  group: bills-chat-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    name: Test and package
+    name: Test and calculate version
     if: github.event.deleted != true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      archive: ${{ steps.package.outputs.archive }}
+      version: ${{ steps.semver.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Install Lua 5.1
@@ -31,44 +41,111 @@ jobs:
       - name: Run the offline suite
         run: sh tools/check.sh
 
-      - name: Build and test the installable ZIP
-        id: package
-        env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      - name: Seed the last untagged version in this checkout only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          archive=$(sh tools/package.sh "$RUNNER_TEMP/dist" "$TAG")
-          echo "archive=$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          if ! git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --abbrev=0 HEAD >/dev/null 2>&1; then
+            git tag v1.2.1 653cb38d7bb827ac84ac41351b0ce9ac04945f2c
+          fi
 
-      - name: Upload the installable ZIP
+      - name: Git Semantic Version
+        id: semver
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
+        with:
+          tag_prefix: v
+          search_commit_body: true
+
+      - name: Build and test the development ZIP
+        if: steps.semver.outcome == 'skipped'
+        run: sh tools/package.sh "$RUNNER_TEMP/dist"
+
+      - name: Upload the development ZIP
+        if: steps.semver.outcome == 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ runner.temp }}/dist/${{ steps.package.outputs.archive }}
+          path: ${{ runner.temp }}/dist/Bills-Chat-*.zip
           archive: false
           if-no-files-found: error
 
   release:
-    name: Publish GitHub release
+    name: Version and publish to GitHub
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
     steps:
-      - name: Download the tested ZIP
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: ${{ needs.build.outputs.archive }}
-          skip-decompress: true
-          digest-mismatch: error
+          fetch-depth: 0
 
-      - name: Publish the tagged version
+      - name: Prepare the version commit and annotated tag
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash tools/prepare-release.sh "$VERSION"
+
+      - name: Build and test the versioned ZIP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1 unzip
+          sh tools/package.sh "$RUNNER_TEMP/dist" "v$VERSION"
+
+      - name: Upload the installable ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/dist/Bills-Chat-${{ env.VERSION }}.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Publish the tested commit, tag and GitHub Release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE: ${{ needs.build.outputs.archive }}
         run: |
-          test "$ARCHIVE" = "Bills-Chat-${GITHUB_REF_NAME#v}.zip"
-          unzip -tq "$ARCHIVE"
-          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --title "Bill's Chat $GITHUB_REF_NAME"
+          tag="v$VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$RUNNER_TEMP/dist/Bills-Chat-$VERSION.zip" \
+              --verify-tag --generate-notes --title "Bill's Chat $tag"
+            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+  curseforge:
+    name: Package for WoW Forever
+    needs: [build, release]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      (needs.release.outputs.revision != '' ||
+      (github.event_name == 'workflow_dispatch' && inputs.upload_curseforge))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.revision || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get BigWigs Packager
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: BigWigsMods/packager
+          ref: 01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+          path: .bigwigs
+          persist-credentials: false
+
+      - name: Verify the Forever package without uploading
+        run: bash tools/curseforge.sh check
+
+      - name: Upload to CurseForge when configured
+        env:
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
+        run: bash tools/curseforge.sh upload

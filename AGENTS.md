@@ -9,7 +9,7 @@ Bill's Chat is a tabbed whisper manager for World of Warcraft Forever. The repos
 1. Run `sh tools/check.sh` and any checks specific to the change. Fix failures before publishing.
 2. Stage only the intended files. Review `git diff --cached` and run `git diff --cached --check`. Commit with a message describing the change.
 3. Push the current branch to its upstream. For a new branch, use `git push -u origin HEAD`. Preserve other contributors' work and avoid force pushes.
-4. Verify the remote commit and follow the GitHub Actions run for that commit. Fix failures caused by the change and push the correction. Report the commit, CI result and any outstanding live checks. If a push is blocked, explain the blocker and identify any local commits awaiting upload.
+4. Verify the remote commit and follow the GitHub Actions run for that commit. Fix failures caused by the change and push the correction. After a successful `main` release, fetch the tag and fast-forward the checkout to the bot's release commit with `git pull --ff-only`. Preserve any concurrent edits. Report the commit, CI result, release and outstanding live checks. If a push is blocked, explain the blocker and identify any local commits awaiting upload.
 
 ## How the add-on loads
 
@@ -48,7 +48,7 @@ For live checks, restart the client after moving files or changing bundled fonts
 
 ## Packaging and releases
 
-Keep the version in the TOC and the first line of the README aligned. Update player instructions when commands, settings or installation steps change. To build the committed version locally, run the following with Git, Lua 5.1, tar and unzip installed.
+Leave version increments and tags to CI. Preserve the TOC version field and the README heading format. Use `feat:` or `feat(scope):` for new features, and `!:` or a `BREAKING CHANGE:` footer for incompatible changes. Other commits produce a patch increment. Update player instructions when commands, settings or installation steps change. To build the committed version locally, run the following with Git, Lua 5.1, tar and unzip installed.
 
 ```sh
 sh tools/package.sh
@@ -56,4 +56,6 @@ sh tools/package.sh
 
 The script packages `HEAD`, verifies the licenses and versions, runs the tests against a temporary extraction and prints the ZIP path. Pass an output directory as the first argument to override the system temporary directory. Keep a single `Bill's Chat/` folder with the TOC directly inside. Exclude tests, tools, working notes, logs and player data.
 
-`.github/workflows/ci-cd.yml` checks branch pushes, pull requests and manual runs and uploads the tested ZIP. A release is a separate operation. When a release is requested, push a `vX.Y.Z` tag on the verified commit matching the TOC version. The release job publishes that run's tested ZIP with generated notes. Check the release asset after publication.
+`.github/workflows/ci-cd.yml` tests branch pushes, pull requests and manual builds. Each successful push to `main` uses Git Semantic Version, then `tools/prepare-release.sh` prepares a release commit and annotated tag. The workflow tests the ZIP, pushes both refs atomically and publishes a GitHub Release. Follow the run on the original source commit. Verify the published asset and the updated TOC and README.
+
+`tools/curseforge.sh` runs the pinned BigWigs Packager for Forever. Keep `.pkgmeta` aligned with the files included by `tools/package.sh`. BigWigs adds a generated changelog. The upload step needs the repository variable `CF_PROJECT_ID` and secret `CF_API_KEY`. Check the logs for an explicit skip when setup is incomplete. Use the manual upload option on tagged `main` for a first upload or a retry after confirming the version is absent on CurseForge. Never commit or log a token.

@@ -72,6 +72,20 @@ sh tools/check.sh
 
 The checks validate Lua syntax, the TOC and bundled assets, then exercise the add-on using simulated client events and widget measurements. See `AGENTS.md` in the source checkout for the module map, development workflow and packaging instructions. The installation ZIP omits the development files.
 
-GitHub Actions runs these checks on branch pushes, pull requests and manual builds. It also builds the ZIP from the commit and reruns the tests on an extracted copy. To reproduce the package locally, run `sh tools/package.sh` with Git, Lua 5.1, tar and unzip installed. A pushed `vX.Y.Z` tag matching the TOC and README versions publishes the tested ZIP as a GitHub Release.
+GitHub Actions runs these checks on branch pushes, pull requests and manual builds. It also builds the ZIP from the commit and reruns the tests on an extracted copy. To reproduce the package locally, run `sh tools/package.sh` with Git, Lua 5.1, tar and unzip installed.
 
 For a live check, verify that the add-on loads without errors, send and receive a character whisper and a Battle.net whisper, and confirm that switching tabs preserves a draft. Check the popup setting in and out of combat, follow an item link, drag the window, then reload and check the position, retention and unread count.
+
+## Automatic releases
+
+Each successful push to `main` uses [Git Semantic Version](https://github.com/marketplace/actions/git-semantic-version) to calculate the next version from commits since the last release. A breaking change marked with `!:` or a `BREAKING CHANGE:` footer increments the major version. A `feat:` or `feat(scope):` commit increments the minor version. Other changes increment the patch version. The largest applicable change wins.
+
+CI updates the TOC and README, tests the versioned ZIP, pushes a release commit and matching `vX.Y.Z` tag together, and publishes the ZIP to GitHub Releases. Run `git pull --ff-only` after CI finishes to bring the release commit into a local checkout.
+
+### CurseForge publishing
+
+The workflow runs [BigWigs Packager](https://github.com/BigWigsMods/packager) for WoW Forever and compares the packaged files against the tagged source. GitHub releases work independently of CurseForge setup.
+
+1. Create the Bill's Chat project on CurseForge. Save its numeric project ID as the [GitHub Actions variable](https://github.com/BillChirico/bills-chat/settings/variables/actions) `CF_PROJECT_ID`.
+2. Generate a [CurseForge upload token](https://authors.curseforge.com/#/settings/api-tokens) and store it as the [GitHub Actions secret](https://github.com/BillChirico/bills-chat/settings/secrets/actions) `CF_API_KEY`. Keep it out of the repository.
+3. Future releases upload automatically. To upload the current release once, open [CI/CD](https://github.com/BillChirico/bills-chat/actions/workflows/ci-cd.yml), select **Run workflow** on `main`, and check **Upload the current tagged main version to CurseForge**. This reuses the existing version. Leave the box unchecked for a test build.

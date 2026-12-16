@@ -44,3 +44,6 @@ luac.out
 /.aws/
 /.codex/
 /docs/superpowers/
+/.release/
+/.bigwigs/
+/.env

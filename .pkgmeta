@@ -1,0 +1,8 @@
+package-as: "Bill's Chat"
+ignore:
+  - AGENTS.md
+  - docs
+  - tests
+  - tools
+  - .github
+  - .bigwigs
