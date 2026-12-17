@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.10.0", date="2026-12-17", changes={
+        "You can now drag anywhere on the top toolbar, including its buttons, to move the iTell window.",
+    }},
     {version="1.9.2", date="2026-12-17", changes={
         "Chat → Keep typing after sending is now on by default. This update turns it on once for every character, even if you previously turned it off. iTell remembers any changes you make afterward.",
     }},

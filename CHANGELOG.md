@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.10.0 - 2026-12-17
+
 - You can now drag anywhere on the top toolbar, including its buttons, to move the iTell window.
 
 ## v1.9.2 - 2026-12-17
