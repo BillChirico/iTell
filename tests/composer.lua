@@ -84,6 +84,7 @@ fire(input,"OnEnterPressed")
 assert(t.lines[1].private and #sent==1 and input:GetText()==link.."later")
 click(editor.partSend)
 assert(sent[2]==link.."later" and #sent==2 and not t.split and input:GetText()=="")
+assert(input:HasFocus(), "keep typing after the final split part by default")
 echo(2)
 assert(t.lines[2].private and #t.eligible==0 and ui.send:IsVisible())
 

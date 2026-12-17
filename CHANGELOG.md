@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Chat → Keep typing after sending is now on by default. This update turns it on once for every character, even if you previously turned it off. iTell remembers any changes you make afterward.
+
 ## v1.9.1 - 2026-12-17
 
 - Shift-click to insert links is now on by default for all characters. This update turns it on once even if you previously turned it off. You can switch it off again under + or Integration.

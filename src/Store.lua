@@ -118,11 +118,15 @@ end
 function ns.NewStore(db)
     db = tableOrEmpty(db)
     db.options = tableOrEmpty(db.options)
-    -- Older versions saved Off even for untouched settings. Apply the new
+    -- Older versions saved Off even for untouched settings. Apply each new
     -- default once per character so later opt-outs survive reloads.
     if db.insertLinksMigrated ~= true then
         db.options.insertLinks = nil
         db.insertLinksMigrated = true
+    end
+    if db.focusMigrated ~= true then
+        db.options.focus = nil
+        db.focusMigrated = true
     end
     db.launcher, db.window = position(db.launcher), position(db.window)
     local self = setmetatable({

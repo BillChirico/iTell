@@ -51,7 +51,7 @@ ns.groups = {
         { "dates", "Day separators", { true, false } },
         { "spacing", "Space between messages", { 2, 5, 8, 11 },
             { "Tight", "Normal", "Roomy", "Wide" }, default=5 },
-        { "focus", "Keep typing after sending", { false, true } },
+        { "focus", "Keep typing after sending", { true, false } },
         { "enter", "Press Enter to send", { true, false } },
     },
     { "History",

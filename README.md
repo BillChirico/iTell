@@ -63,6 +63,8 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Compose.** Click **+** to insert a quick reply at the cursor. iTell includes six replies. Choose **Edit replies** to customize up to eight slots. Save an empty slot to remove a reply. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to submit one line of up to 255 bytes. Accented letters and item links can use more bytes than their visible length.
 
+**Keep typing after sending.** The reply box stays focused by default so you can type your next message right away. When upgrading from v1.9.1 or earlier, iTell turns this on once per character, even if you previously turned it off. To release keyboard focus after each send, turn off **Chat → Keep typing after sending**. iTell remembers your choice.
+
 **Link gear.** Click **+ → Link equipped gear** and choose an item to insert its full link at the cursor. Hover over an item to check its tooltip. You can add text before sending.
 
 To link an item from your bags or character sheet, click the reply box and Shift-click the item. If you changed WoW’s chat-link modifier, use that key instead.

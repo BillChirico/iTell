@@ -10,7 +10,7 @@ function Settings.RegisterAddOnCategory(category)
     canvas = category.panel
 end
 
-iTellDB = {options={popup="never"}}
+iTellDB = {options={popup="never", focus=false, insertLinks=false}, insertLinksMigrated=true}
 local ns = client.load()
 event("ADDON_LOADED", "Other")
 assert(not canvas)
@@ -47,6 +47,9 @@ click(menu.resetLook)
 assert(ui.frame:GetScale() == 1 and iTellDB.options.popup == "never")
 click(menu.categories[3])
 click(menu.controls[2].switch)
+assert(menu.controls[4].state:GetText() == "On", "turn on continued typing once for existing characters")
+assert(ui.opts.insertLinks == false, "leave the Shift-click opt-out alone")
+click(menu.controls[4].switch)
 assert(not ui.bubbles[1].day:IsVisible())
 assert(ui.chat:IsVisible() and ui.input:GetText() == "draft")
 SlashCmdList.ITELL("history")
@@ -113,6 +116,10 @@ assert(canvas, "missing settings after a delayed load")
 canvas:Show()
 assert(second.ui.settings.category == 4 and second.ui.menuSettings.category == 3,
     "both settings views should reopen their own last category after reload")
+local typing = second.ui.menuSettings.controls[4]
+assert(typing.state:GetText() == "Off", "remember the opt-out after reload")
+late.click(typing.reset)
+assert(typing.state:GetText() == "On", "reset restores continued typing")
 late.click(second.ui.menuSettings.categories[1])
 assert(second.ui.menuSettings.controls[2].value:GetText() == "Bell")
 
