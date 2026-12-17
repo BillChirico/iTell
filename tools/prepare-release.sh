@@ -16,8 +16,12 @@ if target=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
     exit 0
 fi
 
-git diff --exit-code HEAD -- iTell.toc README.md
+files=(iTell.toc README.md CHANGELOG.md src/Changelog.lua)
+git diff --exit-code HEAD -- "${files[@]}"
+previous=$(git describe --first-parent --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*')
+git log --first-parent --reverse --format=%s "$previous..HEAD" |
+    lua5.1 "$(dirname "$0")/changelog.lua" release "$version"
 sed -i "s/^## Version: .*/## Version: $version/" iTell.toc
 sed -i "1s/^# iTell .*/# iTell $version/" README.md
-git commit -m "chore(release): $tag" -- iTell.toc README.md
+git commit -m "chore(release): $tag" -- "${files[@]}"
 git tag -a "$tag" -m "iTell $tag"

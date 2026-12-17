@@ -22,6 +22,8 @@ if locale == "esES" or locale == "esMX" then
         ["On"]="Sí", ["Off"]="No", ["Default"]="Por defecto", ["Always"]="Siempre",
         ["Never"]="Nunca", ["Hidden"]="Oculto", ["Settings"]="Ajustes", ["Options"]="Opciones",
         ["Previous"]="Anterior", ["Next"]="Siguiente", ["Back"]="Volver", ["Close"]="Cerrar",
+        ["Changelog"]="Registro de cambios", ["What's new in iTell"]="Novedades de iTell",
+        ["Older"]="Anterior", ["Newer"]="Siguiente",
         ["Cancel"]="Cancelar", ["Save"]="Guardar", ["Delete"]="Borrar", ["Confirm"]="Confirmar",
         ["Minimize"]="Minimizar", ["Reset"]="Restaurar", ["New whisper"]="Susurrar",
         ["Reply"]="Responder", ["Send whisper"]="Enviar susurro", ["Whisper"]="Susurro",

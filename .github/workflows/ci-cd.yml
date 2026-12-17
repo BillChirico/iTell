@@ -93,17 +93,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1 unzip
+
       - name: Prepare the version commit and annotated tag
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           bash tools/prepare-release.sh "$VERSION"
+          lua5.1 tools/changelog.lua latest > "$RUNNER_TEMP/notes.md"
 
       - name: Build and test the versioned ZIP
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends lua5.1 unzip
-          sh tools/package.sh "$RUNNER_TEMP/dist" "v$VERSION"
+        run: sh tools/package.sh "$RUNNER_TEMP/dist" "v$VERSION"
 
       - name: Upload the installable ZIP
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,7 +124,7 @@ jobs:
           git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" "$RUNNER_TEMP/dist/iTell-$VERSION.zip" \
-              --verify-tag --generate-notes --latest --title "iTell $tag"
+              --verify-tag --notes-file "$RUNNER_TEMP/notes.md" --latest --title "iTell $tag"
             echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
 

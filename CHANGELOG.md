@@ -1,0 +1,87 @@
+# iTell changelog
+
+## Unreleased
+
+- iTell now shows release notes once per account after each update. If you log in during combat, the window waits until combat ends.
+- Browse earlier releases with /itell changelog or Settings → Tools → Changelog.
+
+## v1.6.1 - 2026-12-17
+
+- Removed outdated upgrade instructions from the README.
+
+## v1.6.0 - 2026-12-17
+
+- Start a whisper from a player menu, Reply or /w to open the conversation in iTell.
+- Right-click the floating button or its unread count to open settings.
+- New characters see the floating button at all times and captured whispers in iTell only. Existing characters keep their settings.
+
+## v1.5.7 - 2026-12-16
+
+- Choosing a sidebar width now makes room for chat and applies the new width when you return from settings.
+
+## v1.5.6 - 2026-12-16
+
+- The sidebar now lists only open conversations. Middle-click a conversation to close it and keep its history and draft.
+
+## v1.5.5 - 2026-12-16
+
+- Class color stripes now appear only on incoming whispers.
+
+## v1.5.4 - 2026-12-16
+
+- Updated the add-on listing to introduce iTell with “Every whisper, one window.”
+
+## v1.5.3 - 2026-12-16
+
+- Updated the listing to show the sidebar and settings controls.
+
+## v1.5.2 - 2026-12-16
+
+- Sidebar names now show class colors for character and Battle.net conversations.
+- Fixed clipped controls in the Spanish settings header.
+
+## v1.5.1 - 2026-12-16
+
+- New characters start with the sidebar. Existing characters keep their saved layout.
+- Settings categories now share the available width evenly, and the search controls line up.
+
+## v1.5.0 - 2026-12-16
+
+- Find conversations in a searchable sidebar, bookmark messages and review saved history before cleanup.
+- Reply to notifications, quote a message or split a long draft into separate whispers.
+- Preview appearance changes, save settings profiles and transfer them between characters.
+- Added Spanish navigation and common message actions.
+
+## v1.4.1 - 2026-12-16
+
+- The overlapping squares in the header now open Tabs and privacy.
+
+## v1.4.0 - 2026-12-16
+
+- Choose fonts provided by WoW and other add-ons under Appearance → Font.
+
+## v1.3.1 - 2026-12-16
+
+- Sending a whisper from WoW chat can now open the recipient’s conversation in iTell.
+
+## v1.2.1 - 2026-12-16
+
+- Updated the add-on listing to describe the new whisper features.
+
+## v1.2.0 - 2026-12-16
+
+- Start conversations from your contacts, pin tabs and save quick replies.
+- Search within a conversation or filter individual messages in History.
+- Added message requests, compact notifications, Do Not Disturb, private sessions and streamer mode.
+
+## v1.1.0 - 2026-12-16
+
+- Each character can hide the minimap entry independently of the floating button.
+
+## v1.0.1 - 2026-12-16
+
+- Restored the floating speech bubble and its unread count in the upper-right corner.
+
+## v1.0.0 - 2026-12-16
+
+- Restarted iTell’s version numbering at 1.0.0 while keeping previously published releases available.

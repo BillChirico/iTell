@@ -268,6 +268,7 @@ SlashCmdList.ITELL = function(input)
     local key = command:lower()
     if key == "" then toggle()
     elseif key == "options" or key == "settings" then ui:ShowOptions()
+    elseif key == "changelog" then ui:ShowChangelog()
     elseif key == "history" then ui:ShowHistory()
     elseif key == "new" then ui:NewChat(true)
     elseif key == "reset" then
@@ -314,11 +315,13 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if ns.RestoreFonts then ns.RestoreFonts(ns.ui) end
         ns.ui:UpdateMinimapIcon()
         ns.ui:RefreshContacts(event)
+        ns.ui:ShowChangelog(true)
     elseif event == "PLAYER_LOGOUT" then
         ns.store:Save()
     elseif event == "PLAYER_REGEN_ENABLED" then
         ns.ui:CheckNotifications()
         ns.ui:CombatSummary()
+        if ns.ui.changelogPending then ns.ui:ShowChangelog(true) end
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         ns.ui:CheckNotifications()
     elseif event == "PLAYER_REGEN_DISABLED" then

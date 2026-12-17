@@ -22,10 +22,9 @@ case "${1:-}" in
         trap 'rm -rf "$work"' EXIT
         unzip -q "$archive" -d "$work/actual"
         mkdir "$work/expected"
-        git archive --prefix="$addon/" HEAD -- "$addon.toc" Bindings.xml src media LICENSE README.md |
+        git archive --prefix="$addon/" HEAD -- "$addon.toc" Bindings.xml src media LICENSE README.md CHANGELOG.md |
             tar -xf - -C "$work/expected"
-        # BigWigs adds a changelog to the same files tested for GitHub.
-        diff -qr --exclude=CHANGELOG.md "$work/expected" "$work/actual"
+        diff -qr "$work/expected" "$work/actual"
         echo "Verified the WoW Forever package for v$version."
         ;;
     upload)

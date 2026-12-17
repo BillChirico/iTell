@@ -82,6 +82,7 @@ function UI:ApplyLook(fitSidebar)
     for _, piece in ipairs(self.shadow.parts) do piece:SetShown(opts.shadow) piece:SetAlpha(.38) end
     self:Style(self.launchBadge,opts.badge=="Theme" and "panel" or "badge",opts.badge=="Theme" and "text" or "badgeText")
     self:LayoutWindow(w,h)
+    if self.changelog and self.changelog:IsShown() then self:RenderChangelog(self.changelog.index) end
 end
 
 function UI:CheckIdle()

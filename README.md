@@ -21,6 +21,12 @@ Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico
 
 By default, iTell opens new whispers and hides captured incoming and outgoing whispers in WoW chat. You can change each behavior separately under **Integration**. Upgrading keeps your character’s saved choices, including the previous floating button and chat visibility settings. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, disable its messenger or turn off the overlapping options in iTell.
 
+## What's new
+
+The first time you log in after installing or updating iTell, a window shows the installed version, release date and latest changes. It opens once per WoW account for that version. If you log in during combat, it waits until combat ends.
+
+Type `/itell changelog` or choose **Settings → Tools → Changelog** to reopen it. Use **Older** and **Newer** to browse releases, or read the [changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
+
 ## Conversations
 
 **Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. It lists open chats under Pinned, Favorites and Recent. Search by name or nickname, or scroll through the list.
@@ -108,6 +114,7 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 | `/it private` | Toggle temporary private mode for new messages |
 | `/it streamer` | Toggle streamer mode |
 | `/it options` or `/it settings` | Open settings |
+| `/it changelog` | Read the latest changes or browse older releases |
 | `/it reset` | Restore visual defaults and positions, preserving history and privacy choices |
 | `/it debug` | Print event and search counts, search timing where available, session flags and recent error categories without names or message text |
 
@@ -187,6 +194,8 @@ For a live check, verify that the add-on loads without errors, send and receive 
 Each successful push to `main` uses [Git Semantic Version](https://github.com/marketplace/actions/git-semantic-version) to calculate the next version from commits since the last release. A breaking change marked with `!:` or a `BREAKING CHANGE:` footer increments the major version. A `feat:` or `feat(scope):` commit increments the minor version. Other changes increment the patch version. The largest applicable change wins.
 
 CI keeps the releases from before the reset. If a calculated version already belongs to one of them, CI advances to the next unused patch number.
+
+Add a short bullet under **Unreleased** in `CHANGELOG.md` for each change. CI stamps the notes with the final version and UTC date, builds the in-game history and uses the latest entry for GitHub Releases.
 
 CI updates the TOC and README, tests the versioned ZIP, pushes a release commit and matching `vX.Y.Z` tag together, and publishes the ZIP to GitHub Releases. Run `git pull --ff-only` after CI finishes to bring the release commit into a local checkout.
 

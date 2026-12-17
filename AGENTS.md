@@ -6,10 +6,17 @@ iTell is a whisper manager with a searchable sidebar and optional tabs for World
 
 **Always commit and push after completing changes**, including documentation, tests and tooling. This is the default for every task unless the user explicitly asks otherwise.
 
-1. Run `sh tools/check.sh` and any checks specific to the change. Fix failures before publishing.
+1. Append the change to `CHANGELOG.md` as described below. Run `sh tools/check.sh` and any checks specific to the change. Fix failures before publishing.
 2. Stage only the intended files. Review `git diff --cached` and run `git diff --cached --check`. Commit with a message describing the change.
 3. Push the current branch to its upstream. For a new branch, use `git push -u origin HEAD`. Preserve other contributors' work and avoid force pushes.
 4. Verify the remote commit and follow the GitHub Actions run for that commit. Fix failures caused by the change and push the correction. After a successful `main` release, fetch the tag and fast-forward the checkout to the bot's release commit with `git pull --ff-only`. Preserve any concurrent edits. Report the commit, CI result, release and outstanding live checks. If a push is blocked, explain the blocker and identify any local commits awaiting upload.
+
+## Keep the changelog current
+
+- **For every change, automatically append a concise bullet under `## Unreleased` in `CHANGELOG.md` before committing.** Include the file in the same commit. Preserve existing bullets and released sections. Group related edits and avoid duplicate entries. Summarize documentation, test or tooling changes when they ship independently.
+- Write one plain-text `- ` line per change. Tell players what changed and where to find a new command or setting. The same text appears in game, so avoid Markdown formatting, WoW markup, private data and internal references.
+- Leave the version and date to CI. `tools/prepare-release.sh` calls `tools/changelog.lua` with the final version, promotes the pending bullets to `## vX.Y.Z - YYYY-MM-DD` in UTC, restores an empty `## Unreleased` and regenerates `src/Changelog.lua` newest first. If a push omits notes, CI falls back to commit subjects since the previous release.
+- Never hand-edit `src/Changelog.lua`. Pending notes stay out of the installed build until release. For a correction to published history, edit the Markdown and run `lua5.1 tools/changelog.lua generate`. `sh tools/check.sh` checks the generated file against the changelog and TOC. Run `bash tests/release.sh` after changes to release tooling.
 
 ## How the add-on loads
 
@@ -18,6 +25,7 @@ iTell is a whisper manager with a searchable sidebar and optional tabs for World
 | File under `src/` | Responsibility |
 | --- | --- |
 | `Locale.lua` | Locale dictionaries and English string fallback via `ns.L` |
+| `Changelog.lua`, `ui/Changelog.lua` | Generated release history and the separate What's New window |
 | `Options.lua`, `TranscriptOptions.lua`, `ContactOptions.lua`, `WorkspaceOptions.lua`, `AlertOptions.lua`, `ComposerOptions.lua`, `PreferenceOptions.lua` | Stable options, defaults, page registration and sound kits |
 | `Store.lua` | Validated per-character state, pin order, contact preferences, drafts, retention and search |
 | `Transport.lua` | Public client data, character names, BattleTag verification, restrictions and one-shot sends |
@@ -44,6 +52,7 @@ Register each runtime Lua file once in the TOC, before its first consumer. Load 
 - **Minimap.** `UI:UpdateMinimapIcon` in `Core.lua` registers the AddOn Compartment entry at runtime according to `showMinimapIcon`. Keep it independent of the floating button. Remove only iTell’s own entry by table identity. A TOC `AddonCompartmentFunc` would bypass the switch.
 - **Whispers.** Keep `wow:` and `bn:` identities separate. Preserve surnames and hyphens. Verify Battle.net recipients against their full BattleTag before sending. Skip restricted, secret or censored messages. Submit each message once and wait for the matching `*_INFORM` event to display it. Keep the draft on immediate failure.
 - **Conversation state.** Incoming whispers must preserve keyboard focus and the open conversation. Closing a tab keeps its history and session draft. Deleting a conversation clears both. Keep the `/itell` subcommands consistent with the README.
+- **Update window.** Keep only `iTellLastSeenVersion` account-wide. Show the latest installed release on first login and upgrades, deferring in combat. Preserve the higher version on rollback. Keep `/itell changelog` and **Tools → Changelog** independent of chat focus, drafts and unread state. Run `lua5.1 tests/changelog.lua` and `lua5.1 tests/preferences.lua`.
 - **Sidebar.** List and search open tabs from `store.tabs`, excluding requests. The minimized unread strip also includes unread history when tab restoration is disabled. Use `UI:TabButton` for both layouts so middle-click closes the clicked conversation. Run `lua5.1 tests/workspace.lua` and `lua5.1 tests/reload.lua` for closing, reopening and saved unread counts.
 - **Sidebar width.** Explicit sidebar choices fit the requested width alongside at least 520 units of chat. Preserve the saved window on login, unrelated appearance changes and undo. `UI:LayoutSidebar` clears `side.limit` so the next visible `UI:RefreshSidebar` sizes the controls. Run `lua5.1 tests/customize.lua` for Layout → Back, reselecting a constrained width, undo and reload, and `lua5.1 tests/settings.lua` for resizing from the game menu.
 - **Starting whispers.** `startWhispers` and `hideWhispers` default to on independently. In `ui/Contacts.lua`, use secure post-hooks on `ChatFrameUtil.ActivateChat` and the edit box’s `UpdateHeader`. Wait for the native parser, recheck focus and restrictions, and use only the resolved character or verified Battle.net target. Preserve conflicting drafts. Run `lua5.1 tests/whispers.lua` for the handoff and fallbacks.
@@ -83,6 +92,7 @@ For live checks, restart the client after changing the TOC, bindings, textures, 
 5. Confirm toast placement, cooldowns, Do Not Disturb, combat summary, pending requests and streamer masking when switching views. Check normal chat fallback with optional filtering. Use only fictional test messages and a disposable character to check private mode, pending echoes, clear and delete across reloads.
 
 6. Check the sidebar divider, minimized unread strip, avatar and class colors, native color picker, gradients, large role fonts, Ctrl + wheel, keyboard lists, quoted replies, split drafts and message selection. Verify toast actions, drag, stack, DND, favorite roster transitions and keyword sounds. Test privacy, selective cleanup, undo and settings code transfer between disposable characters.
+7. After an update, check the version, date and notes on login. Close the window, reload and switch characters on the same account. Confirm it stays closed. Reopen with `/itell changelog` and **Tools → Changelog**, then check Older, Newer, text wrapping, dragging and Escape.
 
 ## Packaging and releases
 
@@ -94,8 +104,8 @@ sh tools/package.sh
 
 The script packages `HEAD`, verifies the licenses and versions, runs the tests against a temporary extraction and prints the ZIP path. Pass an output directory as the first argument to override the system temporary directory. Keep a single `iTell/` folder with the TOC directly inside. Exclude tests, tools, working notes, logs and player data.
 
-`.github/workflows/ci-cd.yml` tests branch pushes, pull requests and manual builds. Each successful push to `main` uses Git Semantic Version, then `tools/prepare-release.sh` prepares a release commit and annotated tag. The workflow tests the ZIP, pushes both refs atomically and publishes a GitHub Release. Follow the run on the original source commit. Verify the published asset and the updated TOC and README.
+`.github/workflows/ci-cd.yml` tests branch pushes, pull requests and manual builds. Each successful push to `main` uses Git Semantic Version, then `tools/prepare-release.sh` prepares a release commit and annotated tag. The workflow tests the ZIP, pushes both refs atomically and publishes a GitHub Release with the notes from `lua5.1 tools/changelog.lua latest`. Follow the run on the original source commit. Verify the published asset and matching versions in the TOC, README and changelog.
 
 Versioning restarted at `v1.0.0` after `v2.2.2`. Keep all published tags. In the temporary build checkout, `tools/release-version.sh` gives Git Semantic Version a local `ci-v` tag for the nearest release on the first-parent history of `main`. Never publish this temporary tag. CI skips patch numbers taken by releases through `v2.2.2`. Run `bash tests/release.sh` to check the reset, subsequent releases, collisions and retries in a disposable Git repository.
 
-`tools/curseforge.sh` runs the pinned BigWigs Packager for Forever. Keep `.pkgmeta` aligned with the files included by `tools/package.sh`. BigWigs adds a generated changelog. The upload step needs the repository variable `CF_PROJECT_ID` and secret `CF_API_KEY`. Check the logs for an explicit skip when setup is incomplete. Use the manual upload option on tagged `main` for a first upload or a retry after confirming the version is absent on CurseForge. Never commit or log a token.
+`tools/curseforge.sh` runs the pinned BigWigs Packager for Forever. Keep `.pkgmeta` aligned with the files included by `tools/package.sh`. Both ZIPs include the same `CHANGELOG.md` and generated Lua notes. The upload step needs the repository variable `CF_PROJECT_ID` and secret `CF_API_KEY`. Check the logs for an explicit skip when setup is incomplete. Use the manual upload option on tagged `main` for a first upload or a retry after confirming the version is absent on CurseForge. Never commit or log a token.

@@ -74,6 +74,12 @@ click(b.close)
 click(p.tools)
 menu["Undo appearance change"]()
 assert(ui.opts.theme=="iMessage Blue" and not ui.previousAppearance)
+click(p.tools)
+assert(menu.Changelog, "open release notes from settings tools")
+menu.Changelog()
+assert(ui.changelog:IsVisible() and p:IsVisible())
+click(ui.changelog.done)
+assert(p:IsVisible() and not ui.changelog:IsShown())
 
 -- Keep external font roles available even if their provider loads late.
 local path="Interface/AddOns/Paper/Ribbon.otf"
