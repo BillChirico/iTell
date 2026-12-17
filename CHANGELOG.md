@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.7.0 - 2026-12-17
+
 - iTell now shows release notes once per account after each update. If you log in during combat, the window waits until combat ends.
 - Browse earlier releases with /itell changelog or Settings → Tools → Changelog.
 
