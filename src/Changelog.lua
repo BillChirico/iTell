@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.8.2", date="2026-12-17", changes={
+        "Fixed a missed What's New popup after updates. It now waits for the game interface to appear after login or /reload.",
+    }},
     {version="1.8.1", date="2026-12-17", changes={
         "Once you view the latest release notes, the What's New button disappears from the title bar. You can reopen the notes from the lower right of Settings.",
     }},

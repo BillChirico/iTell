@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.8.2 - 2026-12-17
+
 - Fixed a missed What's New popup after updates. It now waits for the game interface to appear after login or /reload.
 
 ## v1.8.1 - 2026-12-17
