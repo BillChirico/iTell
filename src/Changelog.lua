@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.9.1", date="2026-12-17", changes={
+        "Shift-click to insert links is now on by default for all characters. This update turns it on once even if you previously turned it off. You can switch it off again under + or Integration.",
+    }},
     {version="1.9.0", date="2026-12-17", changes={
         "Choose + → Link equipped gear in a whisper to insert an item at the cursor. You can also turn on Shift-click to insert links from the same menu for gear in your bags or on your character.",
     }},

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.9.1 - 2026-12-17
+
 - Shift-click to insert links is now on by default for all characters. This update turns it on once even if you previously turned it off. You can switch it off again under + or Integration.
 
 ## v1.9.0 - 2026-12-17
