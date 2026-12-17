@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.9.2", date="2026-12-17", changes={
+        "Chat → Keep typing after sending is now on by default. This update turns it on once for every character, even if you previously turned it off. iTell remembers any changes you make afterward.",
+    }},
     {version="1.9.1", date="2026-12-17", changes={
         "Shift-click to insert links is now on by default for all characters. This update turns it on once even if you previously turned it off. You can switch it off again under + or Integration.",
     }},
