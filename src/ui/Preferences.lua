@@ -238,7 +238,7 @@ function UI:PreferencesMenu(root, panel)
     end
     tools:CreateButton(ns.L("Export settings"), function() open("export") end)
     tools:CreateButton(ns.L("Import settings"), function() open("import") end)
-    tools:CreateButton(ns.L("Changelog"), function() self:ShowChangelog() end)
+    if panel then tools:CreateButton(ns.L("Changelog"), function() self:ShowChangelog() end) end
     if self.previousAppearance then
         tools:CreateButton(ns.L("Undo appearance change"), function() self:UndoAppearance() end)
     end

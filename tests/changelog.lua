@@ -24,11 +24,8 @@ client.click(window.done)
 client.event("PLAYER_REGEN_ENABLED")
 assert(not window:IsShown(), "leaving combat should not reopen dismissed notes")
 client.click(ui.launcher)
-assert(ui.compose:IsVisible() and ui.whatsNew and ui.whatsNew:IsVisible(),
-    "offer What's New even before the first conversation")
-client.click(ui.whatsNew)
-assert(window:IsVisible() and ui.compose:IsVisible() and not next(ui.store.threads))
-client.click(window.done)
+assert(ui.compose:IsVisible() and not ui.whatsNew:IsVisible(),
+    "the login popup counts as viewing the latest notes")
 client.event("PLAYER_LOGOUT")
 
 -- A reload or switching characters must not repeat a release.
@@ -37,6 +34,8 @@ for i = 1, 2 do
     client, ui = loadClient()
     client.event("PLAYER_LOGIN")
     assert(not ui.changelog, "already seen on this account")
+    client.click(ui.launcher)
+    assert(not ui.whatsNew:IsVisible(), "viewed notes stay out of the title bar across characters")
     client.event("PLAYER_LOGOUT")
 end
 
@@ -53,10 +52,18 @@ ui:Start("Mira Vale")
 ui.input:SetText("Unsent")
 local active = ui.store.active
 client.event("CHAT_MSG_WHISPER", "Hello", "Wren Ash")
+local function left(button) return select(4, button:GetPoint()) end
+for _, width in ipairs({520, 740, 1040}) do
+    ui.frame:SetSize(width, 398)
+    assert(ui.whatsNew:IsVisible() and ui.unread:IsVisible(), "show the button for unseen updates")
+    assert(left(ui.unread) + ui.unread:GetWidth() < left(ui.whatsNew))
+    assert(left(ui.whatsNew) + ui.whatsNew:GetWidth() < left(ui.all))
+end
 client.combat = false
 client.event("PLAYER_REGEN_ENABLED")
 window = ui.changelog
 assert(window and window:IsVisible() and iTellLastSeenVersion == "1.10.0")
+assert(not ui.whatsNew:IsVisible(), "hide the title-bar button as soon as the deferred popup opens")
 assert(not window.newer:IsEnabled() and window.older:IsEnabled())
 assert(window.rows[2].text:GetText() == updates[1].changes[2])
 client.fire(window.scroll, "OnMouseWheel", -1)
@@ -71,15 +78,9 @@ assert(window.rows[2]:IsVisible() and window.release:GetText():find("v1.10.0", 1
 client.click(window.older)
 client.click(window.close)
 assert(not window:IsVisible() and iTellLastSeenVersion == "1.10.0")
-local function left(button) return select(4, button:GetPoint()) end
 for _, width in ipairs({520, 740, 1040}) do
     ui.frame:SetSize(width, 398)
-    assert(ui.whatsNew:IsVisible() and ui.unread:IsVisible())
-    assert(left(ui.unread) + ui.unread:GetWidth() < left(ui.whatsNew))
-    assert(left(ui.whatsNew) + ui.whatsNew:GetWidth() < left(ui.all))
-    client.click(ui.whatsNew)
-    assert(window:IsVisible() and window.rows[1].text:GetText() == "First improvement.")
-    client.click(window.done)
+    assert(not ui.whatsNew:IsVisible() and ui.unread:IsVisible())
     assert(ui.store.active == active and ui.input:HasFocus() and ui.input:GetText() == "Unsent")
     assert(ui.store:Unread() == 1)
 end
@@ -89,33 +90,53 @@ client.click(window.done)
 assert(ui.store.active == active and ui.input:HasFocus() and ui.input:GetText() == "Unsent")
 assert(ui.store:Unread() == 1 and #ui.store.tabs == 2)
 client.click(ui.optionsButton)
-assert(ui.back:IsVisible() and ui.whatsNew:IsVisible())
-assert(left(ui.back) + ui.back:GetWidth() < left(ui.whatsNew))
+assert(ui.back:IsVisible() and not ui.whatsNew:IsVisible() and ui.settings.whatsNew:IsVisible())
 ui.frame:SetSize(520, 398)
-assert(ui.back:IsVisible() and not ui.whatsNew:IsVisible(), "leave room for Back on narrow panels")
+client.click(ui.settings.whatsNew)
+assert(window:IsVisible() and window.rows[1].text:GetText() == "First improvement.")
+client.click(window.done)
+assert(ui.settings.whatsNew:IsVisible() and ui.back:IsVisible())
 client.click(ui.back)
-assert(ui.chat:IsVisible() and ui.whatsNew:IsVisible())
+assert(ui.chat:IsVisible() and not ui.whatsNew:IsVisible() and not ui.settings.whatsNew:IsVisible())
 client.click(ui.historyButton)
 ui:CloseWhere(function() return true end)
-assert(ui.history:IsVisible() and not ui.back:IsVisible() and ui.whatsNew:IsVisible())
+assert(ui.history:IsVisible() and not ui.back:IsVisible() and not ui.whatsNew:IsVisible())
 client.event("PLAYER_LOGOUT")
 
 -- A rollback must not replace a newer marker, even on a manual open.
 client, ui = loadClient({updates[2]})
 client.event("PLAYER_LOGIN")
 assert(not ui.changelog)
+client.click(ui.launcher)
+assert(not ui.whatsNew:IsVisible(), "a rollback must not advertise an older release")
 SlashCmdList.ITELL("changelog")
 assert(ui.changelog:IsVisible() and iTellLastSeenVersion == "1.10.0")
 assert(not ui.changelog.older:IsEnabled() and not ui.changelog.newer:IsEnabled())
 
--- A manual open also satisfies an outstanding automatic notification.
-iTellLastSeenVersion = {}
-client, ui = loadClient(updates)
-client.combat = true
-client.event("PLAYER_LOGIN")
-SlashCmdList.ITELL("changelog")
-client.click(ui.changelog.done)
-client.combat = false
-client.event("PLAYER_REGEN_ENABLED")
-assert(not ui.changelog:IsShown() and iTellLastSeenVersion == "1.10.0")
+-- Each manual entry point consumes the pending update without a second popup.
+for _, via in ipairs({"header", "settings", "command"}) do
+    iTellLastSeenVersion = {}
+    client, ui = loadClient(updates)
+    client.combat = true
+    client.event("PLAYER_LOGIN")
+    ui:Start("Mira Vale")
+    ui.input:SetText("Unsent")
+    assert(ui.whatsNew:IsVisible())
+    if via == "header" then
+        client.click(ui.whatsNew)
+        assert(ui.input:HasFocus() and ui.input:GetText() == "Unsent")
+    elseif via == "settings" then
+        client.click(ui.optionsButton)
+        assert(not ui.whatsNew:IsVisible(), "avoid duplicate buttons in settings")
+        client.click(ui.settings.whatsNew)
+    else
+        SlashCmdList.ITELL("changelog")
+    end
+    assert(ui.changelog:IsVisible() and not ui.whatsNew:IsVisible())
+    client.click(ui.changelog.done)
+    if via == "settings" then client.click(ui.back) end
+    client.combat = false
+    client.event("PLAYER_REGEN_ENABLED")
+    assert(not ui.changelog:IsShown() and not ui.whatsNew:IsVisible() and iTellLastSeenVersion == "1.10.0")
+end
 print("changelog: installed notes, account updates, combat, browsing, scroll, focus and rollback passed")

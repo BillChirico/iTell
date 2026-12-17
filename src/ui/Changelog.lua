@@ -2,8 +2,10 @@ local _, ns = ...
 local UI = ns.UI
 
 -- Keep the highest version shown on this account, even across rollbacks.
-local function isUpdate(version)
+function UI:HasUnseenChangelog()
+    local version = ns.changelog[1].version
     local seen = iTellLastSeenVersion
+    if seen == version then return false end
     if type(seen) ~= "string" or not seen:match("^%d+%.%d+%.%d+$") then return true end
     local previous = seen:gmatch("%d+")
     for part in version:gmatch("%d+") do
@@ -11,6 +13,13 @@ local function isUpdate(version)
         if a ~= b then return a > b end
     end
     return false
+end
+
+function UI:ChangelogButton(parent, x, y)
+    local button = self:Button(parent, x, y, 106, 27, "What's New", function() self:ShowChangelog() end,
+        "What's new in iTell")
+    self:Style(button, "active", "ink")
+    return button
 end
 
 local function scrollTo(window, offset)
@@ -122,8 +131,7 @@ function UI:RenderChangelog(index)
 end
 
 function UI:ShowChangelog(automatic)
-    local version = ns.changelog[1].version
-    local update = isUpdate(version)
+    local update = self:HasUnseenChangelog()
     if automatic and not update then return end
     if automatic and InCombatLockdown() then
         self.changelogPending = true
@@ -133,5 +141,8 @@ function UI:ShowChangelog(automatic)
     self.changelog = self.changelog or build(self)
     self:RenderChangelog(1)
     self.changelog:Show()
-    if update then iTellLastSeenVersion = version end
+    if update then
+        iTellLastSeenVersion = ns.changelog[1].version
+        self.whatsNew:Hide()
+    end
 end

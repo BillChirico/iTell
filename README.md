@@ -25,7 +25,9 @@ By default, iTell opens new whispers and hides captured incoming and outgoing wh
 
 The first time you log in after installing or updating iTell, a window shows the installed version, release date and latest changes. It opens once per WoW account for that version. If you log in during combat, it waits until combat ends.
 
-Click **What's New** in the iTell title bar, just left of the overlapping squares, to reopen the notes. On narrow panels where **Back** takes that space, return to chat or use **Settings → Tools → Changelog** or `/itell changelog`.
+The **What's New** button in the title bar disappears as soon as you view the latest notes, including when they open automatically. It stays hidden across reloads and characters until the next update.
+
+To read the notes again, click **What's New** at the lower right of any iTell settings page. This works in both `/it options` and **Menu → Options → AddOns → iTell**. You can also type `/itell changelog`.
 
 Use **Older** and **Newer** to browse releases, or read the [changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
 

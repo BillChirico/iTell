@@ -213,7 +213,8 @@ function UI:ColorEditor(bar)
 end
 
 function UI:BuildColorEditor(panel)
-    local bar = self:Frame(panel,16,265,488,36)
+    -- Colors has five choices. Use the sixth row for the editor, above the footer buttons.
+    local bar = self:Frame(panel,16,242,488,32)
     panel.custom, bar.index = bar,1
     bar.role = self:Button(bar,0,0,146,32,"",function(b)
         MenuUtil.CreateContextMenu(b,function(_,root)
@@ -375,6 +376,7 @@ function UI:BuildOptions(p)
     end
     p.resetLook = self:Button(p, 172, 276, 176, 28, "Reset appearance", function() self:ResetAppearance() end)
     p.testToast = self:Button(p, 160, 276, 200, 28, "Test notification", function() self:TestNotification() end)
+    p.whatsNew = self:ChangelogButton(p, 398, 276)
     p.privacy = self:Text(p, 12, 209, 496, 32, "Saved history will be cleared at logout or reload.", 13, "ink", "CENTER")
     p.tip = self:Text(p, 10, 306, 500, 32, "", 12, "soft", "CENTER")
 end

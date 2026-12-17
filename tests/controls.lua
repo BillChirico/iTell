@@ -32,6 +32,7 @@ end
 local slash = SlashCmdList.ITELL
 slash("Mira Vale")
 click(ui.all)
+assert(not menu["Settings tools"].Changelog, "keep changelog actions inside the settings window")
 menu["Show tabs"]()
 assert(ui.tabs[1]:IsVisible() and not ui.side:IsVisible())
 local mira=s.active

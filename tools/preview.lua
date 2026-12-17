@@ -206,6 +206,8 @@ local function scene(name, theme, setup)
     -- Use the compact tab layout for the narrow previews.
     iTellDB = {options={theme=theme,opacity=100,motion=false,layout="tabs"}}
     local ns = client.load()
+    -- Show the normal workspace after reading this release's notes.
+    iTellLastSeenVersion = ns.changelog[1].version
     -- The real client uses seven textured regions per rounded rectangle.
     -- Preserve its current sizing, radius and tint as one SVG shape.
     local round = ns.UI.Round

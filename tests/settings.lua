@@ -21,6 +21,11 @@ assert(not canvas:IsVisible())
 canvas:Show()
 local ui, menu = ns.ui, ns.ui.menuSettings
 assert(menu:IsVisible() and not ui.frame:IsShown())
+click(ui.changelog.done)
+assert(menu.whatsNew and menu.whatsNew:IsVisible(), "keep What's New in game settings after viewing")
+click(menu.whatsNew)
+assert(ui.changelog:IsVisible() and not ui.frame:IsShown())
+click(ui.changelog.done)
 assert(menu.controls[1].value:GetText() == "Never")
 choose(menu.controls[2], "Bell")
 assert(#client.sounds == 1 and client.sounds[1] == 12889)
@@ -114,6 +119,11 @@ local function right(w) return left(w) + w:GetWidth() end
 local function top(w) return -select(5, w:GetPoint()) end
 local function bottom(w) return top(w) + w:GetHeight() end
 for _, panel in ipairs({second.ui.settings, second.ui.menuSettings}) do
+    local news = panel.whatsNew
+    assert(news:IsVisible() and not second.ui.whatsNew:IsVisible())
+    assert(right(news) <= right(panel.tools) and bottom(news) < top(panel.example))
+    assert(top(news) > bottom(panel.controls[6].frame) and top(news) > bottom(panel.custom))
+    assert(left(news) > right(panel.resetLook) and left(news) > right(panel.testToast))
     local buttons = {panel.lookup, panel.changed, panel.preview, panel.tools}
     assert(left(panel.prev) == left(panel.lookup) and right(panel.next) == right(panel.tools),
         "align both toolbar rows with the settings list")
@@ -144,6 +154,10 @@ for _, panel in ipairs({second.ui.settings, second.ui.menuSettings}) do
     local previous = panel.category
     panel.lookup:SetText("sidebarWidth")
     assert(panel.results:GetText() == "1 setting" and not panel.categories[previous]:IsVisible())
+    late.click(news)
+    assert(second.ui.changelog:IsVisible())
+    late.click(second.ui.changelog.done)
+    assert(news:IsVisible() and panel.lookup:GetText()=="sidebarWidth")
     assert(panel.clear:IsVisible() and panel.clear:GetParent() == panel.lookup)
     assert(right(panel.clear) <= panel.lookup:GetWidth() and panel.lookup._insets[2] >= panel.lookup:GetWidth()-left(panel.clear))
     late.click(panel.clear)

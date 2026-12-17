@@ -6,9 +6,9 @@ Three friends whisper just as the tank pulls. Your cursor stays put and your rep
 
 **Get started.** Restart WoW Forever after installing. Click the speech bubble or type `/it`, then click the pencil to start a whisper.
 
-**What's New** in the title bar opens the latest release notes without leaving your chat. Use **Older** and **Newer** to browse past updates.
+The **What's New** button disappears from the title bar once you view an update. Reopen the notes from the lower right of any iTell settings page. Use **Older** and **Newer** to browse past updates.
 
-![The What's New button above a Midnight sidebar with class-colored names, availability dots and unread counts beside a chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+![The Midnight sidebar with class-colored character and Battle.net names, availability dots and unread counts beside a chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Find your conversations
 
@@ -91,7 +91,7 @@ Who suggested meeting on the boat to Booty Bay? Click the **clock** and search f
 
 Open `/it options` or **Menu → Options → AddOns → iTell**. Each window remembers its last page. Use the arrows beside the categories to browse **23 pages**, or type in **Search settings** to search all **107 settings**.
 
-![Orchid appearance settings with the category bar above Search settings, Changed, Preview and Tools.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
+![Orchid appearance settings with What's New at the lower right beside Reset appearance.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
 
 - **Review your changes.** Choose **Changed** to see settings that differ from their defaults. Combine it with a search to narrow the list. The top bar shows the match count and arrows to page through results.
 - **Clear a search or reset a setting.** Click × inside the search box or press Escape there to clear both filters and return to your category. Click × beside a setting to reset only that setting.

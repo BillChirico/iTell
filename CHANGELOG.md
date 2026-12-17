@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Once you view the latest release notes, the What's New button disappears from the title bar. You can reopen the notes from the lower right of Settings.
+
 ## v1.8.0 - 2026-12-17
 
 - Click What's New in the iTell title bar to read release notes without leaving your conversation.
