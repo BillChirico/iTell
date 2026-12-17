@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.8.0", date="2026-12-17", changes={
+        "Click What's New in the iTell title bar to read release notes without leaving your conversation.",
+    }},
     {version="1.7.0", date="2026-12-17", changes={
         "iTell now shows release notes once per account after each update. If you log in during combat, the window waits until combat ends.",
         "Browse earlier releases with /itell changelog or Settings → Tools → Changelog.",

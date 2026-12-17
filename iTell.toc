@@ -2,7 +2,7 @@
 ## Title: iTell
 ## Author: Bill Chirico
 ## Notes: Manage character and Battle.net whispers in a searchable sidebar or tabs, with customizable alerts and local history.
-## Version: 1.7.0
+## Version: 1.8.0
 ## Category: Chat & Communication
 ## IconTexture: Interface\AddOns\iTell\media\textures\Logo.tga
 ## SavedVariables: iTellLastSeenVersion

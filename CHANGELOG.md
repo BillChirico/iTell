@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.8.0 - 2026-12-17
+
 - Click What's New in the iTell title bar to read release notes without leaving your conversation.
 
 ## v1.7.0 - 2026-12-17
