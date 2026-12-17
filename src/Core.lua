@@ -144,6 +144,7 @@ local function received(peer, text, sent, senderGUID)
     end
     local thread = store:Add(peer, text, sent, item)
     local reading = ui.chat:IsVisible() and store.active == thread
+    local gameCue
     if sent then
         stats.echoes = stats.echoes + 1
         thread.request, thread.accepted = nil, true
@@ -158,11 +159,12 @@ local function received(peer, text, sent, senderGUID)
         -- An incoming character whisper can identify a sender outside the roster.
         -- Keep only the public class token on the in-memory thread.
         if not thread.tag and not thread.whisperClass then thread.whisperClass = ns.PlayerClass(senderGUID) end
-        local opened = ui:Notify(thread, first, reading and ui:AtEnd())
+        local opened
+        opened, gameCue = ui:Notify(thread, first, reading and ui:AtEnd())
         local line = thread.lines[#thread.lines]
         if thread.request and not line.private then line.request, thread.retainedRequest = true, true end
         if not thread.request then store.lastSender = thread end
-        if opened then return true end
+        if opened then return true, gameCue end
     end
     if reading then
         ui:UpdateRecipient(thread)
@@ -171,7 +173,7 @@ local function received(peer, text, sent, senderGUID)
     if ui.history:IsVisible() then ui:Results() end
     if ui.notifications:IsVisible() then ui:RefreshNotifications() end
     ui:UpdateTabs()
-    return not thread.request
+    return not thread.request, gameCue
 end
 
 -- The native filter may run before or after our event frame, once per chat
@@ -190,19 +192,28 @@ local function capture(filter, event, ...)
         return false
     end
     local id = event .. ":" .. line .. ":" .. peer.key
-    if seen[id] then
-        local item = seen[id]
-        if not filter then
-            if item.event then stats.repeats = stats.repeats + 1 end
-            item.event = true
-        end
-        return item.captured
+    local item = seen[id]
+    if not item then
+        item = {}
+        item.captured, item.gameCue = received(peer, text, sent, senderGUID)
+        if recent[cursor] then seen[recent[cursor]] = nil end
+        recent[cursor], seen[id] = id, item
+        cursor = cursor % 256 + 1
     end
-    local captured = received(peer, text, sent, senderGUID)
-    if recent[cursor] then seen[recent[cursor]] = nil end
-    recent[cursor], seen[id] = id, {captured=captured, event=not filter}
-    cursor = cursor % 256 + 1
-    return captured
+    if not filter then
+        if item.event then stats.repeats = stats.repeats + 1 end
+        item.event = true
+    elseif item.captured and not sent and not item.filtered then
+        -- Filtering skips WoW's normal reply-target update. Use the same
+        -- public, unmodified target once even with multiple chat windows.
+        item.filtered = true
+        local _, sender = ...
+        if type(sender) == "string" and sender ~= "" and ChatFrameUtil and ChatFrameUtil.SetLastTellTarget then
+            pcall(ChatFrameUtil.SetLastTellTarget, sender, peer.tag and "BN_WHISPER" or "WHISPER")
+        end
+        if item.gameCue then ns.ui:WhisperCue() end
+    end
+    return item.captured
 end
 
 local function filterWhisper(_, event, ...)

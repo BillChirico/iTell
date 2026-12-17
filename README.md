@@ -24,10 +24,10 @@ Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico
 
 1. Put `iTell.toc`, `Bindings.xml`, `src/` and `media/` directly inside `_forever_/Interface/AddOns/iTell/`. Keep their subfolders intact. If you downloaded the GitHub source ZIP, rename the extracted `iTell-main` folder to `iTell` so its name matches the TOC.
 2. Restart WoW Forever after installation. Enable **iTell** in the character selection screen's AddOns list.
-3. Click the floating speech bubble or type `/itell` or `/it`. The pencil opens a new conversation. Enter a full character name or use your current player target. Open chat selects the character without sending anything.
+3. Left-click the floating speech bubble or type `/itell` or `/it` to open iTell. Right-click the bubble to open settings. The pencil lets you choose a recipient by name or use your current player target.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
-By default, iTell leaves Blizzard's chat and reply bindings intact. The optional integrations are off until you enable them. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, turn off its messenger or set **iTell → Alerts → Open for incoming whispers** to **Never**.
+By default, iTell opens new whispers and hides captured incoming and outgoing whispers in WoW chat. You can change each behavior separately under **Integration**. Upgrading keeps your character’s saved choices, including the previous floating button and chat visibility settings. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, disable its messenger or turn off the overlapping options in iTell.
 
 ## Conversations
 
@@ -43,7 +43,9 @@ By default, iTell leaves Blizzard's chat and reply bindings intact. The optional
 
 **Switch conversations.** Use `/it switch`, type a few letters and press Enter to open a matching conversation. `/it last` switches back. In the contact, history or notification search box, use Up and Down to select a row and Enter to open it. The **Shortcuts** page controls arrow navigation.
 
-**Whisper from WoW chat.** By default, when WoW reports a character or Battle.net whisper you sent through regular chat, iTell opens that conversation and scrolls to the message. It leaves your drafts intact and its reply box unfocused. This works even when incoming popups are off. Set **Shortcuts → Follow WoW chat sends** to **When open** or **Never** to limit switching. Streamer mode prevents the automatic switch.
+**Start from WoW.** Choose **Whisper** on a player or Battle.net friend, use Reply, or type `/w First Surname ` with a space after the name. Once WoW resolves the recipient, iTell opens the conversation and focuses the reply box. Review the draft and press Enter or click Send. Turn off **Integration → Start whispers in iTell** to keep typing in WoW chat.
+
+**Send from WoW chat.** For a whisper sent through regular chat, **Shortcuts → Follow WoW chat sends** controls whether iTell switches to the recipient after WoW reports the send. The default is **Always**. Choose **When open** or **Never** to limit switching. This leaves your draft intact and the reply box unfocused.
 
 **Start a whisper.** Click the pencil. Choose Recent, Favorites, Friends (online), Battle.net, Guild or Group. Enter a full character name, a known friend’s full BattleTag or part of a name to find a suggestion. Press Tab to open the first suggestion, click a row to select a particular contact, or choose **Use current target**. Check the recipient before sending. Character and Battle.net conversations stay separate. iTell rechecks the full BattleTag when sending.
 
@@ -138,7 +140,7 @@ Type a keyword into **Search settings**. Choose **Changed** to limit results to 
 | Time | Always visible, hover, after a pause or relative timestamps, day labels and item link tooltips |
 | Notifications and Toasts | Alert frequency, combat summary, favorites, requests, Do Not Disturb and compact alerts |
 | Contacts and Details | Name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
-| Integration | Optional chat filtering, modifier-click player links, player and friends menus, Shift-click link insertion and character social actions |
+| Integration | Hide captured whispers in chat, start whispers in iTell, modifier-click player links, player and friend menus, Shift-click link insertion and character social actions |
 | Layout | Sidebar or tabs, sidebar width, edge snapping, minimized unread strip, launcher icon and border |
 | Shortcuts | Follow ordinary chat sends, pulse on new whispers, keyboard list navigation |
 | Focus and Toast layout | Automatic DND, quiet hours, stacking, dragging, hover pause and favorite login alerts |
@@ -152,9 +154,11 @@ Select **Appearance → Browse** beside Color theme for a gallery or beside Font
 
 Open **Appearance → Font** to choose Open Sans (the default), Open Sans SemiBold, Liberation Sans, Game UI or Game chat. Scroll down for fonts available through WoW and any enabled add-ons that share fonts through LibSharedMedia. The list refreshes each time you open it. Changing the font keeps your message size. If the chosen font is missing at login, iTell uses Open Sans. Bundled font licenses are in `media/fonts/`.
 
-The floating button starts with a white speech bubble and defaults to **When minimized**. **Always**, **Only with unread** and **Hidden** are also available. The minimap’s AddOn Compartment entry is independent. Layout can show an unread strip while minimized. With snapping enabled, drag the window or launcher close to an edge or corner to align it. iTell checks saved positions after a display or scale change. If you hide both, type `/it`. Choosing a sound previews it. **Game sound only** disables the extra sound.
+**Alerts → Floating button** defaults to **Always**, so the speech bubble stays visible while iTell is open. Right-click the bubble or its unread count for settings. You can also choose **When minimized**, **Only with unread** or **Hidden**. The minimap’s AddOn Compartment entry is independent. Layout can show an unread strip while minimized. With snapping enabled, drag the window or launcher close to an edge or corner to align it. iTell checks saved positions after a display or scale change. If you hide both, type `/it`.
 
-All integrations depend on available client APIs. The optional chat filter suppresses captured whisper events with usable line IDs and leaves unrecognized, restricted or unconfirmed events in the game's hands. It is inactive in streamer mode. Shift-click inserts links only while the iTell reply box has focus. The social menu can offer Invite to group, Add friend and Ignore player for characters. These actions affect the game when selected.
+**Integration → Hide captured whispers in chat** is on by default. Turn it off to show whispers in both places. iTell hides only whispers it can capture with a usable line ID. Requests, ignored contacts, restricted messages and unverified recipients stay with WoW. Choosing a sound previews it. **Game sound only** keeps the usual whisper cue for eligible hidden messages, subject to the game cooldown and iTell’s alert settings.
+
+All integrations depend on available client APIs. Streamer mode pauses chat filtering, whisper handoff and automatic switching. If WoW and iTell both have unsent text for the same recipient, WoW keeps its draft open and iTell preserves yours. Shift-click inserts links only while the iTell reply box has focus. The social menu can offer Invite to group, Add friend and Ignore player for characters. These actions affect the game when selected.
 
 ## Privacy and retention
 

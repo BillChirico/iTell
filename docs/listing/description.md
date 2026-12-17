@@ -46,7 +46,9 @@ Click the pencil to browse recent contacts, favorites, friends, Battle.net, guil
 
 Character and Battle.net chats stay separate. iTell verifies your friend’s full BattleTag again when you send.
 
-**Sending from WoW chat?** By default, iTell opens the recipient’s conversation when WoW reports the outgoing whisper, without focusing iTell’s reply box. Set **Shortcuts → Follow WoW chat sends** to **When open** or **Never** to limit switching. Streamer mode prevents it.
+**Start from WoW.** Choose Whisper on a player or Battle.net friend, use Reply, or type `/w` and a full character name followed by a space. Once WoW selects a recipient, iTell opens the conversation and focuses the reply box. Under **Integration**, you can turn **Start whispers in iTell** and **Hide captured whispers in chat** on or off independently. Both default to on. Upgrading preserves saved settings.
+
+For messages sent through WoW chat, set **Shortcuts → Follow WoW chat sends** to **When open** or **Never** to limit automatic switching after sending. Streamer mode pauses switching, chat filtering and opening new whispers from WoW.
 
 - **Quick replies.** Click **+** to insert a reply at the cursor. Start with six and customize up to eight under **Edit replies**.
 - **Quotes and selections.** Right-click a line and choose **Reply to message**. Click the quote to jump to the original or × to cancel. **Select messages** lets you copy several lines in order or delete them locally.
@@ -92,11 +94,11 @@ Open `/it options` or **Menu → Options → AddOns → iTell**. Each window rem
 - **Review your changes.** Choose **Changed** to see settings that differ from their defaults. Combine it with a search to narrow the list. The top bar shows the match count and arrows to page through results.
 - **Clear a search or reset a setting.** Click × inside the search box or press Escape there to clear both filters and return to your category. Click × beside a setting to reset only that setting.
 - **Try 14 themes.** Match your class color or build a palette with hex colors. Try gradients, patterns, portraits, bubble shapes, relative timestamps or compact text. **Preview** shows a sample chat. **Tools → Undo appearance change** reverses your last visual edit.
-- **Fit your screen.** Drag the lower-right corner to resize. Under **Layout**, enable edge snapping or choose a launcher icon. Hide the floating button and minimap entry independently.
+- **Fit your screen.** Drag the lower-right corner to resize. Under **Layout**, enable edge snapping or choose a launcher icon. **Alerts → Floating button** defaults to **Always**. Right-click the button or its unread count for settings. Hide the floating button and minimap entry independently.
 - **Adjust readability.** Browse game and add-on fonts for messages, names, tabs and timestamps. Try high contrast, reduced motion or Ctrl + mouse wheel to resize message text.
 - **Save a profile** or try Raiding, Social, Minimal or Streaming under **Tools → Profiles**. Copy a code from **Tools → Export settings** into **Import settings** on another character. Messages, contacts, quick replies, keywords and privacy choices stay out of the code.
 
-Ten shortcuts under **Key Bindings → iTell** start unbound. Optional integrations include player and friend menus, modifier-clicking names, Shift-clicking links into drafts and hiding duplicate whispers in Blizzard chat where supported.
+Ten shortcuts under **Key Bindings → iTell** start unbound. Optional integrations include player and friend menus, modifier-clicking names and Shift-clicking links into drafts.
 
 Spanish clients in Spain and Mexico use translated navigation, common message actions and history labels. Other text falls back to English.
 

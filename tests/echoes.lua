@@ -1,6 +1,9 @@
 local c = dofile("tests/client.lua")
-local filters, calls, timers = {}, {}, {}
-ChatFrameUtil = { AddMessageEventFilter=function(event, cb) filters[event] = cb end }
+local filters, calls, timers, replies = {}, {}, {}, {}
+ChatFrameUtil = {
+    AddMessageEventFilter=function(event, cb) filters[event] = cb end,
+    SetLastTellTarget=function(name, kind) replies[#replies+1] = {name, kind} end,
+}
 C_ChatInfo = { SendChatMessage=function(text, channel, language, who)
     calls[#calls+1] = {text, who}
     return text ~= "no"
@@ -70,14 +73,17 @@ end
 local function deliver(line)
     c.event(event, "Hello", peer, "", "", "", "", "", 0, 0, "", line)
 end
-assert(not capture(12) and not s.threads[t.key])
-s:Set("hideWhispers", true)
-assert(capture(12) and capture(12))
+assert(capture(12) and capture(12), "hide captured whispers in each chat window by default")
 deliver(12)
 deliver(13)
 assert(capture(13))
 t = s.threads[t.key]
 assert(#t.lines==2 and t.unread==2 and s.lastSender==t)
+assert(#replies==2 and replies[2][1]==peer and replies[2][2]=="WHISPER",
+    "update WoW's reply target once for each hidden whisper, in either event order")
+s:Set("hideWhispers", false)
+assert(not capture(14) and #t.lines==2, "the opt-out leaves the native chat event alone")
+s:Set("hideWhispers", true)
 assert(not capture(nil) and not capture(0))
 deliver(nil)
 deliver(nil)
@@ -128,4 +134,19 @@ assert(not ui.frame:IsShown() and #t.lines==lines, "duplicate confirmation must 
 s:Set("streamer", true)
 echo("Hidden")
 assert(not ui.frame:IsShown() and #t.lines==lines+1)
+assert(#replies==2, "requests, skipped lines and outgoing echoes must not replace the reply target")
+
+s:Set("streamer", false)
+s:Set("strangers", "normal")
+C_BattleNet = {GetAccountInfoByID=function(id)
+    if id==7 then return {battleTag="Robin#1278", bnetAccountID=id} end
+end}
+local bn = "CHAT_MSG_BN_WHISPER"
+local function battle(eventName, id, line)
+    return filters[eventName](nil,eventName,"Hello","Robin","","","","","",0,0,"",line,"",id)
+end
+assert(not battle(bn,8,51) and #replies==2)
+assert(battle(bn,7,52) and battle(bn.."_INFORM",7,53))
+assert(#replies==3 and replies[3][1]=="Robin" and replies[3][2]=="BN_WHISPER")
+assert(#s.threads["bn:robin#1278"].lines==2)
 print("echoes: native chat, status, privacy, late echoes, duplicate IDs and optional chat filtering passed")

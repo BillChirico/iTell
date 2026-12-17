@@ -42,7 +42,8 @@ ns.RegisterGroup({ "Details",
 })
 
 ns.RegisterGroup({ "Integration",
-    { "hideWhispers", "Hide captured whispers in chat", { false, true } },
+    { "hideWhispers", "Hide captured whispers in chat", { true, false } },
+    { "startWhispers", "Start whispers in iTell", { true, false } },
     { "nameClick", "Open from player links", { "off", "alt", "ctrl", "shift" },
         { "Off", "Alt-click", "Ctrl-click", "Shift-click" } },
     { "socialMenus", "Add iTell to player menus", { false, true } },

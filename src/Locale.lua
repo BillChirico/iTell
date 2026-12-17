@@ -44,6 +44,7 @@ if locale == "esES" or locale == "esMX" then
         ["Tabs"]="Pestañas", ["Sidebar"]="Lista lateral", ["Show sidebar"]="Mostrar lista lateral",
         ["Show tabs"]="Mostrar pestañas", ["Close tab"]="Cerrar pestaña", ["Mark as read"]="Marcar como leído",
         ["Right-click for options • Middle-click to close"]="Clic derecho para ver opciones • Clic central para cerrar",
+        ["Left-click to toggle • Drag to move\nRight-click for settings"]="Clic izquierdo para abrir o cerrar • Arrastra para mover\nClic derecho para ver ajustes",
         ["Switch conversation"]="Cambiar de chat", ["Return to previous conversation"]="Volver al chat anterior",
         ["Latest"]="Último", ["Today"]="Hoy", ["Yesterday"]="Ayer", ["Now"]="Ahora",
         ["%d messages"]="%d mensajes", ["%d new"]="%d nuevos", ["%d minutes"]="%d minutos",
@@ -66,6 +67,8 @@ if locale == "esES" or locale == "esMX" then
         ["Message size"]="Tamaño del texto", ["Window size"]="Tamaño de ventana", ["Background opacity"]="Opacidad",
         ["Whisper sound"]="Sonido de susurro", ["Floating button"]="Botón flotante", ["Show minimap icon"]="Icono del minimapa",
         ["Alert frequency"]="Frecuencia de avisos", ["Show availability"]="Mostrar estado",
+        ["Hide captured whispers in chat"]="Ocultar susurros en el chat",
+        ["Start whispers in iTell"]="Iniciar susurros en iTell",
         ["Conversation list"]="Lista de chats", ["Sidebar width"]="Ancho de la lista", ["Split"]="Dividir", ["Join"]="Unir",
         ["Send %d/%d"]="Enviar %d/%d", ["Send failed"]="Error al enviar", ["Reveal conversation"]="Mostrar conversación",
     }

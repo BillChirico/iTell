@@ -3,6 +3,7 @@ function GetLocale() return "esMX" end
 local ns=c.load()
 c.event("ADDON_LOADED","iTell")
 local ui,s=ns.ui,ns.store
+assert(ui.launcher.hint:find("Clic derecho", 1, true), "localize the settings shortcut")
 SlashCmdList.ITELL("options")
 assert(ui.settings.categories[4].caption:GetText()=="Historial","localize history")
 local panel=ui.settings

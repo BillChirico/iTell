@@ -382,6 +382,59 @@ local function menuPeer(context, battleNet)
     return ns.Character(public(context.name))
 end
 
+local function startWhisper(ui, box)
+    if not ui.opts.startWhispers or ui.opts.streamer or ns.Locked() or ui.editor:IsShown()
+        or read(ChatFrameUtil.GetActiveWindow) ~= box or not read(box.HasFocus, box) then return end
+    local kind, target = read(box.GetChatType, box), read(box.GetTellTarget, box)
+    if type(target) ~= "string" or target == "" then return end
+    local peer
+    if kind == "WHISPER" then
+        peer = ns.Character(target)
+    elseif kind == "BN_WHISPER" then
+        peer = ns.BattlePeer(read(BNet_GetBNetIDAccount, target))
+    end
+    if not peer then return end
+    local t = ui.store.threads[peer.key]
+    if t and (t.request or t.ignored) then return end
+
+    -- A sticky whisper may still have the previous target while a new
+    -- command is incomplete. Never move that command or overwrite a draft.
+    local text = read(box.GetText, box)
+    if type(text) ~= "string" or #text > 1024 or text:sub(1,1) == "/"
+        or text:find("|Hcensoredmessage:", 1, true) then return end
+    if text ~= "" and t and ui.store:HasDraft(t) then return end
+    if not pcall(box.ClearChat, box) then return end
+    open(ui, peer)
+    if text ~= "" then ui:InsertDraft(text) end
+end
+
+-- Menus, autocomplete, /w and replies converge on the native header once
+-- WoW has resolved the recipient. Watch each edit box on its first use.
+local function hookWhispers(ui)
+    if not ChatFrameUtil or not ChatFrameUtil.ActivateChat or not C_Timer or not C_Timer.After then return end
+    local hooked = {}
+    pcall(hooksecurefunc, ChatFrameUtil, "ActivateChat", function(box)
+        if not box or hooked[box] or box.isGM or not box.UpdateHeader or not box.ClearChat then return end
+        local pending
+        local function finish()
+            pending = nil
+            if box.setText ~= 1 then startWhisper(ui, box) end
+        end
+        local function check()
+            if pending or not ui.opts.startWhispers or ui.opts.streamer or ns.Locked() then return end
+            local kind = read(box.GetChatType, box)
+            if kind ~= "WHISPER" and kind ~= "BN_WHISPER" then return end
+            pending = true
+            C_Timer.After(0, function()
+                -- OpenChat can defer filling the text until the next OnUpdate.
+                if box.setText == 1 then C_Timer.After(0, finish) else finish() end
+            end)
+        end
+        hooked[box] = pcall(hooksecurefunc, box, "UpdateHeader", check)
+        check()
+    end)
+end
+
 function UI:HookContacts()
     -- Install hooks only once and gate each callback on its own live toggle.
     if Menu and Menu.ModifyMenu then
@@ -400,6 +453,7 @@ function UI:HookContacts()
         end
     end
     if not hooksecurefunc then return end
+    hookWhispers(self)
     if SetItemRef then
         pcall(hooksecurefunc, "SetItemRef", function(link, _, mouse)
             local modifier = self.opts.nameClick

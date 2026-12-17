@@ -8,6 +8,15 @@ function UI:Sound(key)
     pcall(PlaySound, id, "Master")
 end
 
+-- A hidden line never reaches WoW's own sound handler. Use the game
+-- channel and cooldown for "Game sound only", once per filtered line.
+function UI:WhisperCue()
+    if not PlaySound or not SOUNDKIT or not SOUNDKIT.TELL_MESSAGE then return end
+    local now = GetTime and GetTime() or time()
+    if not self.nextCue or now > self.nextCue then pcall(PlaySound, SOUNDKIT.TELL_MESSAGE) end
+    self.nextCue = now + (ChatFrameConstants and ChatFrameConstants.WhisperSoundAlertCooldown or 300)
+end
+
 -- Previews always use the latest incoming line, never an outgoing draft or echo.
 local function latest(t)
     for i = #t.lines, 1, -1 do
@@ -217,10 +226,14 @@ function UI:Notify(t, first, reading)
     local now = GetTime and GetTime() or time()
     local limited = not priority and ((opts.frequency == -1 and not first)
         or (opts.frequency > 0 and t.lastAlert and now - t.lastAlert < opts.frequency))
+    local gameCue
     if not limited then
         ns.stats.alerts = ns.stats.alerts + 1
         t.lastAlert = now
-        if not (combat and opts.quiet) then self:Sound(rule and rule.sound or t.favorite and t.sound) end
+        if not (combat and opts.quiet) then
+            local key = rule and rule.sound or t.favorite and t.sound or opts.sound
+            if key == "off" then gameCue = true else self:Sound(key) end
+        end
         if opts.flash and FlashClientIcon then pcall(FlashClientIcon) end
     end
     if opts.toasts then
@@ -228,8 +241,9 @@ function UI:Notify(t, first, reading)
     elseif not limited and not self.frame:IsShown() and not opts.streamer
         and (opts.popup == "always" or opts.popup == "safe" and not combat) then
         self:ShowThread(t)
-        return true
+        return true, gameCue
     end
+    return nil, gameCue
 end
 
 function UI:AcceptRequest(t)

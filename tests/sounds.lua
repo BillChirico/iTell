@@ -1,4 +1,6 @@
 local client = dofile("tests/client.lua")
+local filters = {}
+ChatFrameUtil = {AddMessageEventFilter=function(event, callback) filters[event] = callback end}
 local ns = client.load()
 client.event("ADDON_LOADED", "iTell")
 local ui, store = ns.ui, ns.store
@@ -30,6 +32,32 @@ local n = #client.sounds
 client.choose(sound, "Game sound only")
 receive()
 assert(store.options.sound == "off" and #client.sounds == n, "game only should be silent")
+
+-- Filtering happens before WoW plays its normal cue. Keep that cue once
+-- per eligible hidden whisper, even when the event frame runs first.
+local now = 100
+function GetTime() return now end
+ChatFrameConstants = {WhisperSoundAlertCooldown=10}
+SOUNDKIT = {TELL_MESSAGE=1234}
+local function hidden(line)
+    local event = "CHAT_MSG_WHISPER"
+    local args = {"Hello", "Wren Ash", "", "", "", "", "", 0, 0, "", line}
+    client.event(event, unpack(args))
+    assert(filters[event](nil, event, unpack(args)) and filters[event](nil, event, unpack(args)))
+end
+hidden(1)
+assert(#client.sounds == n+1 and client.sounds[n+1] == 1234, "preserve the normal cue for hidden whispers")
+hidden(2)
+assert(#client.sounds == n+1, "respect the game sound cooldown")
+now = 120
+store:Set("doNotDisturb", true)
+hidden(3)
+assert(#client.sounds == n+1, "DND silences the cue")
+store:Set("doNotDisturb", false)
+now = 140
+hidden(4)
+assert(#client.sounds == n+2)
+n = #client.sounds
 
 -- Prefer the client's own kit and never let optional audio break whisper delivery.
 SOUNDKIT = { RAID_WARNING = 777 }

@@ -29,7 +29,7 @@ ns.groups = {
         { "sound", "Whisper sound", soundKeys, soundLabels },
         { "quiet", "Silence extra sound in combat", { true, false } },
         { "launcher", "Floating button", { "minimized", "always", "unread", "off" },
-            { "When minimized", "Always", "Only with unread", "Hidden" } },
+            { "When minimized", "Always", "Only with unread", "Hidden" }, default="always" },
         { "flash", "Flash taskbar on whispers", { false, true } },
         { "showMinimapIcon", "Show minimap icon", { true, false } },
     },
