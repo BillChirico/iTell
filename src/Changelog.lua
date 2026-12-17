@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.9.0", date="2026-12-17", changes={
+        "Choose + → Link equipped gear in a whisper to insert an item at the cursor. You can also turn on Shift-click to insert links from the same menu for gear in your bags or on your character.",
+    }},
     {version="1.8.2", date="2026-12-17", changes={
         "Fixed a missed What's New popup after updates. It now waits for the game interface to appear after login or /reload.",
     }},
