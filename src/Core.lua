@@ -315,14 +315,14 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if ns.RestoreFonts then ns.RestoreFonts(ns.ui) end
         ns.ui:UpdateMinimapIcon()
         ns.ui:RefreshContacts(event)
-        ns.ui:ShowChangelog(true)
     elseif event == "PLAYER_LOGOUT" then
         ns.store:Save()
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if ns.ui.changelogPending then ns.ui.changelogPending:Show() end
         ns.ui:CheckNotifications()
         ns.ui:CombatSummary()
-        if ns.ui.changelogPending then ns.ui:ShowChangelog(true) end
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+        if event == "PLAYER_ENTERING_WORLD" then ns.ui:QueueChangelog() end
         ns.ui:CheckNotifications()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ns.ui:ApplyAlerts()

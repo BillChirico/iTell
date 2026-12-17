@@ -130,18 +130,40 @@ function UI:RenderChangelog(index)
     scrollTo(window, 0)
 end
 
-function UI:ShowChangelog(automatic)
-    local update = self:HasUnseenChangelog()
-    if automatic and not update then return end
-    if automatic and InCombatLockdown() then
-        self.changelogPending = true
-        return
-    end
-    self.changelogPending = nil
+-- Startup can close special windows before the player sees them. A child of
+-- UIParent only receives OnUpdate while the interface is shown.
+function UI:QueueChangelog()
+    if self.changelogPending or not self:HasUnseenChangelog() then return end
+    local wait = CreateFrame("Frame", nil, UIParent)
+    self.changelogPending = wait
+    local elapsed
+    wait:SetScript("OnHide", function() elapsed = nil end)
+    wait:SetScript("OnUpdate", function(frame, dt)
+        if UIParent:GetAlpha() == 0 then elapsed = nil return end
+        -- Ignore the first frame's delta, which can include loading time.
+        elapsed = elapsed and elapsed + dt or 0
+        if elapsed < 1 then return end
+        elapsed = nil
+        if InCombatLockdown() then
+            frame:Hide() -- PLAYER_REGEN_ENABLED resumes the wait.
+        else
+            self:ShowChangelog()
+        end
+    end)
+end
+
+function UI:ShowChangelog()
+    if not UIParent:IsVisible() or UIParent:GetAlpha() == 0 then return end
     self.changelog = self.changelog or build(self)
     self:RenderChangelog(1)
     self.changelog:Show()
-    if update then
+    if not self.changelog:IsVisible() then return end
+    if self.changelogPending then
+        self.changelogPending:SetScript("OnUpdate", nil)
+        self.changelogPending:SetScript("OnHide", nil)
+        self.changelogPending = nil
+    end
+    if self:HasUnseenChangelog() then
         iTellLastSeenVersion = ns.changelog[1].version
         self.whatsNew:Hide()
     end

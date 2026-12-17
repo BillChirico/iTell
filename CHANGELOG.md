@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed a missed What's New popup after updates. It now waits for the game interface to appear after login or /reload.
+
 ## v1.8.1 - 2026-12-17
 
 - Once you view the latest release notes, the What's New button disappears from the title bar. You can reopen the notes from the lower right of Settings.

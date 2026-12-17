@@ -24,6 +24,12 @@ function client.event(event, ...)
         if w._events[event] then client.fire(w, "OnEvent", event, ...) end
     end
 end
+function client.update(elapsed)
+    for i = 1, #client.objects do
+        local w = client.objects[i]
+        if w._scripts.OnUpdate and w:IsVisible() then client.fire(w, "OnUpdate", elapsed) end
+    end
+end
 function client.click(w, button)
     assert(w:IsVisible(), "cannot click a hidden widget")
     button = button or "LeftButton"
@@ -163,6 +169,7 @@ function widget:SetFontObject(font) self._fontObject = font end
 function widget:SetJustifyH(mode) self._justifyH = mode end
 function widget:SetTextInsets(...) self._insets = { ... } end
 function widget:SetAlpha(alpha) self._alpha = alpha end
+function widget:GetAlpha() return self._alpha or 1 end
 function widget:SetSpacing(spacing) self._spacing = spacing end
 function widget:SetWordWrap(on) self._wrap = on end
 -- Approximate font metrics for bubble layout and scrolling, ignoring link markup.

@@ -23,7 +23,7 @@ By default, iTell opens new whispers and hides captured incoming and outgoing wh
 
 ## What's new
 
-The first time you log in after installing or updating iTell, a window shows the installed version, release date and latest changes. It opens once per WoW account for that version. If you log in during combat, it waits until combat ends.
+After installing or updating iTell, the **What's New** window opens about a second after the game interface appears on login or `/reload`. It shows the installed version, release date and latest changes once per WoW account for that version. If you're in combat, the window waits until combat ends.
 
 The **What's New** button in the title bar disappears as soon as you view the latest notes, including when they open automatically. It stays hidden across reloads and characters until the next update.
 
