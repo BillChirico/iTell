@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.8.1", date="2026-12-17", changes={
+        "Once you view the latest release notes, the What's New button disappears from the title bar. You can reopen the notes from the lower right of Settings.",
+    }},
     {version="1.8.0", date="2026-12-17", changes={
         "Click What's New in the iTell title bar to read release notes without leaving your conversation.",
     }},
