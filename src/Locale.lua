@@ -37,6 +37,8 @@ if locale == "esES" or locale == "esMX" then
         ["Search chats"]="Buscar chats", ["Search history"]="Ver historial", ["Find contact"]="Buscar contacto",
         ["Search names and messages"]="Buscar nombres y mensajes", ["Use current target"]="Usar objetivo",
         ["Open chat"]="Abrir chat", ["Find in conversation"]="Buscar aquí", ["Quick replies"]="Respuestas rápidas",
+        ["Link gear or insert a quick reply"]="Enlazar equipo o insertar una respuesta rápida",
+        ["Link equipped gear"]="Enlazar objetos equipados", ["Shift-click to insert links"]="Mayús + clic para insertar enlaces",
         ["Quote message"]="Citar mensaje", ["Copy message"]="Copiar mensaje", ["Delete message"]="Borrar mensaje",
         ["Saved messages"]="Mensajes guardados", ["View contact"]="Ver contacto", ["View history"]="Ver historial",
         ["Edit notes"]="Editar notas", ["No personal notes"]="Sin notas", ["Assign group"]="Asignar grupo",

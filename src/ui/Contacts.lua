@@ -465,13 +465,16 @@ function UI:HookContacts()
         end)
     end
     local function insert(link)
-        local t = self.store.active
-        if self.opts.insertLinks and (not IsShiftKeyDown or read(IsShiftKeyDown)) and not ns.Locked()
-            and self.input:IsVisible() and self.input:HasFocus()
-            and t and self:Reveal(t) and type(public(link)) == "string" and not read(ChatFrameUtil and ChatFrameUtil.GetActiveWindow)
-            and link:find("|H", 1, true) and not link:find("|Hcensoredmessage:", 1, true) then
-            self:InsertDraft(link)
+        if not self.opts.insertLinks or not self.input:IsVisible() or not self.input:HasFocus()
+            or ns.Locked() or read(ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow) then return end
+        if IsModifiedClick then
+            if not read(IsModifiedClick, "CHATLINK") then return end
+        elseif not read(IsShiftKeyDown) then
+            return
         end
+        if type(public(link)) ~= "string" or not link:find("|H", 1, true)
+            or link:find("|Hcensoredmessage:", 1, true) then return end
+        self:InsertDraft(link)
     end
     if ChatFrameUtil and ChatFrameUtil.InsertLink then
         pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", insert)

@@ -510,7 +510,7 @@ end
 
 -- Ignore hidden link IDs and texture paths while matching the displayed words.
 function ns.PlainText(text)
-    return (text:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    return (text:gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[%w_]+:", ""):gsub("|r", "")
         :gsub("|T.-|t", ""):gsub("|A.-|a", ""))
 end
 

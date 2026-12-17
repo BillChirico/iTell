@@ -47,7 +47,7 @@ ns.RegisterGroup({ "Integration",
     { "nameClick", "Open from player links", { "off", "alt", "ctrl", "shift" },
         { "Off", "Alt-click", "Ctrl-click", "Shift-click" } },
     { "socialMenus", "Add iTell to player menus", { false, true } },
-    { "insertLinks", "Shift-click to insert links", { false, true } },
+    { "insertLinks", "Shift-click to insert links", { true, false } },
     { "socialActions", "Invite, friend and ignore actions", { false, true } },
     tip="These integrations are optional and depend on the game client.",
 })

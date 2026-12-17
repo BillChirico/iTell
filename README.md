@@ -63,6 +63,10 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Compose.** Click **+** to insert a quick reply at the cursor. iTell includes six replies. Choose **Edit replies** to customize up to eight slots. Save an empty slot to remove a reply. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to submit one line of up to 255 bytes. Accented letters and item links can use more bytes than their visible length.
 
+**Link gear.** Click **+ → Link equipped gear** and choose an item to insert its full link at the cursor. Hover over an item to check its tooltip. You can add text before sending.
+
+To link an item from your bags or character sheet, turn on **Shift-click to insert links** under **+** or **Integration**. Click the reply box, then Shift-click the item. If you changed WoW’s chat-link modifier, use that key instead. The shortcut starts on for new characters. Upgrades keep the saved setting, and the equipped gear menu works with the shortcut turned off.
+
 **Long drafts.** Expand the reply box with the chevron above **+** or enable **Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.

@@ -86,9 +86,15 @@ end
 account.battleTag="FINCH#2345"
 receive(101)
 assert(s.active.tag=="FINCH#2345" and ui.recipient:GetText()=="FINCH#2345")
-ui.input:SetText("hello")
+local blade = "|cffa335ee|Hitem:42001:1900:0:0:0:0:0:0:60|h[Starfall Blade]|h|r"
+ui.input:SetText("Try ")
+ui.input:SetFocus()
+shift=true
+hooks.InsertLink(blade)
+assert(ui.input:GetText()=="Try "..blade and #sends==0, "new characters can Shift-click gear into a draft")
 c.click(ui.send)
-assert(#sends==1 and sends[1][1]==11)
+assert(#sends==1 and sends[1][1]==11 and sends[1][2]=="Try "..blade)
+shift=false
 account.battleTag="Another#2345"
 ui.input:SetText("keep")
 c.click(ui.send)
@@ -99,12 +105,26 @@ c.fire(ui.nameBox,"OnTabPressed")
 local t = s.active
 assert(t.name=="Wren Ash-Stone" and ui.input:HasFocus())
 local link = "|Hitem:1|h[Map]|h"
+s:Set("insertLinks",false)
+shift=true
 hooks.InsertLink(link)
 assert(ui.input:GetText()=="")
 s:Set("insertLinks",true)
+shift=false
 hooks.InsertLink(link)
 assert(ui.input:GetText()=="")
 shift=true
+function IsModifiedClick(binding) return false end
+hooks.InsertLink(blade)
+assert(ui.input:GetText()=="", "respect a remapped chat link modifier")
+shift=false
+function IsModifiedClick(binding) return binding=="CHATLINK" end
+ChatFrameUtil.GetActiveWindow=function() return {} end
+hooks.InsertLink(blade)
+ChatFrameUtil.GetActiveWindow=nil
+hooks.InsertLink(secret)
+hooks.InsertLink("|Hcensoredmessage:1|h[hidden]|h")
+assert(ui.input:GetText()=="")
 hooks.InsertLink(link)
 assert(ui.input:GetText()==link)
 ui.input:ClearFocus()

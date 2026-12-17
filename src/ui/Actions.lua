@@ -87,12 +87,43 @@ function UI:InsertDraft(text)
     return true
 end
 
+local function equippedGear(ui, root, thread)
+    if not GetInventoryItemLink or not thread or not ui:Reveal(thread) or ns.Locked() then return end
+    local gear
+    for slot = INVSLOT_FIRST_EQUIPPED or 1, INVSLOT_LAST_EQUIPPED or 19 do
+        -- Keep the exact item shown, including its enchants and random suffix.
+        local link = ns.Read(GetInventoryItemLink, "player", slot)
+        if type(link) == "string" and link:find("|Hitem:%d+[^|]*|h.-|h")
+            and not link:find("|Hcensoredmessage:", 1, true) then
+            if not gear then
+                gear = root:CreateButton(ns.L("Link equipped gear"))
+                if gear.SetScrollMode then gear:SetScrollMode(360) end
+            end
+            local row = gear:CreateButton(link, function()
+                if ui.store.active == thread and not ns.Locked() then ui:InsertDraft(link) end
+            end)
+            if ui.opts.linkTips and row.SetTooltip then
+                row:SetTooltip(function(tooltip)
+                    if not ns.Locked() then ns.Read(tooltip.SetHyperlink, tooltip, link) end
+                end)
+            end
+        end
+    end
+end
+
 local defaults = {"On my way!", "Give me a minute.", "In a dungeon right now.", "Invite please.", "How much?", "Thanks!"}
 function UI:QuickReplies(button)
     local db, t = self.store.db, self.store.active
     if type(db.replies) ~= "table" then db.replies = {} end
     MenuUtil.CreateContextMenu(button, function(_, root)
-        root:CreateTitle(ns.L("Insert a quick reply"))
+        equippedGear(self, root, t)
+        local field = ns.fields.insertLinks
+        root:CreateCheckbox(ns.L(field[2]), function() return self.opts.insertLinks end, function()
+            self:SetOption(field, not self.opts.insertLinks)
+            if self.opts.insertLinks and self.store.active == t and self.input:IsVisible() then self.input:SetFocus() end
+        end)
+        root:CreateDivider()
+        root:CreateTitle(ns.L("Quick replies"))
         for i = 1, 8 do
             local text = db.replies[i]
             if type(text) ~= "string" or #text > 255 or text:find("[%c|]") then text = defaults[i] or "" end

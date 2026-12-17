@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose + → Link equipped gear in a whisper to insert an item at the cursor. You can also turn on Shift-click to insert links from the same menu for gear in your bags or on your character.
+
 ## v1.8.2 - 2026-12-17
 
 - Fixed a missed What's New popup after updates. It now waits for the game interface to appear after login or /reload.

@@ -2,11 +2,15 @@ local c = dofile("tests/client.lua")
 local click, fire, event = c.click,c.fire,c.event
 local menu
 local function submenu()
-    local items = {}
+    local items = {tips={}}
     function items:CreateButton(title, callback)
         local sub = submenu()
         self[title] = callback or sub
+        function sub:SetTooltip(build) items.tips[title] = build end
         return sub
+    end
+    function items:CreateCheckbox(title, checked, toggle)
+        self[title] = {checked=checked, toggle=toggle}
     end
     function items:CreateTitle() end
     function items:CreateDivider() end
@@ -23,6 +27,7 @@ local function login()
     event("ADDON_LOADED","iTell")
     return ns,ns.ui,ns.store
 end
+iTellDB = {options={insertLinks=false}}
 local ns,ui,s = login()
 local function option(key, value) ui:SetOption(ns.fields[key],value) end
 local function right(i)
@@ -43,6 +48,60 @@ click(ui.editor.save)
 click(ui.quick)
 menu["Let's meet on the dock."]()
 assert(ui.input:GetText()=="Let's meet on the dock." and ui.input:HasFocus() and #mira.lines==0)
+
+-- Upgrades keep the saved shortcut choice. The explicit picker is independent.
+local helm = "|cff0070dd|Hitem:42002:0:0:0:0:0:123:0:60|h[Wind Helm |A:Quality:16:16|a]|h|r"
+local bow = "|cnIQ4:|Hitem:42003:2506:0:0:0:0:0:0:60|h[Moon Bow]|h|r"
+local secret = "|Hitem:99|h[Hidden]|h"
+function issecretvalue(value) return value==secret end
+local equipped = {[1]=helm, [5]=secret, [8]="|Hcensoredmessage:1|h[hidden]|h", [18]=bow}
+function GetInventoryItemLink(unit, slot)
+    if unit=="player" then return equipped[slot] end
+end
+click(ui.quick)
+local gear = assert(menu["Link equipped gear"], "offer equipped gear from the + menu")
+assert(gear[helm], "keep links with icons inside the item name")
+assert(gear[bow] and not gear[secret] and not gear[equipped[8]])
+local tip = {}
+function tip:SetHyperlink(link) self.link=link end
+gear.tips[bow](tip)
+assert(tip.link==bow)
+ui.input:SetText("Use ?")
+function ui.input:Insert(text)
+    local draft = self:GetText()
+    self:SetText(draft:sub(1,4)..text..draft:sub(5))
+end
+gear[bow]()
+ui.input.Insert=nil
+local draft = "Use "..bow.."?"
+assert(ui.input:GetText()==draft and s.drafts[mira.key]==draft and ui.input:HasFocus())
+assert(#mira.lines==0 and not ui:Delivery(mira))
+local shortcut = menu["Shift-click to insert links"]
+assert(not shortcut.checked() and not ui.opts.insertLinks)
+ui.input:ClearFocus()
+shortcut.toggle()
+assert(shortcut.checked() and iTellDB.options.insertLinks and ui.input:GetText()==draft and ui.input:HasFocus())
+local sends = {}
+C_ChatInfo = {SendChatMessage=function(text, channel, _, target)
+    sends[#sends+1] = {text, channel, target}
+end}
+fire(ui.input,"OnEnterPressed")
+assert(#sends==1 and sends[1][1]==draft and sends[1][2]=="WHISPER" and sends[1][3]=="Mira Vale")
+assert(#mira.lines==0 and ui.input:GetText()=="")
+event("CHAT_MSG_WHISPER_INFORM",draft,"Mira Vale")
+assert(#mira.lines==1 and ui.drawn[1].body:GetText()==draft and ui:Delivery(mira)=="Echo received")
+assert(ns.Quote(mira.lines[1].text)=="“Use [Moon Bow]?” ", "hide item quality color codes when quoting a link")
+C_ChatInfo.InChatMessagingLockdown=function() return true end
+gear[helm]()
+click(ui.quick)
+assert(not menu["Link equipped gear"] and ui.input:GetText()=="")
+C_ChatInfo.InChatMessagingLockdown=nil
+ui.input:SetText(string.rep("x",1020))
+gear[helm]()
+assert(ui.error:IsVisible() and ui.input:GetText()==string.rep("x",1020))
+equipped[1],equipped[18]=nil,nil
+click(ui.quick)
+assert(not menu["Link equipped gear"], "skip empty, private and unavailable slots")
 ui.input:SetText(string.rep("é",128))
 assert(ui.bytes:GetText()=="256 / 255 B" and ui.bytes.iTellRole=="red")
 ui.input:SetText("keep my draft")
@@ -66,6 +125,8 @@ right(1)["History and privacy"]["Keep one day"]()
 assert(fern.privacy=="day")
 iTellBinding("reply")
 assert(s.active==fern and ui.recipient:GetText():find("Fern Ash") and ui.input:HasFocus())
+gear[helm]()
+assert(ui.input:GetText()=="", "an old gear menu cannot write to another conversation")
 iTellBinding("next")
 assert(s.active==mira and ui.input:GetText()=="keep my draft")
 iTellBinding("previous")
