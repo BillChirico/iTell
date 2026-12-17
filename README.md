@@ -19,7 +19,7 @@ Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico
 3. Left-click the floating speech bubble or type `/itell` or `/it` to open iTell. Right-click the bubble to open settings. The pencil lets you choose a recipient by name or use your current player target.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
-By default, iTell opens new whispers and hides captured incoming and outgoing whispers in WoW chat. You can change each behavior separately under **Integration**. Upgrading keeps your character’s saved choices, including the previous floating button and chat visibility settings. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, disable its messenger or turn off the overlapping options in iTell.
+By default, iTell opens new whispers and hides captured incoming and outgoing whispers in WoW chat. You can change each behavior separately under **Integration**. Upgrading keeps your character’s floating button and chat visibility settings. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, disable its messenger or turn off the overlapping options in iTell.
 
 ## What's new
 
@@ -65,7 +65,9 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Link gear.** Click **+ → Link equipped gear** and choose an item to insert its full link at the cursor. Hover over an item to check its tooltip. You can add text before sending.
 
-To link an item from your bags or character sheet, turn on **Shift-click to insert links** under **+** or **Integration**. Click the reply box, then Shift-click the item. If you changed WoW’s chat-link modifier, use that key instead. The shortcut starts on for new characters. Upgrades keep the saved setting, and the equipped gear menu works with the shortcut turned off.
+To link an item from your bags or character sheet, click the reply box and Shift-click the item. If you changed WoW’s chat-link modifier, use that key instead.
+
+**Shift-click to insert links** is on by default. When upgrading from v1.9.0 or earlier, iTell turns it on once per character, even if it was off. You can turn it off again under **+** or **Integration**. iTell remembers your choice, and the equipped gear menu still works.
 
 **Long drafts.** Expand the reply box with the chevron above **+** or enable **Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
 

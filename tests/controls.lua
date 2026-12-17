@@ -49,7 +49,11 @@ click(ui.quick)
 menu["Let's meet on the dock."]()
 assert(ui.input:GetText()=="Let's meet on the dock." and ui.input:HasFocus() and #mira.lines==0)
 
--- Upgrades keep the saved shortcut choice. The explicit picker is independent.
+-- Adopt the new shortcut default once. The picker also works after opting out.
+local shortcut = menu["Shift-click to insert links"]
+assert(shortcut.checked() and ui.opts.insertLinks, "enable Shift-click for characters with the old saved default")
+shortcut.toggle()
+assert(not shortcut.checked() and not ui.opts.insertLinks)
 local helm = "|cff0070dd|Hitem:42002:0:0:0:0:0:123:0:60|h[Wind Helm |A:Quality:16:16|a]|h|r"
 local bow = "|cnIQ4:|Hitem:42003:2506:0:0:0:0:0:0:60|h[Moon Bow]|h|r"
 local secret = "|Hitem:99|h[Hidden]|h"
@@ -76,8 +80,6 @@ ui.input.Insert=nil
 local draft = "Use "..bow.."?"
 assert(ui.input:GetText()==draft and s.drafts[mira.key]==draft and ui.input:HasFocus())
 assert(#mira.lines==0 and not ui:Delivery(mira))
-local shortcut = menu["Shift-click to insert links"]
-assert(not shortcut.checked() and not ui.opts.insertLinks)
 ui.input:ClearFocus()
 shortcut.toggle()
 assert(shortcut.checked() and iTellDB.options.insertLinks and ui.input:GetText()==draft and ui.input:HasFocus())
@@ -220,7 +222,17 @@ for line in xml:lines() do
 end
 xml:close()
 assert(n==10)
+option("insertLinks",false)
 event("PLAYER_LOGOUT")
 assert(iTellDB.replies[1]=="Let's meet on the dock." and not iTellDB.drafts)
-assert(#ns.NewStore(iTellDB):Find("temporary")==0)
+local restored = ns.NewStore(iTellDB)
+assert(#restored:Find("temporary")==0)
+assert(restored.options.insertLinks==false, "keep a later opt-out on reload")
+for _, db in ipairs({{}, {options={insertLinks=true}}}) do
+    local store = ns.NewStore(db)
+    assert(store.options.insertLinks)
+    store:Set("insertLinks",false)
+    store:Save()
+    assert(ns.NewStore(db).options.insertLinks==false, "respect opt-outs even if the shortcut started on")
+end
 print("controls: quick replies, menus, pins, drag, idle tabs, privacy and ten bindings passed")

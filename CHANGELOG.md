@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shift-click to insert links is now on by default for all characters. This update turns it on once even if you previously turned it off. You can switch it off again under + or Integration.
+
 ## v1.9.0 - 2026-12-17
 
 - Choose + → Link equipped gear in a whisper to insert an item at the cursor. You can also turn on Shift-click to insert links from the same menu for gear in your bags or on your character.

@@ -52,7 +52,7 @@ Character and Battle.net chats stay separate. iTell verifies your friend’s ful
 
 For messages sent through WoW chat, set **Shortcuts → Follow WoW chat sends** to **When open** or **Never** to limit automatic switching after sending. Streamer mode pauses switching, chat filtering and opening new whispers from WoW.
 
-- **Link gear.** Choose **+ → Link equipped gear** to insert an item in your draft. With **+ → Shift-click to insert links** enabled, click the reply box and Shift-click an item in your bags or on your character sheet.
+- **Link gear.** Click the reply box and Shift-click an item in your bags or on your character sheet. This shortcut is on by default. You can also choose **+ → Link equipped gear**.
 - **Quick replies.** Click **+** to insert a reply at the cursor. Start with six and customize up to eight under **Edit replies**.
 - **Quotes and selections.** Right-click a line and choose **Reply to message**. Click the quote to jump to the original or × to cancel. **Select messages** lets you copy several lines in order or delete them locally.
 - **Long drafts.** Expand the editor above **+**. Over **255 bytes**, choose **Split** to keep links and accented characters intact. Review and click **Send** for each part. **Join** recombines unsent parts.

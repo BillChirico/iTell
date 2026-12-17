@@ -118,6 +118,12 @@ end
 function ns.NewStore(db)
     db = tableOrEmpty(db)
     db.options = tableOrEmpty(db.options)
+    -- Older versions saved Off even for untouched settings. Apply the new
+    -- default once per character so later opt-outs survive reloads.
+    if db.insertLinksMigrated ~= true then
+        db.options.insertLinks = nil
+        db.insertLinksMigrated = true
+    end
     db.launcher, db.window = position(db.launcher), position(db.window)
     local self = setmetatable({
         db=db, options=db.options, drafts={}, threads={}, tabs={}, closed={}, serial=0, private=false,
