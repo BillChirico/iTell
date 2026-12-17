@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- You can now drag anywhere on the top toolbar, including its buttons, to move the iTell window.
+
 ## v1.9.2 - 2026-12-17
 
 - Chat → Keep typing after sending is now on by default. This update turns it on once for every character, even if you previously turned it off. iTell remembers any changes you make afterward.

@@ -142,6 +142,9 @@ end
 function widget:SetResizable(on) self._resizable = on end
 function widget:SetResizeBounds(...) self.bounds = {...} end
 function widget:StartSizing(edge) self.sizing = edge end
+function widget:RegisterForDrag(...) self._drags = {...} end
+function widget:StartMoving() self.moving = true end
+function widget:StopMovingOrSizing() self.moving, self.sizing = nil, nil end
 function widget:IsMouseOver() return self == client.hover end
 function widget:SetWidth(w) self._width = w end
 function widget:SetHeight(h) self._height = h end
@@ -191,7 +194,7 @@ end
 -- Rendering, drag handling and native edit behavior belong to the game.
 for method in ([[
     SetFrameStrata SetFrameLevel SetToplevel SetMovable SetClampedToScreen EnableMouse
-    EnableMouseWheel RegisterForDrag StartMoving StopMovingOrSizing
+    EnableMouseWheel
     SetHighlightTexture UpdateScrollChildRect SetShadowColor SetShadowOffset
     SetNonSpaceWrap SetJustifyV SetAutoFocus SetMaxLetters SetMaxBytes SetMultiLine
     SetCursorPosition HighlightText SetMaxLines SetHyperlinksEnabled SetAltArrowKeyMode

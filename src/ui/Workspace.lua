@@ -223,7 +223,7 @@ function UI:BuildWorkspace()
     strip:Hide()
     self:BuildProfiles()
     self:EnableNavigation()
-    self:EnableSnapping()
+    self:EnablePositionRecovery()
     local enter=self.alertButton:GetScript("OnEnter")
     self.alertButton:SetScript("OnEnter",function(b)
         b.hint=self:DndLabel() or ns.L("Notifications")
@@ -312,14 +312,7 @@ function UI:Snap(frame,key,recover)
     self.store.db[key]={point="BOTTOMLEFT",relative="BOTTOMLEFT",x=x,y=y}
 end
 
-function UI:EnableSnapping()
-    for _,target in ipairs({{self.frame,self.title:GetParent(),"window"},{self.launcher,self.launcher,"launcher"}}) do
-        local move=target[2]:GetScript("OnDragStop")
-        target[2]:SetScript("OnDragStop",function(...)
-            move(...)
-            if self.opts.snap and not self.opts.lock then self:Snap(target[1],target[3]) end
-        end)
-    end
+function UI:EnablePositionRecovery()
     local monitor=CreateFrame("Frame")
     local function recover()
         self:Snap(self.frame,"window",true)

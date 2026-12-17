@@ -196,13 +196,36 @@ assert(ui.all.icon and ui.all.icon._path:match("Tabs%.tga$") and not ui.all.fill
     "the tabs menu should use a standalone icon")
 assert(ui.all.hint:find("Tabs") and ui.back:IsVisible() and ui.unread:IsVisible())
 local function left(button) return select(4,button:GetPoint()) end
+local toolbar = ui.title:GetParent()
 for _,width in ipairs({520,1040}) do
     ui.frame:SetSize(width,398)
+    assert(left(toolbar)==0 and toolbar:GetWidth()==width and toolbar:GetHeight()==44,
+        "drag area should cover the whole toolbar and stop above the tabs")
     assert(left(ui.unread)+ui.unread:GetWidth() < left(ui.back))
     assert(left(ui.back)+ui.back:GetWidth() < left(ui.all), "Back must leave the tabs icon clickable")
     assert(left(ui.alertButton)-left(ui.all) == left(ui.newButton)-left(ui.alertButton),
         "the tabs icon should stay aligned with the header icons when resizing")
 end
+for i,handle in ipairs({toolbar,ui.unread,ui.back,ui.whatsNew,ui.all,ui.alertButton,
+                        ui.newButton,ui.historyButton,ui.optionsButton,ui.minimize}) do
+    assert(handle:IsVisible() and handle._drags and handle._drags[1]=="LeftButton",
+        "the toolbar and each visible button should accept left-button drags")
+    fire(handle,"OnDragStart")
+    assert(ui.frame.moving, "drag the main window from any toolbar control")
+    ui.frame:ClearAllPoints()
+    ui.frame:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",100+i,200)
+    fire(handle,"OnDragStop")
+    assert(not ui.frame.moving and ui.notifications:IsVisible() and s:Unread()==1)
+    assert(s.db.window.point=="BOTTOMLEFT" and s.db.window.x==100+i and s.db.window.y==200,
+        "save the new window position after every drag")
+end
+option("lock",true)
+local saved = s.db.window
+fire(ui.minimize,"OnDragStart")
+assert(not ui.frame.moving)
+fire(ui.minimize,"OnDragStop")
+assert(s.db.window==saved, "a locked drag must leave the saved position alone")
+option("lock",false)
 click(ui.all)
 menu["Mark all as read"]()
 assert(not ui.notices[1]:IsVisible() and s:Unread()==0)

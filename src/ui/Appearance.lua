@@ -17,6 +17,7 @@ function UI:LayoutWindow(w,h)
     self.shadow:Fit(w+4,h+4)
     self.border:Fit(w+2,h+2)
     self.base:Fit(w,h)
+    self.toolbar:SetWidth(w)
     self.editor:SetSize(w,h)
     for _, panel in ipairs({self.settings,self.history,self.compose,self.notifications,self.profile,self.storage}) do
         place(panel,(w-520)/2,44+(h-398)/2)

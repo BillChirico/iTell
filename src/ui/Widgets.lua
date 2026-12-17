@@ -399,20 +399,30 @@ function UI:Position(frame, key)
     end
 end
 
-function UI:Movable(frame, handle, key)
+function UI:Movable(frame, key, ...)
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
     frame:SetFrameStrata("DIALOG")
-    handle:EnableMouse(true)
-    handle:RegisterForDrag("LeftButton")
-    handle:SetScript("OnDragStart", function()
-        if not self.opts.lock then frame:StartMoving() end
-    end)
-    handle:SetScript("OnDragStop", function()
+    local moving
+    local function start()
+        if self.opts.lock then return end
+        moving = true
+        frame:StartMoving()
+    end
+    local function stop()
+        if not moving then return end
+        moving = nil
         frame:StopMovingOrSizing()
         local point, _, relative, x, y = frame:GetPoint()
         self.store.db[key] = {point=point, relative=relative, x=x, y=y}
-    end)
+        if self.opts.snap then self:Snap(frame, key) end
+    end
+    for _, handle in ipairs({...}) do
+        handle:EnableMouse(true)
+        handle:RegisterForDrag("LeftButton")
+        handle:SetScript("OnDragStart", start)
+        handle:SetScript("OnDragStop", stop)
+    end
     self:Position(frame, key)
 end
 

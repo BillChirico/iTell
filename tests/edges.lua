@@ -21,6 +21,7 @@ assert(a.unread==0)
 assert(ui.chat:GetWidth()>=520)
 ui:SetOption(ns.fields.sidebarWidth,280)
 assert(ui.side:GetWidth()==280,"widen default window with selected width")
+assert(ui.title:GetParent():GetWidth()==800, "the toolbar must span both the sidebar and chat")
 ui:SetOption(ns.fields.launchStyle,"Bell")
 ui:SetOption(ns.fields.launchRing,true)
 assert(ui.launcher.icon._path:match("Bell%.tga") and ui.launchBorder:IsShown())
@@ -30,8 +31,14 @@ function UIParent:GetEffectiveScale() return 1 end
 function f:GetEffectiveScale() return 1 end
 function f:GetLeft() return 11 end
 function f:GetBottom() return 7 end
-ui:Snap(f,"window")
-assert(s.db.window.x==0 and s.db.window.y==0)
+c.fire(ui.optionsButton,"OnDragStart")
+c.fire(ui.optionsButton,"OnDragStop")
+assert(s.db.window and s.db.window.x==0 and s.db.window.y==0, "toolbar buttons should snap and save the window")
+local window = s.db.window
+c.fire(ui.launcher,"OnDragStart")
+assert(ui.launcher.moving and not f.moving)
+c.fire(ui.launcher,"OnDragStop")
+assert(not ui.launcher.moving and s.db.launcher and s.db.window==window, "save the launcher separately")
 function f:GetLeft() return 2000 end
 function f:GetBottom() return -40 end
 c.event("DISPLAY_SIZE_CHANGED")
