@@ -10,14 +10,6 @@ iTell is a whisper messenger for World of Warcraft Forever (interface 16001). Fi
 
 [Preview the sidebar, tabs, notifications, history search and settings](https://github.com/BillChirico/iTell/blob/main/docs/listing/description.md)
 
-## Upgrading to iTell
-
-iTell restarted its version numbers at **1.0.0** after **2.2.2**. If you already use iTell, install the latest release as usual. Your settings and history stay in place.
-
-If you still use **Bill's Chat**, quit WoW and move the previous add-on folder out of `Interface/AddOns/` before starting iTell. Update any macros to use `/itell`.
-
-To keep settings and history, open `_forever_/WTF/Account/<account>/<realm>/<character>/SavedVariables/` for each character. Copy the `.lua` file named after the previous add-on to `iTell.lua`. In the copy, change only the variable name before the first `= {` to `iTellDB`. Keep the original as a backup and skip any character that already has an `iTell.lua` file.
-
 ## Getting started
 
 Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico/iTell/releases) for a tagged version or from the **Artifacts** section of a successful [GitHub Actions run](https://github.com/BillChirico/iTell/actions/workflows/ci-cd.yml) for a development build. Extract it into `_forever_/Interface/AddOns/`.
