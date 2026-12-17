@@ -208,7 +208,6 @@ local function forget(ui, row)
             ui.store:Delete(t)
         end
         ui:Results()
-        ui.back:SetShown(ui.store.active ~= nil)
         ui:UpdateTabs()
     else
         ui:Results()

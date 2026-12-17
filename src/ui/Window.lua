@@ -16,6 +16,9 @@ function UI:Badges()
     self.launchBadge.caption:SetText(count(n))
     self.unread:SetShown(n > 0)
     self.unread.caption:SetText(count(n))
+    local back = not self.chat:IsShown() and self.store.active ~= nil
+    self.back:SetShown(back)
+    self.whatsNew:SetShown(not back or self.frame:GetWidth() >= 600)
 end
 
 function UI:UpdateTabs(reveal)
@@ -78,7 +81,6 @@ function UI:Panel(panel)
     for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage}) do
         item:SetShown(item == panel)
     end
-    self.back:SetShown(panel ~= self.chat and self.store.active ~= nil)
     self.frame:Show()
     self:AccentFrame()
     self:Badges()
@@ -299,6 +301,9 @@ function UI:BuildHeader()
     self.unread = self:Button(f, 108, 11, 34, 22, "", function() self:Open() end, "Go to an unread conversation")
     self:Style(self.unread, "badge", "badgeText")
     self.back = self:Button(f, 150, 9, 72, 27, "Back", function() self:ShowThread(self.store.active) end)
+    self.whatsNew = self:Button(f, 150, 9, 106, 27, "What's New", function() self:ShowChangelog() end,
+        "What's new in iTell")
+    self:Style(self.whatsNew, "active", "ink")
     self.all = self:Button(f, 265, 6, 36, 32, "", function(b) self:AllTabs(b) end, "Tabs and privacy", "Tabs")
     self.alertButton = self:Button(f,302,6,36,32,"",function() self:ShowNotifications() end,"Notifications","Bell")
     self.newButton = self:Button(f, 342, 6, 36, 32, "", function() self:NewChat(true) end, "New whisper", "Compose")

@@ -215,7 +215,6 @@ function UI:CloseWhere(predicate, remember)
         self:ShowThread(s.active)
     else
         self:UpdateTabs(true)
-        self.back:SetShown(not self.chat:IsShown() and s.active~=nil)
         if self.history:IsVisible() then self:Results() end
         if self.notifications:IsVisible() then self:RefreshNotifications() end
     end

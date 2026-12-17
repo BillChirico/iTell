@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Click What's New in the iTell title bar to read release notes without leaving your conversation.
+
 ## v1.7.0 - 2026-12-17
 
 - iTell now shows release notes once per account after each update. If you log in during combat, the window waits until combat ends.

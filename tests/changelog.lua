@@ -23,6 +23,12 @@ assert(_G[UISpecialFrames[2]] == window, "Escape should dismiss the notes")
 client.click(window.done)
 client.event("PLAYER_REGEN_ENABLED")
 assert(not window:IsShown(), "leaving combat should not reopen dismissed notes")
+client.click(ui.launcher)
+assert(ui.compose:IsVisible() and ui.whatsNew and ui.whatsNew:IsVisible(),
+    "offer What's New even before the first conversation")
+client.click(ui.whatsNew)
+assert(window:IsVisible() and ui.compose:IsVisible() and not next(ui.store.threads))
+client.click(window.done)
 client.event("PLAYER_LOGOUT")
 
 -- A reload or switching characters must not repeat a release.
@@ -65,11 +71,33 @@ assert(window.rows[2]:IsVisible() and window.release:GetText():find("v1.10.0", 1
 client.click(window.older)
 client.click(window.close)
 assert(not window:IsVisible() and iTellLastSeenVersion == "1.10.0")
+local function left(button) return select(4, button:GetPoint()) end
+for _, width in ipairs({520, 740, 1040}) do
+    ui.frame:SetSize(width, 398)
+    assert(ui.whatsNew:IsVisible() and ui.unread:IsVisible())
+    assert(left(ui.unread) + ui.unread:GetWidth() < left(ui.whatsNew))
+    assert(left(ui.whatsNew) + ui.whatsNew:GetWidth() < left(ui.all))
+    client.click(ui.whatsNew)
+    assert(window:IsVisible() and window.rows[1].text:GetText() == "First improvement.")
+    client.click(window.done)
+    assert(ui.store.active == active and ui.input:HasFocus() and ui.input:GetText() == "Unsent")
+    assert(ui.store:Unread() == 1)
+end
 SlashCmdList.ITELL(" Changelog ")
 assert(window:IsVisible() and window.rows[1].text:GetText() == "First improvement.")
 client.click(window.done)
 assert(ui.store.active == active and ui.input:HasFocus() and ui.input:GetText() == "Unsent")
 assert(ui.store:Unread() == 1 and #ui.store.tabs == 2)
+client.click(ui.optionsButton)
+assert(ui.back:IsVisible() and ui.whatsNew:IsVisible())
+assert(left(ui.back) + ui.back:GetWidth() < left(ui.whatsNew))
+ui.frame:SetSize(520, 398)
+assert(ui.back:IsVisible() and not ui.whatsNew:IsVisible(), "leave room for Back on narrow panels")
+client.click(ui.back)
+assert(ui.chat:IsVisible() and ui.whatsNew:IsVisible())
+client.click(ui.historyButton)
+ui:CloseWhere(function() return true end)
+assert(ui.history:IsVisible() and not ui.back:IsVisible() and ui.whatsNew:IsVisible())
 client.event("PLAYER_LOGOUT")
 
 -- A rollback must not replace a newer marker, even on a manual open.

@@ -6,7 +6,9 @@ Three friends whisper just as the tank pulls. Your cursor stays put and your rep
 
 **Get started.** Restart WoW Forever after installing. Click the speech bubble or type `/it`, then click the pencil to start a whisper.
 
-![The Midnight sidebar with class-colored character and Battle.net names, availability dots and unread counts beside a chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+**What's New** in the title bar opens the latest release notes without leaving your chat. Use **Older** and **Newer** to browse past updates.
+
+![The What's New button above a Midnight sidebar with class-colored names, availability dots and unread counts beside a chat with Mira Vale.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Find your conversations
 
@@ -133,6 +135,7 @@ Every command works with both `/it` and `/itell`.
 | `/it alerts` · `/it dnd` | Review notifications or toggle Do Not Disturb |
 | `/it private` · `/it streamer` | Toggle temporary private mode or streamer mode |
 | `/it options` | Customize iTell |
+| `/it changelog` | Read release notes and browse earlier versions |
 | `/it reset` | Restore appearance and positions while keeping history and privacy choices |
 | `/it debug` | Show diagnostic counts and flags without names or messages |
 

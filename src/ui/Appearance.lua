@@ -24,6 +24,7 @@ function UI:LayoutWindow(w,h)
     for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all}) do
         place(object,w-50-(i-1)*41,6)
     end
+    place(self.whatsNew,w-370,9)
     place(self.grip,w-16,h-16)
     h = h-44
     w = self:LayoutSidebar(w,h)
