@@ -24,6 +24,8 @@ if locale == "esES" or locale == "esMX" then
         ["Previous"]="Anterior", ["Next"]="Siguiente", ["Back"]="Volver", ["Close"]="Cerrar",
         ["Changelog"]="Registro de cambios", ["What's New"]="Novedades", ["What's new in iTell"]="Novedades de iTell",
         ["Older"]="Anterior", ["Newer"]="Siguiente",
+        ["1 update since v%s"]="1 actualización desde v%s", ["%d updates since v%s"]="%d actualizaciones desde v%s",
+        ["1 change in this release"]="1 cambio en esta versión", ["%d changes in this release"]="%d cambios en esta versión",
         ["Cancel"]="Cancelar", ["Save"]="Guardar", ["Delete"]="Borrar", ["Confirm"]="Confirmar",
         ["Minimize"]="Minimizar", ["Reset"]="Restaurar", ["New whisper"]="Susurrar",
         ["Reply"]="Responder", ["Send whisper"]="Enviar susurro", ["Whisper"]="Susurro",

@@ -38,6 +38,14 @@ assert(hint:GetText():find("copiar") and hint:GetUnboundedStringWidth()<=hint:Ge
 c.click(ui.lineTools.close)
 assert(ui.whatsNew and ui.whatsNew.caption:GetText()=="Novedades", "localize the release notes button")
 assert(ui.whatsNew.caption:GetUnboundedStringWidth() <= ui.whatsNew.caption:GetWidth())
+iTellLastSeenVersion = ns.changelog[3].version
+c.click(ui.whatsNew)
+local notes = ui.changelog
+assert(notes.summary:GetText() == "2 actualizaciones desde v" .. ns.changelog[3].version)
+for _,label in ipairs({notes.summary, notes.older.caption, notes.newer.caption, notes.done.caption}) do
+    assert(label:GetUnboundedStringWidth() <= label:GetWidth(), "clipped release label: " .. label:GetText())
+end
+c.click(notes.done)
 SlashCmdList.ITELL("history")
 assert(ui.resultMode.caption:GetText()=="Conversaciones")
 assert(ns.L("%d messages"):format(2)=="2 mensajes")

@@ -23,13 +23,15 @@ By default, iTell opens new whispers and hides captured incoming and outgoing wh
 
 ## What's new
 
-After installing or updating iTell, the **What's New** window opens about a second after the game interface appears on login or `/reload`. It shows the installed version, release date and latest changes once per WoW account for that version. If you're in combat, the window waits until combat ends.
+After an update, **What's New** shows every release since the last version you viewed on your WoW account. The newest release comes first, with each version's date and changes grouped together. Scroll with the mouse wheel or drag the scrollbar to read longer timelines. On a fresh install, you'll see just the current release.
+
+The window opens once per update on each account, about a second after the game interface appears on login or `/reload`. If you're in combat, it waits until combat ends.
 
 The **What's New** button in the title bar disappears as soon as you view the latest notes, including when they open automatically. It stays hidden across reloads and characters until the next update.
 
 To read the notes again, click **What's New** at the lower right of any iTell settings page. This works in both `/it options` and **Menu → Options → AddOns → iTell**. You can also type `/itell changelog`.
 
-Use **Older** and **Newer** to browse releases, or read the [changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
+**Older** starts with the release just before the timeline. Use **Newer** to return. Reopening the window in the same session keeps the updates together. After a reload or character switch, you can browse individual releases or read the [full changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
 
 ## Conversations
 
@@ -132,7 +134,7 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 | `/it private` | Toggle temporary private mode for new messages |
 | `/it streamer` | Toggle streamer mode |
 | `/it options` or `/it settings` | Open settings |
-| `/it changelog` | Read the latest changes or browse older releases |
+| `/it changelog` | Review updates since your last version or browse older releases |
 | `/it reset` | Restore visual defaults and positions, preserving history and privacy choices |
 | `/it debug` | Print event and search counts, search timing where available, session flags and recent error categories without names or message text |
 

@@ -133,6 +133,13 @@ function widget:SetScrollChild(child) self._child, child._parent = child, self e
 function widget:GetVerticalScroll() return self._scroll end
 function widget:GetVerticalScrollRange() return math.max(0, self._child:GetHeight() - self:GetHeight()) end
 function widget:SetVerticalScroll(n) self._scroll = math.max(0, math.min(n, self:GetVerticalScrollRange())) end
+function widget:SetMinMaxValues(low, high) self._min, self._max = low, high end
+function widget:SetValue(n)
+    n = math.max(self._min, math.min(n, self._max))
+    if self._value == n then return end
+    self._value = n
+    client.fire(self, "OnValueChanged", n)
+end
 function widget:SetClipsChildren(value) self._clip = value end
 function widget:SetSize(w, h)
     if self._width==w and self._height==h then return end
@@ -194,7 +201,7 @@ end
 -- Rendering, drag handling and native edit behavior belong to the game.
 for method in ([[
     SetFrameStrata SetFrameLevel SetToplevel SetMovable SetClampedToScreen EnableMouse
-    EnableMouseWheel
+    EnableMouseWheel SetOrientation SetThumbTexture
     SetHighlightTexture UpdateScrollChildRect SetShadowColor SetShadowOffset
     SetNonSpaceWrap SetJustifyV SetAutoFocus SetMaxLetters SetMaxBytes SetMultiLine
     SetCursorPosition HighlightText SetMaxLines SetHyperlinksEnabled SetAltArrowKeyMode

@@ -19,13 +19,35 @@ local function login(client, reload)
     advance(client)
 end
 
+local function checkNotes(window, ...)
+    local expected = {...}
+    for i, text in ipairs(expected) do
+        local row = window.rows[i]
+        assert(row and row:IsVisible() and row.text:GetText() == text, "missing or out of order: " .. text)
+    end
+    for i = #expected+1, #window.rows do
+        assert(not window.rows[i]:IsVisible(), "unexpected note: " .. window.rows[i].text:GetText())
+    end
+end
+
+local function checkSections(window, ...)
+    local expected = {...}
+    for i, release in ipairs(expected) do
+        local heading = window.sections[i]
+        assert(heading:IsVisible() and heading.version:GetText() == "v" .. release.version)
+        assert(heading.date:GetText() == release.date)
+    end
+    for i = #expected+1, #window.sections do
+        assert(not window.sections[i]:IsVisible(), "hide unused release headings")
+    end
+end
+
 local client, ui, releases = loadClient()
 login(client)
 local window = ui.changelog
 assert(window and window:IsVisible(), "show the installed release on first login")
 assert(not ui.frame:IsShown() and not client.focus and not next(ui.store.threads))
-assert(window.release:GetText():find("v" .. releases[1].version, 1, true))
-assert(window.release:GetText():find(releases[1].date, 1, true))
+checkSections(window, releases[1])
 for i, text in ipairs(releases[1].changes) do
     assert(window.rows[i].text:IsVisible() and window.rows[i].text:GetText() == text:gsub("|", "||"))
 end
@@ -56,6 +78,94 @@ local updates = {
     {version="1.10.0", date="2026-12-17", changes={"First improvement.", ("A longer description. "):rep(80)}},
     {version="1.9.9", date="2026-12-16", changes={"An earlier fix for |c and |r."}},
 }
+
+-- Show the whole gap at once, even when versions share a date or cross 1.9 -> 1.10.
+local history = {
+    {version="1.11.0", date="2026-12-18", changes={"Newest.", "Also new."}},
+    {version="1.10.0", date="2026-12-18", changes={"Middle |c fix."}},
+    {version="1.9.10", date="2026-12-17", changes={"First missed.", "Another change."}},
+    {version="1.9.9", date="2026-12-16", changes={"Already seen."}},
+    {version="1.9.1", date="2026-12-15", changes={"Archive."}},
+}
+iTellLastSeenVersion = "1.9.9"
+client, ui = loadClient(history)
+login(client, true)
+window = ui.changelog
+local function checkGap()
+    checkNotes(window, "Newest.", "Also new.", "Middle ||c fix.", "First missed.", "Another change.")
+    checkSections(window, history[1], history[2], history[3])
+    assert(window.summary:GetText():find("3 updates since v1.9.9", 1, true))
+    assert(window.older:IsEnabled() and not window.newer:IsEnabled())
+    local edge = 0
+    for _, part in ipairs({window.sections[1], window.rows[1], window.rows[2], window.sections[2],
+        window.rows[3], window.sections[3], window.rows[4], window.rows[5]}) do
+        local top = -select(5, part:GetPoint())
+        assert(top >= edge, "overlapping release headings or notes")
+        edge = top + part:GetHeight()
+    end
+    assert(edge <= window.content:GetHeight(), "last note extends beyond the timeline")
+    for _, row in ipairs(window.rows) do
+        local right = select(4, row:GetPoint()) + select(4, row.text:GetPoint()) + row.text:GetWidth()
+        assert(right < window.scroll:GetWidth(), "leave space for glyphs at the clipping edge")
+    end
+end
+checkGap()
+assert(iTellLastSeenVersion == "1.11.0")
+ui:ApplyLook()
+checkGap()
+client.click(window.older)
+checkNotes(window, "Already seen.")
+checkSections(window, history[4])
+client.click(window.older)
+checkNotes(window, "Archive.")
+assert(not window.older:IsEnabled())
+client.click(window.newer)
+checkNotes(window, "Already seen.")
+client.click(window.newer)
+checkGap()
+client.click(window.done)
+SlashCmdList.ITELL("changelog")
+checkGap()
+client.event("PLAYER_LOGOUT")
+client, ui = loadClient(history)
+login(client, true)
+assert(not ui.changelog, "do not repeat the group across reloads")
+SlashCmdList.ITELL("changelog")
+checkNotes(ui.changelog, "Newest.", "Also new.")
+
+-- A prior version need not be in the bundled notes. A manual open wins the race with login.
+iTellLastSeenVersion = "1.9.11"
+client, ui = loadClient(history)
+client.event("PLAYER_ENTERING_WORLD", true, false)
+SlashCmdList.ITELL("changelog")
+window = ui.changelog
+checkNotes(window, "Newest.", "Also new.", "Middle ||c fix.")
+client.click(window.older)
+checkNotes(window, "First missed.", "Another change.")
+client.click(window.done)
+advance(client)
+assert(not window:IsShown() and iTellLastSeenVersion == "1.11.0")
+
+-- A gap older than the archive includes every version. The final note must still be reachable.
+iTellLastSeenVersion = "0.9.0"
+client, ui = loadClient(history)
+login(client)
+window = ui.changelog
+checkSections(window, unpack(history))
+assert(not window.older:IsEnabled() and not window.newer:IsEnabled())
+assert(window.thumb:IsVisible() and window.scroll:GetVerticalScrollRange() > 0)
+client.fire(window.scroll, "OnMouseWheel", -100)
+local bottom = window.scroll:GetVerticalScroll()
+assert(bottom == window.scroll:GetVerticalScrollRange())
+local last = window.rows[7]
+assert(last.text:GetText() == "Archive." and -select(5, last:GetPoint()) + last:GetHeight() <= bottom + window.scroll:GetHeight())
+ui:ApplyLook()
+assert(window.scroll:GetVerticalScroll() == bottom, "keep your place while changing the appearance")
+assert(window.bar and window.bar:IsVisible(), "offer a draggable scrollbar for long timelines")
+window.bar:SetValue(math.floor(bottom/2))
+assert(window.scroll:GetVerticalScroll() == math.floor(bottom/2))
+client.fire(window.bar, "OnMouseWheel", 100)
+assert(window.scroll:GetVerticalScroll() == 0, "wheel over the scrollbar should also scroll")
 
 -- During reload, startup can close special windows before the UI is visible.
 iTellLastSeenVersion = "1.9.9"
@@ -126,12 +236,13 @@ assert(window.rows[2].text:GetText() == updates[1].changes[2])
 client.fire(window.scroll, "OnMouseWheel", -1)
 assert(window.scroll:GetVerticalScroll() > 0, "long notes should scroll")
 client.click(window.older)
-assert(window.release:GetText():find("v1.9.9", 1, true))
+checkSections(window, updates[2])
 assert(window.rows[1].text:GetText() == "An earlier fix for ||c and ||r.", "release text must not trigger WoW markup")
-assert(not window.rows[2]:IsVisible() and window.scroll:GetVerticalScroll() == 0)
+assert(not window.rows[2]:IsVisible() and window.scroll:GetVerticalScroll() == 0 and not window.bar:IsVisible())
 assert(not window.older:IsEnabled() and window.newer:IsEnabled())
 client.click(window.newer)
-assert(window.rows[2]:IsVisible() and window.release:GetText():find("v1.10.0", 1, true))
+assert(window.rows[2]:IsVisible())
+checkSections(window, updates[1])
 client.click(window.older)
 client.click(window.close)
 assert(not window:IsVisible() and iTellLastSeenVersion == "1.10.0")
@@ -190,6 +301,7 @@ for _, via in ipairs({"header", "settings", "command"}) do
         SlashCmdList.ITELL("changelog")
     end
     assert(ui.changelog:IsVisible() and not ui.whatsNew:IsVisible())
+    checkSections(ui.changelog, updates[1])
     client.click(ui.changelog.done)
     if via == "settings" then client.click(ui.back) end
     client.combat = false
@@ -197,4 +309,4 @@ for _, via in ipairs({"header", "settings", "command"}) do
     advance(client)
     assert(not ui.changelog:IsShown() and not ui.whatsNew:IsVisible() and iTellLastSeenVersion == "1.10.0")
 end
-print("changelog: installed notes, visible login and reload, account updates, combat, browsing, scroll, focus and rollback passed")
+print("changelog: installed notes, login and reload, missed releases, combat, browsing, scrolling, focus and rollback passed")
