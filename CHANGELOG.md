@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.14.1 - 2026-12-18
+
 - Removed the trailing B from the counters in the reply box and notification quick replies.
 
 ## v1.14.0 - 2026-12-18

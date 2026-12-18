@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.14.1", date="2026-12-18", changes={
+        "Removed the trailing B from the counters in the reply box and notification quick replies.",
+    }},
     {version="1.14.0", date="2026-12-18", changes={
         "Right-click a whisper and choose React to share reactions with another iTell user. Turn them off under Integration → Message reactions. Friend and ignore actions moved to Contacts.",
     }},
