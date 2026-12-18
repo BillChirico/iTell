@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.12.1 - 2026-12-18
+
 - Updated the illustrated iTell guide with group invites, link copying, combat reminders and a quick command reference.
 
 ## v1.12.0 - 2026-12-18

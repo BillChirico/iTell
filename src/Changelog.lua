@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.12.1", date="2026-12-18", changes={
+        "Updated the illustrated iTell guide with group invites, link copying, combat reminders and a quick command reference.",
+    }},
     {version="1.12.0", date="2026-12-18", changes={
         "Right-click a character in the sidebar or on a tab and choose Invite to group. To hide it, turn off Show group invite option under Contacts.",
     }},
