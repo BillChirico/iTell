@@ -73,6 +73,8 @@ To link an item from your bags or character sheet, click the reply box and Shift
 
 **Shift-click to insert links** is on by default. When upgrading from v1.9.0 or earlier, iTell turns it on once per character, even if it was off. You can turn it off again under **+** or **Integration**. iTell remembers your choice, and the equipped gear menu still works.
 
+**Copy a link.** Click a web address in a whisper and press **Ctrl+C**. To copy a WoW link, right-click the message, choose **Copy link**, then press **Ctrl+C**. The menu also works for web addresses. If the message has several links, choose one in message order. Press **Esc** to close the copy field. Your draft stays in place, and iTell never opens a website.
+
 **Long drafts.** Expand the reply box with the chevron above **+** or enable **Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.

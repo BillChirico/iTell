@@ -10,14 +10,92 @@ local function present(ui, thread, line)
     return false
 end
 
-function ns.Quote(text)
+local function excerpt(text, limit)
     local plain = ns.PlainText(text)
-    if #plain > 100 then
-        local last = 100
+    if #plain > limit then
+        local last = limit
         while plain:byte(last + 1) >= 128 and plain:byte(last + 1) < 192 do last = last - 1 end
         plain = plain:sub(1, last) .. "…"
     end
-    return "“" .. plain .. "” "
+    return plain
+end
+
+function ns.Quote(text)
+    return "“" .. excerpt(text, 100) .. "” "
+end
+
+-- Strip surrounding punctuation without cutting into balanced URL components.
+local balanced = { [")"]="%b()$", ["]"]="%b[]$", ["}"]="%b{}$" }
+local function webAddress(word)
+    if not word:find(".", 1, true) and not word:find("://", 1, true) then return end
+    word = word:gsub("^[%(%[%{']+", "")
+    while true do
+        word = word:gsub("[.,;:!?']+$", "")
+        local pair = balanced[word:sub(-1)]
+        if not pair or word:match(pair) then break end
+        word = word:sub(1, -2)
+    end
+    if word:lower():match("^https?://[%w%[]") then return word end
+    local host = word:match("^([^:/?#]+)")
+    if host and host:match("^%w[%w.-]*%.%a%a+$") and not host:find("..", 1, true) then return word end
+end
+
+-- Walk complete chat escapes so item labels, icons and hidden data stay together.
+local terminators = {T="|t", A="|a", K="|k"}
+local function chatEscape(text, pipe)
+    local start = text:match("^|c%x%x%x%x%x%x%x%x()", pipe) or text:match("^|cn[%w_]+:()", pipe) or pipe
+    if text:sub(start, start+1) == "|H" then
+        local _, last = text:find("^|H[%w_]+:[^|]+|h.-|h", start)
+        if not last or text:sub(start+2, last):find("|H", 1, true) then return end
+        if start > pipe and text:sub(last+1, last+2) == "|r" then
+            start, last = pipe, last+2
+        end
+        return last, text:sub(start, last)
+    end
+    if start > pipe then return start-1 end
+    local terminator = terminators[text:sub(pipe+1, pipe+1)]
+    if terminator then
+        local _, last = text:find(terminator, pipe+2, true)
+        return last
+    end
+    return pipe+1
+end
+
+local function messageLinks(text)
+    -- Only iTell can supply an index for the current message.
+    if text:find("|Hitellurl:", 1, true) then return {} end
+    local links, parts, pos, from = {}, {}, 1, 1
+    while pos <= #text do
+        local pipe = text:find("|", pos, true)
+        local plain = text:sub(pos, pipe and pipe-1 or -1)
+        for offset, word in plain:gmatch('()([^%s%c<>"]+)') do
+            local url = webAddress(word)
+            if url then
+                links[#links+1] = url
+                local first, last = text:find(url, pos+offset-1, true)
+                parts[#parts+1] = text:sub(from, first-1) .. "|Hitellurl:" .. #links .. "|h" .. url .. "|h"
+                from = last+1
+            end
+        end
+        if not pipe then break end
+        local last, link = chatEscape(text, pipe)
+        if not last then break end
+        if link then links[#links+1] = link end
+        pos = last+1
+    end
+    if #parts > 0 then
+        parts[#parts+1] = text:sub(from)
+        return links, table.concat(parts)
+    end
+    return links
+end
+
+-- Cache display-only markup on immutable lines. History and quotes use the original.
+function ns.TranscriptText(line)
+    if not line.links and (line.text:find("[.|]") or line.text:find("://", 1, true)) then
+        line.links, line.linkText = messageLinks(line.text)
+    end
+    return line.linkText or line.text
 end
 
 local function selectedLines(ui)
@@ -49,6 +127,25 @@ local function selectLine(ui, line)
     ui:ReflowMessages()
 end
 
+local function copyLinks(ui, root, thread, line)
+    local links = line.links
+    if not links or #links == 0 or ns.Locked() then return end
+    local function copy(link)
+        if not ns.Locked() and present(ui, thread, line) then ui:LineTool("copy", line, link) end
+    end
+    if #links == 1 then
+        root:CreateButton(ns.L("Copy link"), function() copy(links[1]) end)
+        return
+    end
+    local list = root:CreateButton(ns.L("Copy link"))
+    local preview = ui.store:HistoryPreview(thread, line)
+    if list.SetScrollMode then list:SetScrollMode(360) end
+    for i, link in ipairs(links) do
+        local label = preview and i .. ". " .. excerpt(link, 48) or ns.L("Link %d"):format(i)
+        list:CreateButton(label, function() copy(link) end)
+    end
+end
+
 function UI:LineMenu(row)
     local thread, line = self.store.active, row.line
     if not thread or not line or not present(self, thread, line) or not MenuUtil then return end
@@ -77,13 +174,8 @@ function UI:LineMenu(row)
             end)
         end
         option("Select messages",function() selectLine(self,line) end)
-        root:CreateButton(ns.L("Copy message"), function()
-            if present(self, thread, line) then
-                self:LineTool("copy", line)
-                self.lineTools.copy:SetFocus()
-                self.lineTools.copy:HighlightText()
-            end
-        end)
+        option("Copy message", function() self:LineTool("copy", line) end)
+        copyLinks(self, root, thread, line)
         option("Quote message", function()
             if self:InsertDraft(ns.Quote(line.text)) and line.private then
                 thread.draftPrivate = true
@@ -115,14 +207,29 @@ function UI:BindMessage(row)
     row:SetScript("OnHyperlinkClick", function(_, link, text, button)
         if self.lineTools.mode == "select" then return end
         if ns.Locked() or (issecretvalue and (issecretvalue(link) or issecretvalue(text))) then return end
+        if type(link) == "string" and link:match("^itellurl:") then
+            local line, thread = row.line, self.store.active
+            local index = tonumber(link:match("^itellurl:(%d+)$"))
+            local url = line and line.linkText and line.links[index]
+            if button == "LeftButton" and url and not url:find("|", 1, true)
+                and thread and present(self, thread, line) then
+                self:LineTool("copy", line, url)
+            end
+            return
+        end
         if button ~= "RightButton" and SetItemRef then SetItemRef(link, text, button) end
     end)
     if row.HasScript and not (row:HasScript("OnHyperlinkEnter") and row:HasScript("OnHyperlinkLeave")) then return end
     row:SetScript("OnHyperlinkEnter", function(_, link)
-        if not self.opts.linkTips or not GameTooltip or not GameTooltip.SetHyperlink or ns.Locked() then return end
-        if (issecretvalue and issecretvalue(link)) or type(link) ~= "string" or not link:match("^item:%d+") then return end
-        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        if not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then GameTooltip:Hide() end
+        if not GameTooltip or ns.Locked() or type(ns.Public(link)) ~= "string" then return end
+        if link:match("^itellurl:") and row.line and row.line.linkText and self.lineTools.mode ~= "select" then
+            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+            GameTooltip:SetText(ns.L("Copy link"), 1, 1, 1)
+            GameTooltip:Show()
+        elseif self.opts.linkTips and GameTooltip.SetHyperlink and link:match("^item:%d+") then
+            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+            if not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then GameTooltip:Hide() end
+        end
     end)
     local function hide()
         if GameTooltip and GameTooltip:IsOwned(row) then GameTooltip:Hide() end
@@ -165,7 +272,7 @@ function UI:LineTool(mode, line, query, defer)
     local bar = self.lineTools
     bar.mode, bar.thread, bar.line = mode, mode and self.store.active, line
     bar:Hide()
-    bar.copy:SetText(mode == "copy" and (line and ns.PlainText(line.text) or query) or "")
+    bar.copy:SetText(mode == "copy" and (query or ns.PlainText(line.text)) or "")
     bar.copy:SetShown(mode == "copy")
     bar.copyHint:SetShown(mode == "copy")
     bar.confirm:SetShown(mode == "delete")
@@ -183,6 +290,10 @@ function UI:LineTool(mode, line, query, defer)
     bar:SetShown(mode ~= nil)
     self:FitTranscript()
     if not defer then self:ReflowMessages() end
+    if mode == "copy" then
+        bar.copy:SetFocus()
+        bar.copy:HighlightText()
+    end
 end
 
 function UI:BuildTranscriptTools()
@@ -230,8 +341,6 @@ function UI:BuildTranscriptTools()
         for _, line in ipairs(selectedLines(self)) do texts[#texts+1] = ns.PlainText(line.text) end
         if #texts == 0 then return end
         self:LineTool("copy",nil,table.concat(texts,"  •  "))
-        bar.copy:SetFocus()
-        bar.copy:HighlightText()
     end)
     bar.deleteMany = self:Button(bar,266,1,96,30,"Delete",function()
         if bar.confirmMany then

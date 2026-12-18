@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Click a web address in a whisper or right-click the message and choose Copy link for a web or WoW link. Press Ctrl+C to copy the selected link.
+
 ## v1.10.0 - 2026-12-17
 
 - You can now drag anywhere on the top toolbar, including its buttons, to move the iTell window.

@@ -40,6 +40,7 @@ if locale == "esES" or locale == "esMX" then
         ["Link gear or insert a quick reply"]="Enlazar equipo o insertar una respuesta rápida",
         ["Link equipped gear"]="Enlazar objetos equipados", ["Shift-click to insert links"]="Mayús + clic para insertar enlaces",
         ["Quote message"]="Citar mensaje", ["Copy message"]="Copiar mensaje", ["Delete message"]="Borrar mensaje",
+        ["Copy link"]="Copiar enlace", ["Link %d"]="Enlace %d", ["Ctrl+C to copy"]="Ctrl+C (copiar)",
         ["Saved messages"]="Mensajes guardados", ["View contact"]="Ver contacto", ["View history"]="Ver historial",
         ["Edit notes"]="Editar notas", ["No personal notes"]="Sin notas", ["Assign group"]="Asignar grupo",
         ["Name color"]="Color del nombre", ["More actions"]="Más acciones", ["Clean up"]="Limpiar",

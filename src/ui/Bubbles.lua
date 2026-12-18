@@ -183,7 +183,7 @@ local function avatar(ui, row, info, x, show)
 end
 
 local function displayText(ui, line, color, phrase)
-    local text = line.text
+    local text = ns.TranscriptText(line)
     -- Never insert color codes into links. The selection marker still
     -- highlights the entire row when the matching words are inside a link.
     if text:find("|", 1, true) then return text end
@@ -206,7 +206,7 @@ local function measure(ui, line, maxWidth, prefix)
     local id = opts.typeface .. ":" .. opts.messageFont .. ":" .. opts.font .. ":" .. maxWidth .. ":" .. prefix
     local size = ui.lineSizes[line]
     if not size or size.id ~= id then
-        text:SetText(prefix .. line.text)
+        text:SetText(prefix .. ns.TranscriptText(line))
         text:SetHeight(0)
         local w = math.max(12, math.min(maxWidth, math.ceil(text:GetUnboundedStringWidth()) + 2))
         text:SetWidth(w)

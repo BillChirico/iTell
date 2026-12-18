@@ -18,6 +18,18 @@ assert(ns.L("Unknown term")=="Unknown term" and ns.L(nil)==nil)
 SlashCmdList.ITELL("Draft")
 assert(s.active.name=="Draft" and ui.recipient:GetText()=="Draft")
 assert(ui.closeTab.caption:GetText()=="Cerrar")
+local actions = {}
+MenuUtil = {CreateContextMenu=function(_,build)
+    build(nil,{CreateButton=function(_, label, callback) actions[label]=callback end})
+end}
+s:Add(s.active, "Mira https://example.org/Guía", false)
+ui:RenderMessages()
+c.fire(ui.drawn[1], "OnMouseUp", "RightButton")
+assert(actions["Copiar enlace"], "offer link copying in Spanish")()
+assert(ui.lineTools.copy:GetText()=="https://example.org/Guía")
+local hint = ui.lineTools.copyHint
+assert(hint:GetText():find("copiar") and hint:GetUnboundedStringWidth()<=hint:GetWidth())
+c.click(ui.lineTools.close)
 assert(ui.whatsNew and ui.whatsNew.caption:GetText()=="Novedades", "localize the release notes button")
 assert(ui.whatsNew.caption:GetUnboundedStringWidth() <= ui.whatsNew.caption:GetWidth())
 SlashCmdList.ITELL("history")
