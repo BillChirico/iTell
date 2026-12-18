@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.11.0", date="2026-12-18", changes={
+        "Click a web address in a whisper or right-click the message and choose Copy link for a web or WoW link. Press Ctrl+C to copy the selected link.",
+    }},
     {version="1.10.0", date="2026-12-17", changes={
         "You can now drag anywhere on the top toolbar, including its buttons, to move the iTell window.",
     }},
