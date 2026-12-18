@@ -18,7 +18,7 @@ Mira finally got her mount. Finn left a heart on the good news, then laughed at 
 
 Right-click a message and choose **React**. Pick **Love**, **Like**, **Dislike**, **Laugh**, **Wow**, **Sad** or **Fire**. Each of you can leave one reaction per message. Hover over a badge to see who picked it. Choose another icon to change yours or the same icon to remove it.
 
-**React** appears once both copies of iTell have matched the whisper. Your badge updates when the other player’s copy confirms your choice. Reactions stay beside the message without adding a line to chat.
+Once iTell recognizes another reaction user, **React** appears throughout the conversation. iTell retries missed matches and checks recent whispers in the background. Right-click an older message to match it while you pick an icon. Both players need the message in their history. Your badge updates when the other player’s copy confirms your choice. Reactions stay beside the message without adding a line to chat.
 
 ### See who’s typing
 
@@ -32,7 +32,7 @@ Type `/it options` and open **WoW integration → Whispers**. **Show typing indi
 
 ![WoW integration settings with Show typing indicators and Message reactions on, and Share my typing status off.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/integration.png)
 
-Both players need compatible versions of iTell running in WoW Forever. For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. If **React** is missing, check that both players have **Message reactions** on and try a new whisper.
+Both players need compatible versions of iTell running in WoW Forever. For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. For older whispers, update both copies and check that both players have **Message reactions** on.
 
 ## Send your first whisper
 
@@ -129,7 +129,7 @@ Click the curved arrow beside a setting to reset just that choice. **Profiles & 
 
 **History is local, per character and unencrypted.** By default, iTell keeps 30 days of whispers, up to 60 conversations and 150 messages each. Change the age limit under **Privacy & history → History → Keep history for**. Contact names, BattleTags, notes, preferences and keyword phrases can persist separately.
 
-**What your friend receives.** Typing indicators and reactions use direct add-on messages that can reveal you use iTell. Typing updates never include draft text, length or keystrokes. Reactions use a message ID and a short fingerprint to match the whisper. Each player’s history settings determine how long they keep the badges.
+**What your friend receives.** Typing indicators and reactions use direct add-on messages that can reveal you use iTell. Typing updates never include draft text, length or keystrokes. Reactions match whispers by ID, short fingerprint, time, direction and occurrence. The add-on messages contain no whisper text. Each player’s history settings determine how long they keep the badges.
 
 **Streamer mode** hides both features and pauses sharing. Private drafts also pause outgoing typing status. You can still react to a private whisper, and your copy of the badge lasts only for the session.
 

@@ -19,12 +19,24 @@ local function player(name, db, registration)
         end,
         SendChatMessage=function() error("reactions cannot send normal chat") end,
     }
-    p.C_Timer = {After=function(seconds, callback) p.timers[#p.timers+1] = callback end}
+    p.C_Timer = {After=function(seconds, callback)
+        p.timers[#p.timers+1] = {due=now+seconds, run=callback}
+    end}
     p.ns = p.client.load()
     p.client.event("ADDON_LOADED", "iTell")
     p.ui, p.store = p.ns.ui, p.ns.store
     p.store:Set("popup","never")
     return p
+end
+
+local function advance(p, seconds)
+    now = now + seconds
+    local timers = p.timers
+    p.timers = {}
+    for _, timer in ipairs(timers) do
+        if timer.due <= now then timer.run()
+        else p.timers[#p.timers+1] = timer end
+    end
 end
 
 local function chat(p, peer, text, out, id)
@@ -139,7 +151,7 @@ x.ignored=true
 receive(a,b,newer)
 x.ignored=nil
 assert(#a.packets==0 and left.theirs==5)
-for _, timer in ipairs(b.timers) do timer() end
+advance(b,6)
 assert(right.mine==5 and b.ui.error:IsShown(), "no acknowledgement must not claim success")
 b.failed=true
 b.ns.React(y,right,2)
@@ -264,3 +276,259 @@ d.ui.input:ClearFocus()
 battlePacket(d,c)
 assert(not c.ns.IsTyping(cx) and cx.lines[1].theirs==2 and #c.packets==0)
 print("reactions: two clients, identity, repeated whispers, ordering, opt-out, delivery and retention passed")
+
+-- Drop first the offer, then its acceptance. Retry the same ID and stop once
+-- matched. No new chat events, repeated choices or extra alerts are needed.
+local sender, reader = player("Aspen Lake"), player("Birch Field")
+local sent = chat(sender,reader,"Harbor",true)
+local seen = chat(reader,sender,"Harbor",false)
+local lost = table.remove(sender.packets)
+advance(sender,3)
+assert(#sender.packets == 1, "retry a lost matching offer")
+assert(deliver(sender,reader)[2] == lost[2])
+local accepted = table.remove(reader.packets)
+advance(sender,5)
+assert(deliver(sender,reader)[2] == lost[2])
+assert(deliver(reader,sender)[2] == accepted[2], "recover a lost acceptance")
+advance(sender,10)
+assert(#sender.packets==0 and #sent.lines==1 and #seen.lines==1 and seen.unread==1)
+assert(sender.ns.CanReact(sent,sent.lines[1]) and reader.ns.CanReact(seen,seen.lines[1]))
+
+-- A temporarily throttled initial offer can recover. No further attempts
+-- once either the line or permission to share it goes away.
+sender.failed=true
+chat(sender,reader,"Later",true)
+sender.failed=false
+chat(reader,sender,"Later",false)
+advance(sender,3)
+deliver(sender,reader)
+deliver(reader,sender)
+assert(sent.lines[2].reactionID == seen.lines[2].reactionID and sent.lines[2].reactionID)
+chat(sender,reader,"Deleted",true)
+sender.store:DeleteLine(sent,sent.lines[3])
+table.remove(sender.packets)
+advance(sender,4)
+assert(#sender.packets==0)
+chat(sender,reader,"Stop",true)
+table.remove(sender.packets)
+sender.store:Set("reactions",false)
+advance(sender,10)
+assert(#sender.packets==0)
+sender.store:Set("reactions",true)
+sender.store:DeleteLine(sent,sent.lines[3])
+
+-- Saved history has independent serial numbers on the two clients. An
+-- unrelated whisper and an identical reply must not shift the selected copy.
+local function addBoth(text, out)
+    sender.store:Add(sent,text,out)
+    reader.store:Add(seen,text,not out)
+end
+sender.store:Add(sender.ns.Character("Piper"),"Different conversation",false)
+for i=1,3 do addBoth("Bridge",true) end
+addBoth("Bridge",false)
+now=now+86400
+addBoth("Arrival",true)
+local function reload(p,key)
+    p.client.event("PLAYER_LOGOUT")
+    local restored=player(p.name,p.iTellDB)
+    return restored, assert(restored.store.threads[key])
+end
+sender,sent=reload(sender,sent.key)
+reader,seen=reload(reader,seen.key)
+assert(#reader.packets==0 and #sender.packets==0, "no login sweep")
+reader.ui:ShowThread(seen,true)
+reader.ui.input:SetText("Draft")
+advance(reader,4)
+assert(#reader.packets==1, "repair recent unmatched history in the background")
+local sync=deliver(reader,sender)
+assert(not sync[2]:find("Arrival",1,true))
+deliver(sender,reader)
+assert(reader.ns.CanReact(seen,seen.lines[7]) and sender.ns.CanReact(sent,sent.lines[7]))
+assert(not seen.lines[4].reactionID and not sender.ui.frame:IsShown() and sent.unread==1)
+assert(reader.ns.PrepareReaction(seen,seen.lines[4]), "older unmatched incoming messages have a picker")
+reader.ns.React(seen,seen.lines[4],3)
+reader.ns.React(seen,seen.lines[4],4)
+assert(#reader.packets==1 and not seen.lines[4].mine)
+local request=deliver(reader,sender)
+assert(not request[2]:find("Bridge",1,true) and #sender.packets==1)
+local reply=deliver(sender,reader)
+assert(#reader.packets==1 and not seen.lines[4].mine, "send only the latest choice after matching")
+receive(reader,sender,reply)
+assert(#reader.packets==1, "ignore repeated responses")
+deliver(reader,sender)
+deliver(sender,reader)
+assert(sent.lines[4].theirs==4 and seen.lines[4].mine==4)
+for _,i in ipairs({3,5,6}) do assert(not sent.lines[i].reactionID and not seen.lines[i].reactionID) end
+assert(reader.ui.input:HasFocus() and reader.ui.input:GetText()=="Draft")
+
+-- Both players can request the same old line at once. Ignore an unrelated
+-- response, a different peer and a late answer after deletion.
+sender.ui:ShowThread(sent,true)
+assert(sender.ns.PrepareReaction(sent,sent.lines[5]))
+assert(reader.ns.PrepareReaction(seen,seen.lines[5]))
+receive(sender,reader,reply)
+assert(not sent.lines[5].reactionID)
+deliver(reader,sender)
+deliver(sender,reader)
+deliver(reader,sender)
+deliver(sender,reader)
+assert(sent.lines[5].reactionID and sent.lines[5].reactionID == seen.lines[5].reactionID)
+assert(sender.ns.PrepareReaction(sent,sent.lines[6]))
+deliver(sender,reader)
+receive(sender,{name="Piper"},reader.packets[1])
+assert(not sent.lines[6].reactionID)
+sender.store:DeleteLine(sent,sent.lines[6])
+deliver(reader,sender)
+assert(#sender.packets==0 and #sent.lines==6)
+
+-- After selective deletion, the second of two identical incoming whispers
+-- must not silently become the second of three on the other client.
+reader.store:DeleteLine(seen,seen.lines[5])
+assert(reader.ns.PrepareReaction(seen,seen.lines[3]))
+deliver(reader,sender)
+assert(#sender.packets==0 and not sent.lines[3].reactionID, "decline ambiguous duplicate histories")
+print("reaction recovery: retries, background repair, older choices, simultaneous matching and deletion passed")
+
+-- Discover support on opening a conversation that predates reactions. The
+-- initial check is content-free and no line is eligible until actually matched.
+local dawn, dusk = player("Willow"),player("Elm")
+local early = dawn.store:Add(dawn.ns.Character(dusk.name),"Morning",true)
+local late = dusk.store:Add(dusk.ns.Character(dawn.name),"Morning",false)
+dawn.ui:ShowThread(early)
+advance(dawn,4)
+assert(#dawn.packets==1 and not dawn.packets[1][2]:find(dawn.ns.Fingerprint("Morning"),1,true))
+deliver(dawn,dusk)
+deliver(dusk,dawn)
+assert(not dawn.ns.CanReact(early,early.lines[1]))
+assert(dawn.ns.PrepareReaction(early,early.lines[1]))
+dawn.ns.React(early,early.lines[1],2)
+deliver(dawn,dusk)
+local missedReply=table.remove(dusk.packets)
+advance(dawn,4)
+assert(#dawn.packets==1, "retry a lost history response")
+deliver(dawn,dusk)
+deliver(dusk,dawn)
+deliver(dawn,dusk)
+deliver(dusk,dawn)
+receive(dawn,dusk,missedReply)
+assert(early.lines[1].mine==2 and late.lines[1].theirs==2 and #dawn.packets==0)
+print("reaction discovery: old conversations and dropped match responses passed")
+
+-- With a first whisper and no prior evidence of support, losing every live
+-- offer must still recover without another send or reopening the conversation.
+local one,two=player("Fern"),player("Cedar")
+local leftThread=chat(one,two,"Lost",true)
+local rightThread=chat(two,one,"Lost",false)
+one.packets={}
+advance(one,3)
+advance(one,5)
+one.packets={}
+advance(one,10)
+assert(#one.packets==1, "discover support after the last live attempt expires")
+deliver(one,two)
+deliver(two,one)
+advance(one,3)
+deliver(one,two)
+deliver(two,one)
+assert(one.ns.CanReact(leftThread,leftThread.lines[1]) and two.ns.CanReact(rightThread,rightThread.lines[1]))
+-- Disabling reactions cancels an in-flight choice, even after re-enabling.
+one.store:Add(leftThread,"Toggle",true)
+two.store:Add(rightThread,"Toggle",false)
+one.ns.React(leftThread,leftThread.lines[2],4)
+deliver(one,two)
+one.ui:SetOption(one.ns.fields.reactions,false)
+one.ui:SetOption(one.ns.fields.reactions,true)
+deliver(two,one)
+assert(#one.packets==0 and not leftThread.lines[2].mine, "discard a queued choice on opt-out")
+-- A deletion or restriction at receipt cannot establish a match or send
+-- information back. A stale reply must not change a different conversation.
+one.store:Add(leftThread,"Wait",true)
+two.store:Add(rightThread,"Wait",false)
+one.ns.React(leftThread,leftThread.lines[3],4)
+local pending=one.packets[1]
+for _, block in ipairs({"streamer","ignored","request","locked","reactions"}) do
+    if block=="streamer" then two.store:Set("streamer",true)
+    elseif block=="reactions" then two.store:Set("reactions",false)
+    elseif block=="locked" then two.locked=true
+    else rightThread[block]=true end
+    receive(two,one,pending)
+    assert(#two.packets==0 and not rightThread.lines[3].reactionID,block)
+    two.store:Set("streamer",false)
+    two.store:Set("reactions",true)
+    rightThread.ignored,rightThread.request,two.locked=nil,nil,false
+end
+deliver(one,two)
+one.ui:ShowThread(one.store:Open(one.ns.Character("Rain")))
+deliver(two,one)
+assert(#one.packets==0 and not one.ui.error:IsVisible(),"discard the queued choice after switching")
+two.store:Clear(rightThread)
+receive(two,one,pending)
+assert(#two.packets==0 and #rightThread.lines==0)
+print("reaction safeguards: first contact, opt-out, late matches, restrictions and cleared history passed")
+
+-- Different deletions leave one copy on each side. Retain the original
+-- order across reload so that equal counts cannot mask a conflicting match.
+local red, blue = player("Clover"), player("Sky")
+local redThread=chat(red,blue,"Hello",true)
+local blueThread=chat(blue,red,"Hello",false)
+deliver(red,blue)
+deliver(blue,red)
+for i=1,2 do
+    chat(red,blue,"Repeat",true)
+    chat(blue,red,"Repeat",false)
+    table.remove(red.packets)
+end
+red.store:DeleteLine(redThread,redThread.lines[2])
+blue.store:DeleteLine(blueThread,blueThread.lines[3])
+red,redThread=reload(red,redThread.key)
+blue,blueThread=reload(blue,blueThread.key)
+red.ui:ShowThread(redThread)
+red.ns.React(redThread,redThread.lines[2],7)
+deliver(red,blue)
+assert(#blue.packets==0 and not blueThread.lines[2].reactionID,
+    "never pair different copies after opposite deletions and reload")
+
+-- Battle.net may deliver the first reaction before the new match arrives.
+-- Recover the same revision, including when its acknowledgement is lost.
+c.store:Add(cx,"Hilltop",true)
+d.store:Add(dy,"Hilltop",false)
+assert(d.ns.PrepareReaction(dy,dy.lines[2]))
+battlePacket(d,c)
+c.ns.React(cx,cx.lines[2],2)
+battlePacket(c,d,2)
+assert(not dy.lines[2].theirs and #d.packets==0)
+battlePacket(c,d)
+advance(c,3)
+assert(#c.packets==1, "recover a reaction that overtook the match response")
+battlePacket(c,d)
+battlePacket(d,c)
+assert(dy.lines[2].theirs==2 and cx.lines[2].mine==2)
+c.ns.React(cx,cx.lines[2],2)
+battlePacket(c,d)
+table.remove(d.packets)
+advance(c,3)
+battlePacket(c,d)
+battlePacket(d,c)
+assert(not dy.lines[2].theirs and not cx.lines[2].mine, "retry a removal without toggling twice")
+print("reaction history: repeated whispers after reload, Battle.net ordering and dropped confirmation passed")
+
+-- Old private lines can be picked explicitly while present, but automatic
+-- history work must not send them or run during a private session.
+local fern, pine = player("Owl"),player("Oak")
+local ft=chat(fern,pine,"Hello",true)
+local pt=chat(pine,fern,"Hello",false)
+deliver(fern,pine)
+deliver(pine,fern)
+fern.store:Add(ft,"Map",true)
+fern.store:SetPrivate(true)
+fern.store:Add(ft,"Trail",true)
+advance(fern,5)
+assert(#fern.packets==0, "pause background history exchange during a private session")
+fern.store:SetPrivate(false)
+fern.ui:ShowThread(ft)
+advance(fern,4)
+assert(#fern.packets==1 and fern.packets[1][2]:find(fern.ns.Fingerprint("Map"),1,true))
+fern.store:Clear(ft)
+advance(fern,10)
+assert(#fern.packets==1,"clearing stops all scheduled work")
+print("reaction privacy: private sessions and clearing scheduled work passed")

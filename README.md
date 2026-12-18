@@ -93,13 +93,17 @@ iTell checks for support with a direct add-on message when you start typing. Thi
 
 **Shared reactions.** Right-click a message and choose **React**. Pick Love, Like, Dislike, Laugh, Wow, Sad or Fire. Each person can leave one reaction per message. Choose a different icon to change yours or the same icon to remove it. Hover over a badge to see who reacted.
 
-**React** appears on messages that both copies of iTell have matched. Both players need compatible versions running in WoW Forever with **WoW integration → Whispers → Message reactions** on (the default). For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. Older unmatched history, pending requests and restricted chat do not offer reactions. Streamer mode pauses sharing and hides the badges.
+Once iTell recognizes another reaction user, **React** is available throughout that conversation, including on older messages. iTell retries missed matches and checks recent whispers in the background. Right-clicking an unmatched message starts a check for that specific whisper. You can pick an icon right away. iTell holds your choice until it finds the same message on both sides and shows your badge once the other copy confirms it.
 
-iTell uses direct add-on messages to exchange a short fingerprint of the whisper, a message ID and reaction updates. This can tell the other player that you use iTell. It adds no visible chat lines. Your badge changes when the other copy confirms the update. If you see **Reaction unconfirmed**, the other copy may be offline or missing the message. There is no offline delivery. Confirmed reactions follow each player's local history and privacy settings. Deleting a message clears its badges on your side only.
+Both players need to be online in WoW Forever with **WoW integration → Whispers → Message reactions** on (the default). Update both copies for history matching. For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. Pending requests and restricted chat block reactions. Streamer mode pauses sharing and hides badges. Background history checks skip private messages.
+
+If you see **Couldn't match this whisper**, check that both players still have it in iTell. A deleted message or different copies of a repeated whisper can prevent a safe match. **Reaction unconfirmed** means the other copy didn't confirm your choice. There is no offline delivery.
+
+Direct add-on messages can reveal that you use iTell. Matching exchanges a short fingerprint, time, direction, occurrence and message ID. It never resends the whisper or includes its text. Confirmed reactions follow each player's local history and privacy settings. Deleting a message clears its badges on your side only.
 
 **Sending status.** The reply box shows a status only when there's a problem. **Send failed** leaves your draft editable. **No echo yet** appears if WoW hasn't reported the send after ten seconds. When WoW reports the send, the warning clears and the whisper appears in the conversation. This doesn't confirm that the recipient received it.
 
-Check normal chat for server errors before resending. If your reply box is empty, right-click the sidebar conversation or tab and choose **Restore unconfirmed draft** to review the last unconfirmed whisper. Sending it again can create a duplicate. iTell never retries automatically.
+Check normal chat for server errors before resending. If your reply box is empty, right-click the sidebar conversation or tab and choose **Restore unconfirmed draft** to review the last unconfirmed whisper. Sending it again can create a duplicate. iTell never resends a whisper automatically.
 
 ## Search and history
 

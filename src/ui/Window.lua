@@ -132,6 +132,7 @@ function UI:ShowThread(thread, focus, match, query, latest)
     end
     self.peek=latest=="peek" and thread or nil
     self.store:Select(thread,true)
+    ns.SyncReactions(thread)
     thread.activity = time()
     self:Panel(self.chat)
     self:UpdateRecipient(thread)

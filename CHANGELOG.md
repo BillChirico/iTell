@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Right-click any whisper with another iTell user and choose React, even in older history. iTell retries missed matches, checks recent messages in the background and explains when it cannot find a match. Update both copies for history matching.
+
 ## v1.16.0 - 2026-12-18
 
 - Open /it options to browse seven sections, preview a sample chat and jump from search results to related settings. Choose Changed to review your edits. Restart WoW to load the new artwork.

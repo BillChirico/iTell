@@ -1,9 +1,12 @@
 local c = dofile("tests/client.lua")
 local ns = c.load()
 local menu, sent
+local sends, reactions = 0, 0
 C_ChatInfo = {
     RegisterAddonMessagePrefix=function() return 0 end,
     SendAddonMessage=function(prefix, data, channel, recipient)
+        sends = sends + 1
+        if data:match("^R:") then reactions = reactions + 1 end
         sent = {prefix=prefix, data=data, channel=channel, recipient=recipient}
         return 0
     end,
@@ -41,8 +44,6 @@ ui:ShowThread(thread, true)
 ui.input:SetText("Leave this here")
 local line = thread.lines[2]
 
--- Only the second identical message has a match on the other client.
-line.reactionID = "1780000000-123456789012"
 local function confirm(revision, value)
     local data = line.reactionID .. ":" .. revision .. ":" .. value
     assert(sent.data == "R:" .. data and sent.recipient == thread.name and sent.channel == "WHISPER",
@@ -55,7 +56,10 @@ local function picker(row)
     c.fire(row, "OnMouseUp", "RightButton")
     return assert(menu).React
 end
-assert(not picker(ui.drawn[1]) and menu["Reply to message"], "unmatched messages keep their usual menu")
+assert(not picker(ui.drawn[1]) and menu["Reply to message"] and not sent,
+    "keep the usual menu without probing a player who hasn't shown reaction support")
+-- Only the second identical message has a match on the other client.
+line.reactionID = "1780000000-123456789012"
 local choices = assert(picker(ui.drawn[2]), "offer reactions on the matched message")
 assert(choices.columns == #choices and #choices == 7 and menu["Copy message"])
 assert(choices.maxWidth and choices.maxWidth <= 330, "keep the picker compact beside the message menu")
@@ -138,4 +142,64 @@ thread.lines[14].theirs = 1
 ui:ReflowMessages()
 assert(ui.drawn[14].theirs:IsVisible() and ui.log:GetVerticalScroll() == ui.layoutRows[14].top + 3)
 assert(thread.unread == 30 and ui.input:HasFocus() and ui.input:GetText() == "Leave this here")
-print("reactionui: picker, badge layout, tooltips, privacy, recycling and scroll anchors passed")
+
+-- A saved match establishes support, even when a newer message missed its match.
+MenuConstants = {VerticalGridDirection=1}
+local timers, now = {}, time()
+GetServerTime = function() return now end
+C_Timer = {After=function(seconds, callback)
+    timers[#timers+1] = {due=now+seconds, run=callback}
+end}
+local function expire()
+    for i=1,8 do
+        now = now + 1
+        local pending = timers
+        timers = {}
+        for _, item in ipairs(pending) do
+            if now >= item.due then item.run() else timers[#timers+1] = item end
+        end
+    end
+end
+local function unmatched(text)
+    store:Add(thread, text, false)
+    ui:ShowThread(thread, true, nil, nil, true)
+    local row = ui.drawn[#thread.lines]
+    local before = sends
+    local retry = assert(picker(row), "offer React on a missed message from a known iTell player")
+    assert(#retry == 7 and retry[4].label:find("ReactionLaugh.tga", 1, true) and menu["Reply to message"])
+    assert(sends == before + 1 and sent.channel == "WHISPER" and sent.recipient == thread.name
+        and not sent.data:find(text, 1, true), "start one direct match attempt without sending chat text")
+    sent = nil
+    return retry, row
+end
+local initial = reactions
+local retry, row = unmatched("At the harbor")
+assert(picker(row) and not sent, "reopening the menu must not duplicate a pending match")
+retry[4].pick()
+local again = picker(row)
+again[4].tooltip(GameTooltip)
+assert(GameTooltip.text=="Remove Laugh", "indicate the queued choice before the match")
+again[4].pick()
+picker(row)[4].tooltip(GameTooltip)
+assert(GameTooltip.text=="Laugh", "allow cancelling a queued choice")
+retry[4].pick()
+assert(not sent and not row.line.mine and not (row.mine and row.mine:IsVisible()),
+    "wait for a match before sending the choice or showing a badge")
+expire()
+assert(ui.error:IsVisible() and ui.error.label:GetText():find("%S") and not row.line.mine,
+    "explain the missed match when the selected reaction times out")
+assert(ui.input:HasFocus() and ui.input:GetText() == "Leave this here")
+
+retry = unmatched("Ready to sail")
+ui:SetOption(ns.fields.reactions, false)
+retry[1].pick()
+assert(not picker(ui.drawn[#thread.lines]), "hide the picker while reactions are disabled")
+ui:SetOption(ns.fields.reactions, true)
+expire()
+assert(reactions==initial and not ui.error:IsVisible(), "discard a choice made while reactions were disabled")
+retry = unmatched("Heading north")
+ui:ShowThread(store:Open(ns.Character("Wren Ash")))
+retry[2].pick()
+expire()
+assert(reactions==initial and not ui.error:IsVisible(), "stale choices must not send or warn in another conversation")
+print("reactionui: picker, missed matches, badge layout, tooltips, privacy, recycling and scroll anchors passed")

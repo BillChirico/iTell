@@ -151,14 +151,14 @@ function ns.ReactionTexture(index)
 end
 
 local function reactionMenu(ui, root, thread, line)
-    if not ui.opts.reactions or ui.opts.streamer or not ns.CanReact(thread, line) then return end
+    if not ns.PrepareReaction(thread, line) then return end
     local list = root:CreateButton(ns.L("React"))
     local grid = list.SetGridMode and list.SetTooltip and MenuConstants and MenuConstants.VerticalGridDirection
     if grid then
         list:SetGridMode(grid, #ns.reactions)
         if list.SetMaximumWidth then list:SetMaximumWidth(16 + 42 * #ns.reactions) end
     end
-    local current = line.pendingReaction or line.mine
+    local current = line.sync and line.sync.choice or line.pendingReaction or line.mine
     for index, name in ipairs(ns.reactions) do
         local label = ns.L(name)
         local icon = "|T" .. ns.ReactionTexture(index) .. ":18:18|t"

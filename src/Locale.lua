@@ -54,6 +54,7 @@ if locale == "esES" or locale == "esMX" then
         ["Dislike"]="No me gusta", ["Laugh"]="Me divierte", ["Wow"]="Me asombra",
         ["Sad"]="Me entristece", ["Fire"]="Fuego",
         ["Couldn't send reaction."]="No se pudo enviar la reacción.",
+        ["Couldn't match this whisper. Both players need it in iTell."]="No se encontró el susurro. Ambos deben tenerlo en iTell.",
         ["Reaction unconfirmed."]="Reacción sin confirmar.",
         ["Add friend"]="Añadir amigo", ["Ignore player"]="Ignorar jugador",
         ["Mark read"]="Leído", ["Mark all read"]="Leer todo", ["Accept"]="Aceptar",

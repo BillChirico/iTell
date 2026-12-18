@@ -11,6 +11,7 @@ local function revision(value)
 end
 
 local function copyReactions(from, to)
+    to.reactionOrder = revision(from.reactionOrder)
     local id = from.reactionID
     if type(id) ~= "string" or #id > 24 or not id:match("^%d+%-%d+$") then return end
     to.reactionID = id
@@ -430,6 +431,7 @@ function Store:DeleteLine(t, line)
         if after < t.unread then t.unread = t.unread-1 end
     end
     table.remove(t.lines, i)
+    line.sync, line.offer, line.pendingReaction = nil, nil, nil
     if t.replyLine == line then t.replyLine = nil end
     if t.scroll and (t.scroll.line == line or t.scroll.next == line) then t.scroll = nil end
     local saved = indexOf(t.eligible, line)
