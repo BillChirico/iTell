@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.16.0", date="2026-12-18", changes={
+        "Open /it options to browse seven sections, preview a sample chat and jump from search results to related settings. Choose Changed to review your edits. Restart WoW to load the new artwork.",
+    }},
     {version="1.15.1", date="2026-12-18", changes={
         "Added side-by-side screenshots of shared reactions and typing indicators to the illustrated guide, plus an example of how to keep your typing status private.",
     }},

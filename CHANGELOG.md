@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.16.0 - 2026-12-18
+
 - Open /it options to browse seven sections, preview a sample chat and jump from search results to related settings. Choose Changed to review your edits. Restart WoW to load the new artwork.
 
 ## v1.15.1 - 2026-12-18
