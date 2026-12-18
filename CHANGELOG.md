@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.12.0 - 2026-12-18
+
 - Right-click a character in the sidebar or on a tab and choose Invite to group. To hide it, turn off Show group invite option under Contacts.
 
 ## v1.11.0 - 2026-12-18
