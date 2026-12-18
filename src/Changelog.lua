@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.15.0", date="2026-12-18", changes={
+        "See when another iTell user is typing in your chat or sidebar. Show typing indicators and Share my typing status are on by default under Integration. Player link and menu options moved to Shortcuts.",
+    }},
     {version="1.14.1", date="2026-12-18", changes={
         "Removed the trailing B from the counters in the reply box and notification quick replies.",
     }},
