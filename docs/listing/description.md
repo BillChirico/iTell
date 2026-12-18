@@ -73,7 +73,7 @@ Prefer **tabs**? Click the overlapping squares beside the bell and choose **Tabs
 | Action | How to do it |
 | --- | --- |
 | Answer a specific question | Double-click a line to start a quoted reply. Change the action under **Chat & replies → Messages**. |
-| Reuse directions | Click **+** to insert a quick reply. Use **Manage replies** to name, group and reorder up to 24 replies. Try `Meet at {zone} {coords}`. |
+| Reuse directions | Type `/loc` in the iTell reply box and press **Tab** to insert your zone and coordinates. Click **+** to see all eight built-in replies or **Manage replies** to customize up to 24. |
 | Show your gear | Choose **+ → Link equipped gear**, or focus the reply box and Shift-click an item in your bags or on your character sheet. |
 | Find a link again | Use `/it links` to search items, websites and other links. Jump to the message or insert the link in a draft. |
 | Copy one link | Click a web address, or right-click a whisper and choose **Copy link** to pick a web or WoW link. Press **Ctrl+C**, then **Esc**. iTell keeps your draft intact and never opens a website. |

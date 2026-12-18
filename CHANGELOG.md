@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Eight built-in quick replies now fill in names, location, level, class and group size. Click + or type /loc, /invite or /group in the iTell reply box and press Tab. Your custom replies and cleared slots stay as you left them.
+
 ## v1.18.0 - 2026-12-18
 
 - Restart WoW after updating. Use /it popout to keep a conversation in its own window or /it compact for a smaller messenger. Drafts follow you between windows.

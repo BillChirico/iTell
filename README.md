@@ -81,9 +81,22 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Compose.** Click **+** to insert a quick reply at the cursor. The menu shows the first eight slots, any categories, recent replies and the preferred reply for this contact. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to send one line.
 
-**Quick replies.** Open **+ → Manage replies** or type `/it replies`. Start with six built-in replies and keep up to 24 per character. Search by text, name or category. Drag a reply onto another to reorder them. Under **Edit**, change the text, name or category, or choose **Prefer for this contact**. Save blank text to remove a reply. You can also right-click a non-private outgoing message and choose **Save as quick reply**.
+**Quick replies.** Open **+ → Manage replies** or type `/it replies`. Start with eight built-in replies and keep up to 24 per character. Search by text, name or category. Drag a reply onto another to reorder them. Under **Edit**, change the text, name or category, or choose **Prefer for this contact**. Save blank text to remove a reply. You can also right-click a non-private outgoing message and choose **Save as quick reply**.
 
-For example, save `Meet me in {zone} at {coords}, {name}!` and name it `Meet`. In an empty main reply box, type `/Meet` and press Tab. You can also use a position such as `/1` and Tab, or type `/it quick Meet` in WoW chat to insert at the cursor. Review the expanded draft before sending.
+In the main reply box, type a shortcut such as `/invite` and press **Tab**. You can also click **+**, use a position such as `/1` and Tab, or type `/it quick invite` in WoW chat. iTell fills in the fields when you insert the reply. Review the draft before sending.
+
+| Shortcut | Built-in reply |
+| --- | --- |
+| `/omw` | On my way, {name}! |
+| `/sec` | Give me a minute, {name}. |
+| `/busy` | I'm busy in {zone}. I'll whisper you later. |
+| `/invite` | Level {level} {class} here. Can I get an invite? |
+| `/price` | How much are you asking, {name}? |
+| `/thanks` | Thanks, {name}! |
+| `/loc` | I'm in {zone} at {coords}. |
+| `/group` | We're at {group}. Want to join? |
+
+Your custom names take priority. Editing or clearing a built-in reply removes its preset shortcut. Give your edited reply a name to use it with Tab. Reordering changes the numbers and keeps shortcuts with their replies.
 
 - `{name}` uses the recipient’s name. `{player}`, `{class}` and `{level}` describe your character. `{target}` uses your current target.
 - `{zone}`, `{subzone}` and `{coords}` use your location. `{group}` gives the group size and capacity. `{time}` uses the local 24-hour clock.

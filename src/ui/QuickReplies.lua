@@ -1,6 +1,15 @@
 local _, ns = ...
 local UI = ns.UI
-local defaults = {"On my way!", "Give me a minute.", "In a dungeon right now.", "Invite please.", "How much?", "Thanks!"}
+local defaults = {
+    {code="omw", text="On my way, {name}!"},
+    {code="sec", text="Give me a minute, {name}."},
+    {code="busy", text="I'm busy in {zone}. I'll whisper you later."},
+    {code="invite", text="Level {level} {class} here. Can I get an invite?"},
+    {code="price", text="How much are you asking, {name}?"},
+    {code="thanks", text="Thanks, {name}!"},
+    {code="loc", text="I'm in {zone} at {coords}."},
+    {code="group", text="We're at {group}. Want to join?"},
+}
 local limit=24
 
 local function valid(text, size)
@@ -37,7 +46,18 @@ local function data(ui)
 end
 
 local function body(db,i)
-    return db.replies[i] or defaults[i] or ""
+    return db.replies[i] or defaults[i] and defaults[i].text or ""
+end
+
+-- A built-in shortcut belongs to the original template only. A custom name
+-- anywhere in the library wins, regardless of the order of the slots.
+local function presetCode(db,i)
+    local preset=defaults[i]
+    if not preset or db.replies[i]~=nil or db.replyInfo[i] and db.replyInfo[i].name then return end
+    for _,info in pairs(db.replyInfo) do
+        if info.name and info.name:lower()==preset.code then return end
+    end
+    return preset.code
 end
 
 local function coordinates()
@@ -109,11 +129,13 @@ end
 
 function UI:QuickShortcut(code,replace)
     local db=data(self)
+    code=code:lower()
     local i=db.replyOrder[tonumber(code)]
     if not i then
         for _,id in ipairs(db.replyOrder) do
             local info=db.replyInfo[id]
-            if info and info.name and info.name:lower()==code:lower() then i=id break end
+            local name=info and info.name or presetCode(db,id)
+            if name and name:lower()==code then i=id break end
         end
     end
     if i then self:InsertReply(self.store.active,i,replace) end
@@ -167,7 +189,9 @@ function UI:ReplyMenu(root,t)
         local text=body(db,slot)
         if not menu or text=="" then return end
         local info=db.replyInfo[slot]
-        menu:CreateButton(info and info.name or text,function()
+        local code=presetCode(db,slot)
+        local label=code and "/"..code.."  •  "..text or info and info.name or text
+        menu:CreateButton(label,function()
             if body(db,slot)==text then self:InsertReply(t,slot) end
         end)
     end
@@ -224,7 +248,8 @@ function UI:RefreshReplies()
     local query,list=p.search:GetText():lower(),{}
     for j,i in ipairs(db.replyOrder) do
         local info,text=db.replyInfo[i] or {},body(db,i)
-        local label=table.concat({info.name or "",info.category or "",text}," ")
+        local code=presetCode(db,i)
+        local label=table.concat({info.name or code and "/"..code or "",info.category or "",text}," ")
         if text~="" and label:lower():find(query,1,true) then list[#list+1]=j end
     end
     local last=math.max(0,math.ceil(#list/#p.rows)-1)
@@ -241,6 +266,8 @@ function UI:RefreshReplies()
         row.edit:SetShown(i~=nil)
         local info=db.replyInfo[i] or {}
         local title=info.name or ns.L("Reply").." "..(index or "")
+        local code=presetCode(db,i)
+        if code then title=title.."  •  /"..code end
         if info.category then title=title.."  •  "..info.category end
         if p.target and p.target.preferredReply==i then title="★  "..title end
         row.caption:SetText(i and title or "")
