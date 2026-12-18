@@ -217,6 +217,60 @@ local function measure(ui, line, maxWidth, prefix)
     return size
 end
 
+-- Hug the bottom corner opposite the avatar. Only the bubble padding
+-- can sit underneath the first disk, even in compact chat.
+local badgeSize, badgeInset = 22, 5
+local function reactionBadge(ui, row, key, x, y)
+    local mine = key == "mine"
+    local badge = ui:Frame(row, x, y, badgeSize, badgeSize)
+    ui:Icon(badge, 0, 0, badgeSize, "Round", mine and "accent" or "edge"):SetDrawLayer("BACKGROUND")
+    ui:Icon(badge, 1, 1, badgeSize-2, "Round", mine and "active" or "panel"):SetDrawLayer("BORDER")
+    badge.icon = badge:CreateTexture(nil, "ARTWORK")
+    badge.icon:SetSize(badgeSize-4, badgeSize-4)
+    badge.icon:SetPoint("CENTER", badge, "CENTER")
+    badge:EnableMouse(true)
+    badge:SetScript("OnMouseUp", row:GetScript("OnMouseUp"))
+    badge:SetScript("OnEnter", function()
+        local index = row.line and row.line[key]
+        local thread = ui.renderedThread
+        if not GameTooltip or not index or not thread or not ui.opts.reactions or ui.opts.streamer
+            or ns.Locked() or not ui:Reveal(thread) then return end
+        local who = mine and ns.L("You") or ui:Label(thread)
+        GameTooltip:SetOwner(badge, "ANCHOR_RIGHT")
+        GameTooltip:SetText(who .. "  •  " .. ns.L(ns.reactions[index]), 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    local function hide()
+        if GameTooltip and GameTooltip:IsOwned(badge) then GameTooltip:Hide() end
+    end
+    badge:SetScript("OnLeave", hide)
+    badge:SetScript("OnHide", hide)
+    return badge
+end
+
+local function drawReaction(ui, row, r, key, offset, changed)
+    local badge = row[key]
+    local index = r.reactionWidth > 0 and r.line[key]
+    if not index then
+        if badge then badge:Hide() end
+        return
+    end
+    local x = r.right and badgeInset-badgeSize-offset or r.width-badgeInset+offset
+    local y = r.height-badgeSize
+    if not badge then
+        badge = reactionBadge(ui, row, key, x, y)
+        row[key] = badge
+    else
+        if changed or index ~= badge.index then badge:Hide() end
+        badge:SetPoint("TOPLEFT", row, "TOPLEFT", x, -y)
+    end
+    if index ~= badge.index then
+        badge.index = index
+        badge.icon:SetTexture(ns.ReactionTexture(index))
+    end
+    badge:Show()
+end
+
 local function layoutRow(ui, thread, i, y)
     local opts, r = ui.opts, ui.layoutRows[i] or {}
     ui.layoutRows[i] = r
@@ -241,13 +295,17 @@ local function layoutRow(ui, thread, i, y)
     r.stamp = opts.clock ~= "off" and (opts.timeMode ~= "gap" or newDay or line.at-prev.at >= opts.timeGap*60)
     r.stampWidth = math.max(70,opts.timeSize*6)
     r.starWidth = line.star and 20 or 0
-    local maxWidth = span - inset - r.starWidth - (r.stamp and r.stampWidth+9 or 0)
+    r.reactionWidth = 0
+    if opts.reactions and not opts.streamer and (line.mine or line.theirs) then
+        r.reactionWidth = (line.mine and line.theirs and 2 or 1) * badgeSize - badgeInset
+    end
+    local maxWidth = span - inset - r.starWidth - r.reactionWidth - (r.stamp and r.stampWidth+9 or 0)
     r.xpad, r.ypad = opts.plainChat and 6 or 12, opts.plainChat and 1 or 6
     if not opts.plainChat then maxWidth = math.min(maxWidth, math.floor(span*opts.bubbleWidth/100)) end
     r.prefix = opts.plainChat and not r.showName and not joined and r.name .. "  •  " or ""
     local size = measure(ui, line, maxWidth - 2*r.xpad, r.prefix)
     r.width = size.w + 2*r.xpad
-    r.height = math.max(r.avatar and 26 or 0, size.h + 2*r.ypad)
+    r.height = math.max(r.avatar and 26 or 0, r.reactionWidth > 0 and badgeSize or 0, size.h + 2*r.ypad)
     r.left = r.right and span-r.width-inset or inset
     return y + r.height
 end
@@ -287,17 +345,19 @@ local function draw(ui, row, r)
         if class then row.name:SetTextColor(class.r,class.g,class.b) else ui:Color(row.name,"soft") end
     else row.name:SetText("") end
     avatar(ui,row,info,r.right and w+5 or -31,r.avatar)
+    drawReaction(ui, row, r, "mine", 0, changed)
+    drawReaction(ui, row, r, "theirs", line.mine and badgeSize or 0, changed)
     row.stamp:SetShown(r.stamp and opts.timeMode ~= "hover")
     if r.stamp then
         row.stamp:SetWidth(r.stampWidth)
         row.stamp:SetText(timestamp(opts,line.at))
         row.stamp:SetJustifyH(r.right and "RIGHT" or "LEFT")
-        local offset = r.starWidth+9
+        local offset = r.reactionWidth+r.starWidth+9
         row.stamp:SetPoint("TOPLEFT",row,"TOPLEFT",r.right and -r.stampWidth-offset or w+offset,-(h-20)/2)
     end
     if line.star then
         row.star = row.star or ui:Text(row,0,0,18,20,"★",13,"ink","CENTER",true)
-        row.star:SetPoint("TOPLEFT",row,"TOPLEFT",r.right and -20 or w+2,-(h-20)/2)
+        row.star:SetPoint("TOPLEFT",row,"TOPLEFT",r.right and -20-r.reactionWidth or w+2+r.reactionWidth,-(h-20)/2)
         row.star:Show()
     elseif row.star then row.star:Hide() end
     local selected = bar.hit == line or bar.line == line or bar.selected[line] or ui.renderedThread.replyLine == line
@@ -355,6 +415,8 @@ local function paint(ui)
         if row.line then
             row:Hide()
             row.day:Hide()
+            if row.mine then row.mine:Hide() end
+            if row.theirs then row.theirs:Hide() end
             row.line, row.layout = nil, nil
             row.body:SetText("")
             row.name:SetText("")

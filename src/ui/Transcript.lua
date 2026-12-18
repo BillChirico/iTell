@@ -1,4 +1,4 @@
-local _, ns = ...
+local addon, ns = ...
 local UI = ns.UI
 
 -- A row can be rebound to another message before a menu selection arrives.
@@ -146,6 +146,33 @@ local function copyLinks(ui, root, thread, line)
     end
 end
 
+function ns.ReactionTexture(index)
+    return "Interface\\AddOns\\" .. addon .. "\\media\\textures\\Reaction" .. ns.reactions[index] .. ".tga"
+end
+
+local function reactionMenu(ui, root, thread, line)
+    if not ui.opts.reactions or ui.opts.streamer or not ns.CanReact(thread, line) then return end
+    local list = root:CreateButton(ns.L("React"))
+    local grid = list.SetGridMode and list.SetTooltip and MenuConstants and MenuConstants.VerticalGridDirection
+    if grid then
+        list:SetGridMode(grid, #ns.reactions)
+        if list.SetMaximumWidth then list:SetMaximumWidth(16 + 42 * #ns.reactions) end
+    end
+    local current = line.pendingReaction or line.mine
+    for index, name in ipairs(ns.reactions) do
+        local label = ns.L(name)
+        local icon = "|T" .. ns.ReactionTexture(index) .. ":18:18|t"
+        if current == index then
+            label = ns.L("Remove %s"):format(label)
+            icon = icon .. "|TInterface\\Buttons\\UI-CheckBox-Check:14:14|t"
+        end
+        local button = list:CreateButton(grid and icon or icon .. " " .. label, function()
+            if present(ui, thread, line) then ns.React(thread, line, index) end
+        end)
+        if grid then button:SetTooltip(function(tooltip) tooltip:SetText(label, 1, 1, 1) end) end
+    end
+end
+
 function UI:LineMenu(row)
     local thread, line = self.store.active, row.line
     if not thread or not line or not present(self, thread, line) or not MenuUtil then return end
@@ -155,6 +182,7 @@ function UI:LineMenu(row)
                 if present(self,thread,line) then action() end
             end)
         end
+        reactionMenu(self, root, thread, line)
         option("Reply to message",function()
             thread.replyLine = line
             self:UpdateComposer()

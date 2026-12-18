@@ -49,6 +49,8 @@ end
 C_AddOns = {GetAddOnMetadata=function(name, key) return name == addon and metadata[key] end}
 local client = dofile("tests/client.lua")
 local ns = client.load()
+-- The picker loads these full-color textures only after another client responds.
+for i = 1, #ns.reactions do asset(ns.ReactionTexture(i), "textures") end
 client.event("ADDON_LOADED", addon)
 AddonCompartmentFrame = menu
 client.event("PLAYER_LOGIN")

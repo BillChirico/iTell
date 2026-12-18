@@ -3,6 +3,22 @@ local Store = {}
 Store.__index = Store
 local LINE_LIMIT, THREAD_LIMIT = 150, 60
 
+-- Stable wire and saved choices. Append new icons without renumbering old ones.
+ns.reactions = {"Love", "Like", "Dislike", "Laugh", "Wow", "Sad", "Fire"}
+
+local function revision(value)
+    if type(value) == "number" and value > 0 and value < 1e9 and value % 1 == 0 then return value end
+end
+
+local function copyReactions(from, to)
+    local id = from.reactionID
+    if type(id) ~= "string" or #id > 24 or not id:match("^%d+%-%d+$") then return end
+    to.reactionID = id
+    to.myRevision, to.theirRevision = revision(from.myRevision), revision(from.theirRevision)
+    if to.myRevision and ns.reactions[from.mine] then to.mine = from.mine end
+    if to.theirRevision and ns.reactions[from.theirs] then to.theirs = from.theirs end
+end
+
 local function recentFirst(a, b)
     if a.serial == b.serial then return a.key < b.key end
     return a.serial > b.serial
@@ -98,6 +114,7 @@ local function restoreHistory(self, saved, now)
             and number(line.at) and line.at >= minTime and line.at <= 32503680000 then
             local item = {star=line.star == true or nil, text=line.text, at=number(line.at), out=line.out == true,
                 serial=number(line.serial) or number(saved.serial) or 0}
+            copyReactions(line, item)
             t.lines[#t.lines+1] = item
             t.eligible[#t.eligible+1] = item
         end
@@ -185,6 +202,7 @@ local function savedThread(t, minTime, unseen)
         if not line.private and line.at >= minTime then
             -- Whitelist fields so cached text and transient UI state stay local.
             lines[#lines+1] = {star=line.star, at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
+            copyReactions(line, lines[#lines])
             if unseen[line] then unread = unread + 1 end
             if line.out then accepted = true end
             request = request or line.request

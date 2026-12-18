@@ -30,6 +30,7 @@ ns.RegisterGroup({ "Contacts",
     { "classIcon", "Class icons", { false, true } },
     { "completeNames", "Suggest names as you type", { true, false } },
     { "showGroupInvite", "Show group invite option", { true, false } },
+    { "socialActions", "Friend and ignore actions", { false, true } },
     tip="Press Tab in New whisper to open the first suggestion.",
 })
 
@@ -49,6 +50,6 @@ ns.RegisterGroup({ "Integration",
         { "Off", "Alt-click", "Ctrl-click", "Shift-click" } },
     { "socialMenus", "Add iTell to player menus", { false, true } },
     { "insertLinks", "Shift-click to insert links", { true, false } },
-    { "socialActions", "Friend and ignore actions", { false, true } },
+    { "reactions", "Message reactions", { true, false } },
     tip="These integrations are optional and depend on the game client.",
 })

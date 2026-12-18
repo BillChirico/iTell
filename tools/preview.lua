@@ -16,7 +16,7 @@ local function color(rgb)
 end
 
 -- Decode the bundled TGA icons as white masks, then apply each widget's tint
--- in SVG. Keep the listing logo in its original full color.
+-- in SVG. Keep the listing logo and reactions in their original colors.
 local assets = {}
 local function image(name)
     if not assets[name] then
@@ -80,7 +80,7 @@ local function render(client, ui, name, withToasts)
     end
     local function icon(obj,x,y,w,h)
         local key = assert(obj._path:match("(%w+)%.tga$"), obj._path)
-        if key == "Logo" then
+        if key == "Logo" or key:match("^Reaction") then
             draw('<image x="%g" y="%g" width="%g" height="%g" xlink:href="%s"/>', x,y,w,h,image(key))
         elseif key == "Round" then
             rect(x,y,w,h,w/2,color(obj._color))
@@ -236,6 +236,7 @@ local function voyage(ui, s, c, add)
     add(t.name,"Where are you?",false,1)
     add(t.name,"On the dock. Look for the bear.",true,1)
     add(t.name,"There are three bears.")
+    t.lines[2].theirs, t.lines[5].mine = 6, 4
     s:Pin(t,true)
     add("Pipfin#2481","We saved you a spot.").unread = 1
     add("Rowan Moss","Need a portal?").unread = 1

@@ -31,12 +31,18 @@ The **sidebar** is the default for new characters. It groups open chats under Pi
 
 Prefer **tabs**? Click the overlapping squares beside the bell and choose **Tabs and privacy → Show tabs**. Display two to six at a time and drag to reorder them across pages. Choose **Show sidebar** to switch back. Below 700 UI units wide, iTell temporarily switches to tabs.
 
-![Tabs in iMessage Blue. Mira sees three bears on the dock. The draft reads “I’m the one dancing.” Two other tabs have unread messages.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/whispers.png)
+![Tabs in iMessage Blue. A sad reaction marks the missed boat and a laughing reaction sits beside Mira’s message about three bears. The draft reads “I’m the one dancing.” Two other tabs have unread messages.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/whispers.png)
 
 - **Catch up** by clicking the unread count. A divider marks the first new message. Scroll back to read at your own pace, then click **Latest**.
 - **Save a spot** with **Mark unread from here** on an incoming message. Right-click a conversation to **Open without marking read**.
 - **Middle-click** a sidebar row or tab to close it. This clears its unread count and keeps the history and draft. Use `/it reopen` for the last chat or `/it undo` after closing several at once.
 - **Find unfinished replies** with `/it drafts`, even in closed chats. Drafts, quotes and unsent parts last until logout or UI reload.
+
+### React to a whisper
+
+When you both use iTell, right-click a new message and choose **React**. Pick from seven icons, then hover over the badge to see who reacted. Pick another icon to change yours or the same one to remove it. Reactions appear beside the message on both screens without adding a line to chat.
+
+Both players need to be online in WoW Forever with **Integration → Message reactions** enabled. The menu appears once both copies have matched the whisper. Each player’s local history settings control how long the badges stay.
 
 ### Quotes, quick replies and links
 

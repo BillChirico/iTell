@@ -79,18 +79,20 @@ local function accountTag(id)
     if type(info.battleTag) == "string" then return info.battleTag end
 end
 
+local function battleIdentity(tag)
+    local name = type(tag) == "string" and tag:match("^([^#|%s%c]+)#%d+$")
+    if name then return {key="bn:" .. tag:lower(), name=name, tag=tag} end
+end
+
 -- A friend list or a verified whisper can establish the full BattleTag.
 -- A menu label, character name or numeric ID alone cannot.
 function ns.BattlePeer(id, friendTag)
     if ns.Locked() or not validID(id) or secret(friendTag) then return end
     local tag = accountTag(id)
     if tag and friendTag and tag ~= friendTag then return end
-    tag = tag or friendTag
-    local name = type(tag) == "string" and tag:match("^([^#|%s%c]+)#%d+$")
-    if not name then return end
-    local key = "bn:" .. tag:lower()
-    activeIDs[key] = id
-    return {key=key, name=name, tag=tag}
+    local peer = battleIdentity(tag or friendTag)
+    if peer then activeIDs[peer.key] = id end
+    return peer
 end
 
 local outgoing = {
@@ -160,4 +162,92 @@ function ns.Send(peer, text)
     local target = ns.Character(peer.name)
     if not target or target.key ~= peer.key then return nil, invalid end
     return submit((C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage, text, "WHISPER", nil, target.name)
+end
+
+local reactionPrefix = "iTellReact1"
+local channels = {}
+function ns.RegisterReactions(frame)
+    local result = read(C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix, reactionPrefix)
+    -- Success and DuplicatePrefix both allow us to receive packets.
+    if result ~= 0 and result ~= 1 and result ~= true then return end
+    for _, event in ipairs({"CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON"}) do
+        local ok, registered = pcall(frame.RegisterEvent, frame, event)
+        channels[event] = ok and not secret(registered) and registered ~= false
+    end
+end
+
+local function packet(data)
+    return not secret(data) and type(data) == "string" and #data > 0 and #data <= 255 and not data:find("%c")
+end
+
+function ns.ReactionChannel(peer)
+    if peer.tag then return channels.BN_CHAT_MSG_ADDON and C_BattleNet and C_BattleNet.SendGameData end
+    return channels.CHAT_MSG_ADDON and C_ChatInfo and C_ChatInfo.SendAddonMessage
+end
+
+-- Battle.net add-on packets address a game session. A regular whisper
+-- addresses an account, so we can't pick between two active WoW sessions.
+local function gameSession(index)
+    local count = read(C_BattleNet.GetFriendNumGameAccounts, index)
+    if not validID(count) then return end
+    local id
+    for slot = 1, count do
+        local game = read(C_BattleNet.GetFriendGameAccountInfo, index, slot)
+        if type(game) ~= "table" or secret(game.isOnline) or secret(game.clientProgram)
+            or secret(game.wowProjectID) then return end
+        if game.isOnline == true and game.clientProgram == (BNET_CLIENT_WOW or "WoW")
+            and (not game.wowProjectID or game.wowProjectID == (WOW_PROJECT_CAMELOT or 18)) then
+            if id or not validID(game.gameAccountID) then return end
+            id = game.gameAccountID
+        end
+    end
+    return id
+end
+
+-- Try the last roster position first, rechecking both IDs on every use.
+-- Receiving an add-on packet never changes the route for ordinary whispers.
+local lastFriend = 1
+local function battleRoute(tag, sender)
+    local count = read(BNGetNumFriends)
+    if not C_BattleNet or not validID(count) then return end
+    for offset = 0, count-1 do
+        local index = (lastFriend-1 + offset) % count + 1
+        local info = read(C_BattleNet.GetFriendAccountInfo, index)
+        if type(info) == "table" and not secret(info.battleTag) and (not tag or info.battleTag == tag) then
+            local id = gameSession(index)
+            if id and (not sender or id == sender) then
+                local peer = battleIdentity(info.battleTag)
+                if not peer or accountTag(info.bnetAccountID) ~= peer.tag then return end
+                lastFriend = index
+                return peer, id
+            end
+        end
+    end
+end
+
+function ns.ReactionPacket(event, prefix, data, channel, sender)
+    if secret(prefix) or prefix ~= reactionPrefix or not channels[event] or secret(channel)
+        or channel ~= "WHISPER" or not packet(data) or ns.Locked() then return end
+    local peer
+    if event == "CHAT_MSG_ADDON" then peer = ns.Character(sender)
+    elseif validID(sender) then peer = battleRoute(nil, sender) end
+    if peer then return peer, data end
+end
+
+function ns.SendReactionPacket(peer, data)
+    if not packet(data) or ns.Locked() or secret(peer) or type(peer) ~= "table"
+        or secret(peer.key) or secret(peer.tag) then return end
+    local send, result = ns.ReactionChannel(peer)
+    if not send then return end
+    if peer.tag then
+        local target, id = battleRoute(peer.tag)
+        if not target or target.key ~= peer.key then return end
+        result = read(send, id, reactionPrefix, data)
+    else
+        local target = ns.Character(peer.name)
+        if not target or target.key ~= peer.key then return end
+        result = read(send, reactionPrefix, data, "WHISPER", target.name)
+    end
+    -- Success means queued for submission. A send failure is never retried as chat.
+    if result == 0 or result == true then return true end
 end

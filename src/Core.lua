@@ -19,16 +19,7 @@ end
 -- Echo bookkeeping stays local to this login. Match exact text and identity
 -- in submission order. Unknown delivery is never a reason to retry.
 local pending, status, overflow = {}, {}, {}
--- A cleared conversation must not keep pending message text. A short
--- fingerprint suffices to suppress an eventual echo, never to route a send.
-local function fingerprint(text)
-    local a, b = 1, 7
-    for i = 1, #text do
-        a = (a * 131 + text:byte(i)) % 2147483647
-        b = (b * 257 + text:byte(i)) % 2147483629
-    end
-    return #text .. "-" .. a .. "-" .. b
-end
+local fingerprint = ns.Fingerprint
 local function report(ui, key, item, state)
     item.state = state
     if status[key] == item and ui.store.active and ui.store.active.key == key then
@@ -96,6 +87,7 @@ function ns.UI:SendDraft(t, text, private)
 end
 
 local function clearPending(_, t)
+    ns.ClearReactionOffers(t)
     status[t.key] = nil
     if overflow[t.key] then overflow[t.key] = "discard" end
     for _, item in ipairs(pending[t.key] or {}) do
@@ -148,6 +140,7 @@ local function received(peer, text, sent, senderGUID)
     if sent then
         stats.echoes = stats.echoes + 1
         thread.request, thread.accepted = nil, true
+        ns.ReactionLine(thread, thread.lines[#thread.lines])
         -- Follow sends from normal chat. A delayed iTell echo must leave the user's view alone.
         local follow = ui.opts.followChat or "always"
         if not item and not ui.opts.streamer and (follow == "always" or follow == "open" and ui.frame:IsShown()) then
@@ -163,6 +156,7 @@ local function received(peer, text, sent, senderGUID)
         opened, gameCue = ui:Notify(thread, first, reading and ui:AtEnd())
         local line = thread.lines[#thread.lines]
         if thread.request and not line.private then line.request, thread.retainedRequest = true, true end
+        ns.ReactionLine(thread, line)
         if not thread.request then store.lastSender = thread end
         if opened then return true, gameCue end
     end
@@ -300,6 +294,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if AddonCompartmentFrame then ns.ui:UpdateMinimapIcon() end
         frame:RegisterEvent("PLAYER_LOGIN")
         registerChat(frame)
+        ns.RegisterReactions(frame)
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
         frame:RegisterEvent("PLAYER_REGEN_DISABLED")
         frame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -326,6 +321,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
         ns.ui:CheckNotifications()
     elseif event == "PLAYER_REGEN_DISABLED" then
         ns.ui:ApplyAlerts()
+    elseif event == "CHAT_MSG_ADDON" or event == "BN_CHAT_MSG_ADDON" then
+        ns.ReceiveReaction(event, ...)
     elseif event:find("^CHAT_MSG_") then
         capture(false, event, ...)
     else

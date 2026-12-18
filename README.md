@@ -65,7 +65,7 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Invite to group.** Right-click a character in the sidebar or on a tab and choose **Invite to group** below **Reply**. You can invite someone without switching chats or marking their messages as read. To hide the action, turn off **Contacts → Show group invite option**. It stays hidden for Battle.net conversations, in streamer mode and while chat is restricted.
 
-**View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Turn on **Integration → Friend and ignore actions** for the game’s **Add friend** and **Ignore player** options. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
+**View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Turn on **Contacts → Friend and ignore actions** for the game’s **Add friend** and **Ignore player** options. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
 
 **Compose.** Click **+** to insert a quick reply at the cursor. iTell includes six replies. Choose **Edit replies** to customize up to eight slots. Save an empty slot to remove a reply. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to submit one line of up to 255 bytes. Accented letters and item links can use more bytes than their visible length.
 
@@ -82,6 +82,12 @@ To link an item from your bags or character sheet, click the reply box and Shift
 **Long drafts.** Expand the reply box with the chevron above **+** or enable **Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.
+
+**Shared reactions.** Right-click a message and choose **React**. Pick Love, Like, Dislike, Laugh, Wow, Sad or Fire. Each person can leave one reaction per message. Choose a different icon to change yours or the same icon to remove it. Hover over a badge to see who reacted.
+
+**React** appears on messages that both copies of iTell have matched. Both players need compatible versions running in WoW Forever with **Integration → Message reactions** on (the default). For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. Older unmatched history, pending requests and restricted chat do not offer reactions. Streamer mode pauses sharing and hides the badges.
+
+iTell uses direct add-on messages to exchange a short fingerprint of the whisper, a message ID and reaction updates. This can tell the other player that you use iTell. It adds no visible chat lines. Your badge changes when the other copy confirms the update. If you see **Reaction unconfirmed**, the other copy may be offline or missing the message. There is no offline delivery. Confirmed reactions follow each player's local history and privacy settings. Deleting a message clears its badges on your side only.
 
 **Sending status.** The reply box shows a status only when there's a problem. **Send failed** leaves your draft editable. **No echo yet** appears if WoW hasn't reported the send after ten seconds. When WoW reports the send, the warning clears and the whisper appears in the conversation. This doesn't confirm that the recipient received it.
 
@@ -160,8 +166,8 @@ Type a keyword into **Search settings**. Choose **Changed** to limit results to 
 | Messages | Group adjacent messages from the same sender within five minutes, show sender names, switch to compact text, adjust bubble width and corners |
 | Time | Always visible, hover, after a pause or relative timestamps, day labels and item link tooltips |
 | Notifications and Toasts | Alert frequency, combat summary, favorites, requests, Do Not Disturb and compact alerts |
-| Contacts and Details | Group invite option, name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
-| Integration | Hide captured whispers in chat, start whispers in iTell, modifier-click player links, player and friend menus, Shift-click link insertion, friend and ignore actions |
+| Contacts and Details | Group invite, friend and ignore actions, name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
+| Integration | Hide captured whispers in chat, start whispers in iTell, modifier-click player links, player and friend menus, Shift-click link insertion, message reactions |
 | Layout | Sidebar or tabs, sidebar width, edge snapping, minimized unread strip, launcher icon and border |
 | Shortcuts | Follow ordinary chat sends, pulse on new whispers, keyboard list navigation |
 | Focus and Toast layout | Automatic DND, quiet hours, stacking, dragging, hover pause and favorite login alerts |

@@ -185,4 +185,19 @@ for _, panel in ipairs({second.ui.settings, second.ui.menuSettings}) do
     late.fire(panel.lookup, "OnEscapePressed")
     assert(panel.categories[previous]:IsVisible() and not panel.clear:IsVisible())
 end
+local integration = second.fields.startWhispers.page
+local contacts = second.fields.showGroupInvite.page
+second.ui:Category(second.ui.settings, integration)
+second.ui:Category(second.ui.menuSettings, integration)
+local reactions = second.ui.settings.controls[6]
+assert(reactions.field[1]=="reactions" and reactions.state:GetText()=="On")
+late.click(reactions.switch)
+assert(second.ui.menuSettings.controls[6].state:GetText()=="Off")
+second.ui:Category(second.ui.menuSettings, contacts)
+local social = second.ui.menuSettings.controls[6]
+assert(social.field[1]=="socialActions")
+late.click(social.switch)
+late.event("PLAYER_LOGOUT")
+local after = second.NewStore(iTellDB).options
+assert(after.reactions==false and after.socialActions==true)
 print("settings: AddOns registration, shared pages, shared values and independent navigation passed")

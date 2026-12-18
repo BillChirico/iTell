@@ -1,18 +1,27 @@
 -- Run lua5.1 tools/icons.lua from the add-on folder. White masks take their
 -- color from SetVertexColor in game. Sample each pixel on an 8 by 8 grid.
-local function render(name, inside)
+local white = {255,255,255}
+local function render(name, sample)
     local file = assert(io.open("media/textures/" .. name .. ".tga", "wb"))
     -- Uncompressed true-color TGA, top-left origin, eight bits of alpha.
     file:write(string.char(0,0,2, 0,0,0,0,0, 0,0,0,0, 64,0,64,0,32,40))
     for y = 0, 63 do
         for x = 0, 63 do
-            local count = 0
+            local count, r, g, b = 0, 0, 0, 0
             for j = 1, 15, 2 do
                 for i = 1, 15, 2 do
-                    if inside(x + i/16, y + j/16) then count = count + 1 end
+                    local rgb = sample(x + i/16, y + j/16)
+                    if rgb then
+                        if rgb == true then rgb = white end
+                        count, r, g, b = count + 1, r + rgb[1], g + rgb[2], b + rgb[3]
+                    end
                 end
             end
-            file:write(string.char(255, 255, 255, math.floor(count * 255/64 + 0.5)))
+            if count == 0 then
+                file:write(string.char(255,255,255,0))
+            else
+                file:write(string.char(b/count + .5, g/count + .5, r/count + .5, count * 255/64 + .5))
+            end
         end
     end
     assert(file:close())
@@ -97,3 +106,100 @@ render("Muted", function(x,y) return mute(x,y) or strike(x,y) or cross(x,y) end)
 local pin = stroke(11,39, 39,11, 53,25, 25,53, 11,39)
 local needle = stroke(18,46, 7,57)
 render("Pin", function(x,y) return pin(x,y) or needle(x,y) end)
+
+-- Reactions carry their own colors, even when the game font has no emoji.
+local function gradient(top, bottom)
+    local colors = {}
+    for y = 0, 63 do
+        colors[y] = {}
+        for i = 1, 3 do colors[y][i] = top[i] + (bottom[i]-top[i]) * y/63 end
+    end
+    return function(y) return colors[math.floor(y)] end
+end
+
+-- Closed quadratic curves. Each segment gives a control point and an end point.
+local function shape(x, y, ...)
+    local points, edges = {...}, {}
+    for i = 1, #points, 4 do
+        local a, b, u, v, c, d = x, y, unpack(points, i, i+3)
+        for j = 1, 12 do
+            local t, s = j/12, 1-j/12
+            local nx, ny = a*s*s + 2*u*s*t + c*t*t, b*s*s + 2*v*s*t + d*t*t
+            if ny ~= y then
+                edges[#edges+1] = {math.min(y,ny), math.max(y,ny), x, y, (nx-x)/(ny-y)}
+            end
+            x, y = nx, ny
+        end
+    end
+    return function(px, py)
+        local inside = false
+        for _, e in ipairs(edges) do
+            if e[1] <= py and py < e[2] and px < e[3] + (py-e[4])*e[5] then inside = not inside end
+        end
+        return inside
+    end
+end
+
+local berry = gradient({255,102,142}, {220,0,52})
+local gleam = stroke(11,22, 13,17, 18,14)
+local shine = {255,194,204}
+render("ReactionLove", function(x,y)
+    local dx = math.abs(x-32)
+    if gleam(x,y) then return shine end
+    if y < 23 then return (dx-14)^2 + (y-23)^2 < 16^2 and berry(y) end
+    if dx < 30*(1-((y-23)/35)^1.65) then return berry(y) end
+end)
+
+local gold = gradient({255,244,104}, {255,156,20})
+local cuff = gradient({114,233,255}, {16,106,245})
+local hand = shape(20,27, 30,21, 32,7, 33,1, 39,4, 46,8, 40,24,
+    48,24, 55,24, 64,24, 59,34, 63,39, 57,43, 59,48, 54,51, 55,58, 47,58,
+    30,58, 20,55, 20,40, 20,27)
+local function thumb(x,y)
+    if math.max(0, math.abs(x-10)-3)^2 + math.max(0, math.abs(y-42)-12)^2 <= 3^2 then
+        return (x-10)^2+(y-51)^2 < 2.5^2 and white or cuff(y)
+    end
+    if hand(x,y) then return gold(y) end
+end
+render("ReactionLike", thumb)
+render("ReactionDislike", function(x,y) return thumb(64-x,64-y) end)
+
+local ink, tongue = {67,35,31}, {255,88,112}
+local water = gradient({117,244,255}, {0,140,255})
+local function tear(x,y)
+    return x^2 + (y-11)^2 < 7^2 or y > 0 and y < 6.55 and math.abs(x) < y*.825
+end
+local eyes = stroke(18,18, 25,24, 15,27)
+render("ReactionLaugh", function(x,y)
+    local dx = math.abs(x-32)
+    if tear(dx-20-.30*(y-29),y-29) then return water(y) end
+    if eyes(32-dx,y) then return ink end
+    if dx < 21 and y >= 35 - .01*dx^2 and y <= 54 - .05*dx^2 then
+        if y < 41 - .01*dx^2 then return white end
+        return y > 46 + .025*dx^2 and tongue or ink
+    end
+    if dx^2 + (y-32)^2 < 29^2 then return gold(y) end
+end)
+render("ReactionWow", function(x,y)
+    local dx = math.abs(x-32)
+    if (dx-11)^2/21 + (y-23)^2/40 < 1 or dx^2/58 + (y-44)^2/110 < 1 then return ink end
+    if dx^2 + (y-32)^2 < 29^2 then return gold(y) end
+end)
+local brow = stroke(14,20, 20,18, 24,14)
+render("ReactionSad", function(x,y)
+    local dx = math.abs(x-32)
+    if tear(x-52,y-29) then return water(y) end
+    if brow(32-dx,y) or (dx-11)^2/18 + (y-30)^2/28 < 1 then return ink end
+    if dx < 11 and math.abs(y-44-.05*dx^2) < 2.6 then return ink end
+    if dx^2 + (y-32)^2 < 29^2 then return gold(y) end
+end)
+
+local flame = shape(25,2, 41,9, 44,27, 49,23, 48,15, 72,52, 39,61,
+    22,65, 11,51, 3,40, 16,19, 15,27, 20,30, 29,18, 25,2)
+local core = shape(34,25, 39,30, 43,41, 51,58, 32,62, 15,58, 21,40,
+    23,45, 26,46, 34,37, 34,25)
+local lava = gradient({255,153,40}, {252,38,28})
+render("ReactionFire", function(x,y)
+    if core(x,y) then return gold(64-y) end
+    if flame(x,y) then return lava(y) end
+end)
