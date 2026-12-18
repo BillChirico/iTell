@@ -19,6 +19,9 @@ end
 function UI:UpdateRecipient(t)
     local name = self:Label(t)
     if t.alias and not self.opts.streamer then name = (t.tag or t.name) .. " (" .. name .. ")" end
+    if t.room and not self.opts.streamer then name = ns.L("Group") .. " • " .. name end
+    self.input.prompt:SetText(ns.L(t.room and "Group message" or "Whisper"))
+    self.send.hint = ns.L(t.room and "Send group message" or "Send whisper")
     self.recipient:SetText(name)
     self:Color(self.recipient,"text")
     self:ContactColor(t,self.recipient,true)
@@ -145,14 +148,18 @@ function UI:ThreadOptions(t, root)
             if s.threads[t.key] == t then action() refresh() end
         end)
     end
-    self:ContactMenu(t,root)
+    if t.room and not self.opts.streamer then
+        add(root,"Group info",function() self:GroupChats(t) end)
+    else
+        self:ContactMenu(t,root)
+    end
     add(root,"Shared links",function() self:ShowSharedLinks(t) end)
     if not self.opts.streamer and not t.ignored and not t.request then
         add(root,"Open in separate window",function() self:PopOut(t) end)
         add(root,"Compact messenger",function() self:CompactChat(t) end)
     end
     self:FolderMenu(root,t)
-    add(root,"View contact",function() self:ShowProfile(t) end)
+    if not t.room then add(root,"View contact",function() self:ShowProfile(t) end) end
     add(root,"Open without marking read",function() self:ShowThread(t,false,nil,nil,"peek") end)
     if self:CanRecover(t) then
         add(root,"Restore unconfirmed draft",function() self:RecoverSend(t) end)

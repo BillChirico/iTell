@@ -20,9 +20,12 @@ src\PreferenceOptions.lua
 src\SettingsSections.lua
 src\Store.lua
 src\Transport.lua
+src\GroupChats.lua
+src\GroupMessages.lua
 src\Reactions.lua
 src\Typing.lua
 src\ui\Widgets.lua
+src\ui\GroupChats.lua
 src\ui\Changelog.lua
 src\ui\Transcript.lua
 src\ui\Bubbles.lua

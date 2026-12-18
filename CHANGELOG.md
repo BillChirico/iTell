@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restart WoW and open Group chats from the pencil or /it groups. Create a permanent chat for up to ten iTell characters, invite friends, see shared reactions and leave from Group info. Messages are live and independent of WoW parties.
+
 ## v1.19.0 - 2026-12-18
 
 - Eight built-in quick replies now fill in names, location, level, class and group size. Click + or type /loc, /invite or /group in the iTell reply box and press Tab. Your custom replies and cleared slots stay as you left them.

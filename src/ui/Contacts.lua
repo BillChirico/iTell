@@ -181,6 +181,11 @@ end
 local detailKeys = {{"class", "showClass"}, {"area", "showZone"}, {"guild", "showGuild"}, {"game", "showGame"}}
 function UI:ContactHint(t)
     if self.opts.streamer or not self:Reveal(t) then return "" end
+    if t.room then
+        local n = 0
+        for _ in pairs(t.room.members) do n=n+1 end
+        return ns.L(n==1 and "Group chat • %d member" or "Group chat • %d members"):format(n)
+    end
     local info = self:Directory()[t.key]
     if not info then return "" end
     local parts = {}
@@ -203,6 +208,10 @@ end
 
 function UI:StyleContact(t, label, sidebar)
     if self.opts.streamer or not self:Reveal(t) then return end
+    if t.room then
+        label:SetText("|TInterface\\AddOns\\iTell\\media\\textures\\Contacts.tga:14:14|t " .. label:GetText())
+        return
+    end
     local info = self:Directory()[t.key]
     local token = self:ClassToken(info, t)
     if not self.opts.highContrast and (self.opts.classColor or sidebar and self.opts.classAccent) then
@@ -234,6 +243,7 @@ function UI:NewChat(focus, reason)
     -- Closing the last tab lands here without going through UpdateTabs.
     self:SyncPopouts()
     self:Panel(self.compose)
+    self.groupButton:SetShown(not self.opts.streamer and not ns.Locked())
     self.invalid:SetText(ns.L(reason or ""))
     self.switching,self.contacts,self.rosters,self.contactSource = nil,nil,nil,"Recent"
     self:ContactResults(0)
@@ -256,6 +266,7 @@ function UI:ContactResults(page)
     local entries, seen = {}, {}
     local function add(peer)
         local t = self.store.threads[peer.key] or peer
+        if t.room and not self.switching then return end
         if not seen[t.key] and (query == "" or self:Label(t):lower():find(query, 1, true)
             or not self.opts.streamer and (t.tag or t.name):lower():find(query, 1, true)) then
             seen[t.key] = true
@@ -304,12 +315,14 @@ end
 function UI:BuildCompose()
     local p = self.compose
     self:Icon(p, 15, 5, 32, "Logo", "white")
-    self:Text(p, 56, 6, 139, 30, "New whisper", 16)
-    self.target = self:Button(p, 199, 7, 150, 28, "Use current target", function()
+    self:Text(p, 56, 6, 119, 30, "New whisper", 16)
+    self.target = self:Button(p, 178, 7, 147, 28, "Use current target", function()
         local name = ns.TargetName()
         if name then self:Start(name) else self.invalid:SetText(ns.L("Select a player with an available name.")) end
     end)
-    self:Button(p, 357, 7, 147, 28, "Search history", function() self:ShowHistory() end)
+    self:Button(p, 330, 7, 32, 28, "", function() self:ShowHistory() end,"Search history","History")
+    self.groupButton = self:Button(p, 367, 7, 137, 28, "Group chats", function() self:GroupChats() end)
+    self:Style(self.groupButton,"active","ink")
     self.nameBox = self:Edit(p, 16, 44, 368, 35, "First Surname or find a contact", 100)
     local function start()
         if self.switching then
@@ -357,7 +370,7 @@ function UI:BuildCompose()
 end
 
 function UI:ContactMenu(t, root)
-    if self.opts.streamer then return end
+    if self.opts.streamer or t.room then return end
     if t.request then
         root:CreateButton(ns.L("Accept request"), function() self:AcceptRequest(t) end)
     end

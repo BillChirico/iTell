@@ -262,7 +262,8 @@ function UI:OpenAlertReply(t)
         return
     end
     box.thread = t
-    box.title:SetText(t.tag or t.name)
+    box.title:SetText(t.room and ns.L("Group") .. " • " .. t.name or t.tag or t.name)
+    box.input.prompt:SetText(ns.L(t.room and "Group message" or "Whisper"))
     box.info:SetText(ns.L("Quick reply"))
     box:Show()
     box.input:SetFocus()
@@ -304,6 +305,7 @@ function UI:BuildToast()
         -- Expire just this toast, preserving the unsent reply.
         self:ExpireAlert(button)
         if kind=="reminders" then self:ShowFollowups()
+        elseif kind=="groups" then self:GroupChats()
         elseif t and self.store.threads[t.key] == t then self:ShowThread(t, false, nil, nil, "unread")
         else self:ShowNotifications() end
     end)

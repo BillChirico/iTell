@@ -1,0 +1,319 @@
+local _, ns = ...
+local UI = ns.UI
+
+local function allowed(ui)
+    return not ui.opts.streamer and not ns.Locked()
+end
+
+local function current(ui, t)
+    return t and t.room and ui.store.threads[t.key] == t and allowed(ui)
+end
+
+local function count(map)
+    local n = 0
+    for _ in pairs(map) do n = n + 1 end
+    return n
+end
+
+local function status(ui, key, errorText)
+    local label = ui.groupPanel.status
+    ui:Color(label, errorText and "red" or "soft")
+    label:SetText(ns.L(errorText or key))
+end
+
+local function entries(ui, t)
+    local list = {}
+    if t then
+        for key, name in pairs(t.room.members) do
+            local owner = name == t.room.owner
+            list[#list+1] = {key=key, name=name, rank=owner and 1 or 2,
+                detail=ns.L(owner and "Owner" or "Member")}
+        end
+        for key, name in pairs(t.room.pending or {}) do
+            list[#list+1] = {key=key, name=name, rank=3, detail=ns.L("Invited")}
+        end
+    else
+        for key, invite in pairs(ns.groupChats.invites) do
+            list[#list+1] = {key=key, name=invite.name, rank=1, invite=invite,
+                detail=ns.L("Invited by %s"):format(invite.owner)}
+        end
+        for key, thread in pairs(ui.store.threads) do
+            if thread.room then
+                local n = count(thread.room.members)
+                list[#list+1] = {key=key, name=thread.name, rank=2, thread=thread,
+                    detail=ns.L(n==1 and "%d member • %s" or "%d members • %s"):format(n,thread.room.owner)}
+            end
+        end
+    end
+    table.sort(list,function(a,b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.name ~= b.name then return a.name < b.name end
+        return a.key < b.key
+    end)
+    return list
+end
+
+local function render(ui)
+    local p = ui.groupPanel
+    local t = p.thread
+    local owner = t and ns.groupChats:IsOwner(t)
+    local list = entries(ui,t)
+    local last = math.max(0, math.ceil(#list / #p.rows)-1)
+    p.page = math.max(0,math.min(p.page,last))
+    p.title:SetText(t and t.name or ns.L("Group chats"))
+    p.all.caption:SetText(ns.L(t and "All groups" or "Whispers"))
+    p.rename:SetShown(owner)
+    p.open:SetShown(t ~= nil)
+    p.leave:SetShown(t ~= nil)
+    p.box:SetShown(not t or owner)
+    p.submit:SetShown(not t or owner)
+    p.contacts:SetShown(owner)
+    ui:ResizeEdit(p.box,t and 300 or 343)
+    p.box.prompt:SetText(ns.L(t and "First Surname" or "Group name"))
+    p.submit.caption:SetText(ns.L(t and "Invite" or "Create group"))
+    p.ownerHint:SetShown(t and not owner)
+    p.prev:SetShown(p.page > 0)
+    p.next:SetShown(p.page < last)
+    p.pageLabel:SetText(#list > 0 and ns.L("Page %d of %d"):format(p.page+1,last+1) or "")
+    p.empty:SetShown(#list == 0)
+    for i, row in ipairs(p.rows) do
+        local item = list[p.page*#p.rows+i]
+        row.item = item
+        row:SetShown(item ~= nil)
+        row.name:SetText(item and item.name or "")
+        row.detail:SetText(item and item.detail or "")
+        row.primary:SetShown(not t)
+        row.secondary:SetShown(not t)
+        if item and not t then
+            local accepting = item.invite and item.invite.accepting
+            row.primary.caption:SetText(ns.L(accepting and "Joining…" or item.invite and "Accept" or "Open chat"))
+            row.secondary.caption:SetText(ns.L(item.invite and "Decline" or "Group info"))
+            row.primary:SetEnabled(not accepting)
+            row.secondary:SetEnabled(not accepting)
+            row.primary.hint = item.name .. "\n" .. item.detail
+            row.secondary.hint = row.primary.hint
+            ui:Style(row.primary,item.invite and "accent" or "active",item.invite and "white" or "ink")
+        end
+    end
+end
+
+-- Membership updates can arrive while an invite name is being typed. Refresh
+-- only the rows and buttons, without replacing input or opening a conversation.
+function UI:RefreshGroupChats(newInvite)
+    local p, g = self.groupPanel, ns.groupChats
+    if not p then return end
+    local visible = allowed(self)
+    local n = visible and g and count(g.invites) or 0
+    local first = n > 0 and not self.groupBadge:IsShown()
+    self.groupButton:SetShown(visible)
+    self.groupBadge:SetShown(n > 0)
+    self.groupBadge.label:SetText(n > 9 and "9+" or n)
+    self.groupButton.caption:SetText(ns.L("Group chats") .. (n > 0 and " (" .. n .. ")" or ""))
+    self.newButton.hint = ns.L(n > 0 and "Group invitation • Open Group chats" or "New whisper")
+    for _, toast in ipairs(self.toasts) do
+        if toast.kind=="groups" and (n==0 or p:IsVisible()) then self:ExpireAlert(toast) end
+    end
+    if p:IsVisible() then
+        if not visible then self:NewChat(false)
+        elseif p.thread and not current(self,p.thread) then self:GroupChats()
+        else
+            if p.waiting and (g.invites[p.waiting.key] ~= p.waiting or not p.waiting.accepting) then
+                status(self,self.store.threads[p.waiting.key] and "Joined group chat." or "Invitation unconfirmed.")
+                p.waiting = nil
+            end
+            render(self)
+        end
+    elseif newInvite and first and not self:DndLabel()
+        and (not InCombatLockdown() or self.opts.combatAlerts=="normal" and not self.opts.toastQuiet) then
+        if self.opts.toasts then self:ShowToast(nil,ns.L("Group chat invitation"),false,"groups")
+        else print("iTell",ns.L("Group chat invitation. Type /it groups to review.")) end
+    end
+end
+
+function UI:GroupChats(t)
+    if not allowed(self) or t and not current(self,t) then return end
+    local p = self.groupPanel
+    p.thread, p.page, p.waiting = t, 0, nil
+    p.confirm:Hide()
+    p.box:SetText("")
+    self:Panel(p)
+    self:RefreshGroupChats()
+    status(self,t and "Up to 10 members. Only online members receive new messages."
+        or "Create a chat, then invite characters who use iTell.")
+    if not ns.groupChats:Available() then status(self,nil,"Group chat is unavailable right now.") end
+end
+
+local function choose(ui,row,primary)
+    local item, g = row.item, ns.groupChats
+    local pressed = row.pressed
+    row.pressed = nil
+    if not item or not row:IsVisible() or not allowed(ui) then return end
+    local t, invite = item.thread, item.invite
+    if pressed and pressed ~= (t or invite) then return end
+    if current(ui,t) then
+        if primary then ui:ShowThread(t,true) else ui:GroupChats(t) end
+    elseif invite and g.invites[item.key] == invite and not invite.accepting then
+        local action = primary and g.Accept or g.Decline
+        local ok, reason = action(g,invite)
+        status(ui,primary and "Waiting for the owner…" or "Invitation declined.",reason)
+        if ok then
+            ui.groupPanel.waiting = primary and invite or nil
+            ui:RefreshGroupChats()
+        end
+    end
+end
+
+-- Choosing a character fills the field for review before sending an invitation.
+local function pickContact(ui,button)
+    local p = ui.groupPanel
+    local t = p.thread
+    if not current(ui,t) or not ns.groupChats:IsOwner(t) then return end
+    local names, seen = {}, {}
+    local function add(peer)
+        if not peer or peer.tag or peer.room then return end
+        local key = peer.key
+        local thread = ui.store.threads[key]
+        if seen[key] or t.room.members[key] or t.room.pending[key]
+            or thread and (thread.ignored or thread.request) then return end
+        seen[key] = true
+        names[#names+1] = peer.name
+    end
+    add(ns.Character(ns.TargetName()))
+    for _,thread in pairs(ui.store.threads) do add(thread) end
+    for _,entry in pairs(ui:Directory()) do add(entry.peer) end
+    table.sort(names)
+    MenuUtil.CreateContextMenu(button,function(_,root)
+        root:CreateTitle(ns.L(#names>0 and "Choose a character" or "No contacts found"))
+        if root.SetScrollMode then root:SetScrollMode(360) end
+        for _,name in ipairs(names) do
+            root:CreateButton(name,function()
+                if p:IsVisible() and t==p.thread and current(ui,t) and ns.groupChats:IsOwner(t) then
+                    p.box:SetText(name)
+                end
+            end)
+        end
+    end)
+end
+
+function UI:BuildGroupChats()
+    local p = self:Frame(self.frame,0,44,520,354)
+    self.groupPanel = p
+    p:Hide()
+    self.groupBadge = self:Frame(self.newButton,20,-2,18,18)
+    self:Round(self.groupBadge,0,0,18,18,8,"badge")
+    self.groupBadge.label = self:Text(self.groupBadge,0,0,18,18,"",11,"badgeText","CENTER",true)
+    self.groupBadge:Hide()
+
+    p.all = self:Button(p,16,7,101,30,"",function()
+        if p.thread then self:GroupChats() else self:NewChat(false) end
+    end)
+    p.title = self:Text(p,127,7,184,30,"",16,"text","LEFT",true)
+    p.rename = self:Button(p,316,7,80,30,"Rename",function()
+        local t, g = p.thread, ns.groupChats
+        if not current(self,t) or not g:IsOwner(t) then return end
+        self:EditValue(ns.L("Rename group chat"),t.name,function(value)
+            if not p:IsVisible() or t ~= p.thread or not current(self,t) or not g:IsOwner(t) then return end
+            local ok, reason = g:Rename(t,value)
+            if not ok then return ns.L(reason) end
+            self:RefreshGroupChats()
+        end)
+    end)
+    p.open = self:Button(p,402,7,102,30,"Open chat",function()
+        if current(self,p.thread) then self:ShowThread(p.thread,true) end
+    end)
+    self:Style(p.open,"active","ink")
+
+    local function submit()
+        if not p.box:IsVisible() or not allowed(self) then return end
+        local g, t, value = ns.groupChats, p.thread, p.box:GetText()
+        if t then
+            if not current(self,t) or not g:IsOwner(t) then return end
+            local ok, reason = g:Invite(t,value)
+            if ok then
+                p.box:SetText("")
+                self:RefreshGroupChats()
+            end
+            status(self,"Invitation sent.",reason)
+        else
+            local thread, reason = g:Create(value)
+            if not thread then status(self,nil,reason) return end
+            self:GroupChats(thread)
+            p.box:SetFocus()
+        end
+    end
+    p.box = self:Edit(p,16,46,343,35,"",255)
+    p.box:SetScript("OnEnterPressed",submit)
+    p.contacts = self:Button(p,322,46,37,35,"",function(b) pickContact(self,b) end,"Choose a character","Contacts")
+    p.submit = self:Button(p,367,46,137,35,"",submit)
+    self:Style(p.submit,"accent","white")
+    p.ownerHint = self:Text(p,16,46,488,35,"The owner can invite members and rename the chat.",13,"text","CENTER")
+    p.status = self:Text(p,16,84,488,22,"",12,"soft","CENTER")
+
+    p.empty = self:Text(p,16,152,488,70,"No group chats or invitations yet.",14,"soft","CENTER")
+    p.rows = {}
+    for i=1,4 do
+        local row = self:Frame(p,16,111+(i-1)*49,488,45)
+        self:Round(row,0,0,488,45,9,"panel")
+        row.name = self:Text(row,12,3,258,21,"",13,"text","LEFT",true)
+        row.detail = self:Text(row,12,23,258,19,"",12,"soft")
+        row.primary = self:Button(row,278,7,100,31,"",function() choose(self,row,true) end)
+        row.secondary = self:Button(row,382,7,100,31,"",function() choose(self,row,false) end)
+        -- An invitation can push an Open chat row down during a click.
+        local function remember()
+            row.pressed = row.item and (row.item.thread or row.item.invite)
+        end
+        row.primary:SetScript("OnMouseDown",remember)
+        row.secondary:SetScript("OnMouseDown",remember)
+        self:Style(row.secondary,"active","text")
+        p.rows[i] = row
+    end
+
+    local function turn(d)
+        if allowed(self) and not p.confirm:IsShown() then p.page=p.page+d render(self) end
+    end
+    p.prev = self:Button(p,16,312,34,30,"",function() turn(-1) end,"Previous","Left")
+    p.pageLabel = self:Text(p,54,312,137,30,"",12,"soft","CENTER")
+    p.next = self:Button(p,195,312,34,30,"",function() turn(1) end,"Next","Right")
+    p:EnableMouseWheel(true)
+    p:SetScript("OnMouseWheel",function(_,d) turn(-d) end)
+
+    local box = self:Frame(p,0,42,520,312)
+    p.confirm = box
+    box:SetFrameLevel((p.GetFrameLevel and p:GetFrameLevel() or 0)+20)
+    box:EnableMouse(true)
+    self:Round(box,16,4,488,292,14,"panel")
+    self:Text(box,26,40,468,30,"Leave group chat?",16,"text","CENTER",true)
+    self:Text(box,26,86,468,24,"Leaving removes this chat, local history and draft.",13,"red","CENTER")
+    self:Text(box,26,114,468,24,"You will need a new invitation to rejoin.",13,"soft","CENTER")
+    p.transfer = self:Text(box,26,142,468,24,"Ownership passes to another member.",13,"soft","CENTER")
+    p.cancel = self:Button(box,101,202,150,32,"Cancel",function() box:Hide() end)
+    self:Style(p.cancel,"active","text")
+    p.confirmLeave = self:Button(box,269,202,150,32,"Leave group chat",function()
+        local t = p.thread
+        if not box:IsVisible() or not current(self,t) then return end
+        local ok, reason = ns.groupChats:Leave(t)
+        box:Hide()
+        if ok then self:GroupChats() else status(self,nil,reason) end
+    end)
+    self:Style(p.confirmLeave,"active","red")
+    p.leave = self:Button(p,344,312,160,30,"Leave group chat",function()
+        local t = p.thread
+        if not current(self,t) then return end
+        p.box:ClearFocus()
+        p.transfer:SetShown(ns.groupChats:IsOwner(t) and count(t.room.members)>1)
+        box:Show()
+    end)
+    self:Style(p.leave,"panel","red")
+    p:SetScript("OnHide",function()
+        p.box:ClearFocus()
+        p.box:SetText("")
+        p.title:SetText("")
+        for _,row in ipairs(p.rows) do
+            row.item, row.pressed, row.primary.hint, row.secondary.hint = nil,nil,nil,nil
+            row.name:SetText("")
+            row.detail:SetText("")
+        end
+        p.thread, p.waiting = nil, nil
+        box:Hide()
+    end)
+end

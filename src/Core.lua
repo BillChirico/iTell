@@ -30,6 +30,7 @@ local function report(ui, key, item, state)
 end
 
 function ns.UI:Delivery(t)
+    if t and t.room then return t.groupDelivery end
     local item = t and status[t.key]
     return item and item.state
 end
@@ -100,6 +101,11 @@ function ns.UI:SendDraft(t, text, private)
         return nil, "Duplicate whisper. Send again to confirm."
     end
     private = self.store:IsPrivate(t) or private
+    if t.room then
+        local sent, reason = ns.groupChats:Send(t, text, private)
+        if sent then t.lastSubmission, t.lastFingerprint = now, fingerprint(text) end
+        return sent, reason
+    end
     local ok, reason = ns.Send(t, text)
     if not ok then
         stats.failed = stats.failed + 1
@@ -140,6 +146,7 @@ local function clearPending(_, t)
     ns.ClearReactionOffers(t)
     status[t.key] = nil
     t.lastSubmission, t.lastFingerprint = nil,nil
+    t.groupDelivery, t.latestSend, t.earlyVotes = nil,nil,nil
     t.flagged, t.dismissed = nil,nil
     if overflow[t.key] then overflow[t.key] = "discard" end
     for _, item in ipairs(pending[t.key] or {}) do
@@ -322,6 +329,7 @@ SlashCmdList.ITELL = function(input)
     elseif key == "options" or key == "settings" then ui:ShowOptions()
     elseif key == "changelog" then ui:ShowChangelog()
     elseif key == "history" then ui:ShowHistory()
+    elseif key == "groups" then ui:GroupChats()
     elseif key == "new" then ui:NewChat(true)
     elseif key == "reset" then
         ui:ResetAppearance()
@@ -369,6 +377,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if ns.RestoreFonts then ns.RestoreFonts(ns.ui) end
         ns.ui:UpdateMinimapIcon()
         ns.ui:RefreshContacts(event)
+        ns.groupChats:Login()
     elseif event == "PLAYER_LOGOUT" then
         ns.StopTyping()
         ns.store:Save()
@@ -383,7 +392,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
     elseif event == "CHAT_MSG_ADDON" or event == "BN_CHAT_MSG_ADDON" then
         local peer, data = ns.PeerPacket(event, ...)
         if not peer then return end
-        if data:sub(1,3) == "T1:" then ns.ReceiveTyping(peer, data)
+        if data:sub(1,3) == "G1:" then ns.groupChats:Receive(peer, data)
+        elseif data:sub(1,3) == "T1:" then ns.ReceiveTyping(peer, data)
         else ns.ReceiveReaction(peer, data) end
     elseif event:find("^CHAT_MSG_") then
         capture(false, event, ...)

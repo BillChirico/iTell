@@ -10,6 +10,54 @@ local function revision(value)
     if type(value) == "number" and value > 0 and value < 1e9 and value % 1 == 0 then return value end
 end
 
+function ns.ValidGroupID(id)
+    return type(id) == "string" and #id <= 24 and id:match("^%d+%-%d+$")
+end
+
+-- Check complete UTF-8 after packet reassembly, including link labels. Reject
+-- overlong sequences, surrogates and code points past U+10FFFF.
+local function validUTF8(text)
+    local i = text:find("[\128-\255]")
+    while i do
+        local a, b = text:byte(i, i+1)
+        if a < 194 or a > 244 or not b or a == 224 and b < 160 or a == 237 and b > 159
+            or a == 240 and b < 144 or a == 244 and b > 143 then return end
+        local last = i + (a < 224 and 1 or a < 240 and 2 or 3)
+        for j=i+1,last do
+            local byte = text:byte(j)
+            if not byte or byte < 128 or byte > 191 then return end
+        end
+        i = text:find("[\128-\255]", last+1)
+    end
+    return true
+end
+
+function ns.ValidGroupName(name)
+    if type(name) ~= "string" or name:find("[|%c]") then return end
+    name = name:gsub("^ +", ""):gsub(" +$", "")
+    if #name > 0 and #name <= 48 and validUTF8(name) then return name end
+end
+
+-- Group drafts bypass native chat checks. Consume each full item link at its
+-- opening pipe so nested markup cannot be stripped into a valid outer link.
+function ns.ValidGroupText(text)
+    if type(ns.Public(text)) ~= "string" or #text > 255 or not text:find("%S")
+        or text:find("%c") or not validUTF8(text) then return end
+    local i = text:find("|", 1, true)
+    while i do
+        local _, color = text:find("^|c%x%x%x%x%x%x%x%x", i)
+        if not color then _, color = text:find("^|cnIQ%d:", i) end
+        local _, last, id = text:find("^|Hitem:(%d+[%d:%-]*)|h[^|]+|h", color and color+1 or i)
+        if not id or id:find("%d%-") or id:find("%-%D") or id:find("%-$") then return end
+        if color then
+            if text:sub(last+1, last+2) ~= "|r" then return end
+            last = last + 2
+        end
+        i = text:find("|", last+1, true)
+    end
+    return true
+end
+
 local function copyReactions(from, to)
     to.reactionOrder = revision(from.reactionOrder)
     local id = from.reactionID
@@ -76,6 +124,88 @@ local function newThread(peer)
         privacy="default"}
 end
 
+local function groupKey(key)
+    return type(key) == "string" and ns.ValidGroupID(key:match("^group:(.+)$"))
+end
+
+local function groupCharacter(name)
+    if type(name) == "string" and #name <= 64 and validUTF8(name) then return ns.Character(name) end
+end
+
+-- Retain only an opaque ID and leave time to answer a former member's check.
+local function pruneDepartures(db, now)
+    local recent = {}
+    for key, at in pairs(tableOrEmpty(db.groupDepartures)) do
+        if groupKey(key) and number(at) == at and at > now - 90*86400 and at <= now then
+            recent[key] = at
+        end
+    end
+    db.groupDepartures = recent
+end
+
+-- Keep membership separate from contacts and message retention. Never restore
+-- outstanding invitations or transient delivery state from saved variables.
+local function copyRoom(room)
+    if type(room) ~= "table" or not revision(room.revision) then return end
+    local owner = groupCharacter(room.owner)
+    if not owner then return end
+    local members, departed, count = {}, {}, 0
+    for key, name in pairs(tableOrEmpty(room.members)) do
+        local peer = groupCharacter(name)
+        count = count + 1
+        if not peer or peer.key ~= key or count > 10 then return end
+        members[key] = peer.name
+    end
+    if not members[owner.key] then return end
+    for key, value in pairs(tableOrEmpty(room.departed)) do
+        local peer = type(key) == "string" and groupCharacter(key:match("^wow:(.+)$"))
+        if peer and peer.key == key and revision(value) then departed[key] = value end
+    end
+    return {owner=members[owner.key], members=members, departed=departed, revision=room.revision}
+end
+
+local function groupThread(key, name, room)
+    if not groupKey(key) then return end
+    name = ns.ValidGroupName(name)
+    room = copyRoom(room)
+    if not name or not room then return end
+    local t = newThread({key=key, name=name})
+    room.pending = {}
+    t.room, t.accepted = room, true
+    return t
+end
+
+-- Leaving a room must not erase the sender or reaction on an older message.
+local function participant(room, name)
+    local peer = groupCharacter(name)
+    if peer and (room.members[peer.key] or room.departed[peer.key]) then return peer end
+end
+
+local function copyMetadata(t, from, to, seen)
+    if not t.room then
+        copyReactions(from, to)
+        return true
+    end
+    local author = participant(t.room, from.author)
+    local id = ns.ValidGroupID(from.messageID)
+    if not author or not id or not ns.ValidGroupText(from.text) then return end
+    if seen then
+        local key = author.key .. ":" .. id
+        if seen[key] then return end
+        seen[key] = true
+    end
+    to.author, to.messageID = author.name, id
+    for key, vote in pairs(tableOrEmpty(from.votes)) do
+        local voter = type(vote) == "table" and participant(t.room, vote.name)
+        if voter and voter.key == key and revision(vote.revision)
+            and (vote.value == 0 or ns.reactions[vote.value]) then
+            to.votes = to.votes or {}
+            to.votes[key] = {name=voter.name, value=vote.value, revision=vote.revision}
+        end
+    end
+    return true
+end
+
 local function cutoff(options, t, now)
     local days = t.privacy == "day" and 1 or options.retention
     return days > 0 and now - days * 86400 or 0
@@ -107,10 +237,13 @@ local function renumber(tabs)
 end
 
 local function restoreHistory(self, saved, now)
-    if not validContact(saved) or type(saved.lines) ~= "table" then return end
-    local t = self.threads[saved.key] or newThread(saved)
+    if type(saved) ~= "table" or type(saved.lines) ~= "table" then return end
+    local t = self.threads[saved.key]
+    if not (t and t.room) and not validContact(saved) then return end
+    t = t or newThread(saved)
     if t.privacy == "never" or #t.lines > 0 then return end
     local minTime = cutoff(self.options, t, now)
+    local seen = t.room and {}
     for i = math.max(1, #saved.lines - LINE_LIMIT + 1), #saved.lines do
         local line = saved.lines[i]
         if type(line) == "table" and not line.private and type(line.text) == "string" and line.text:find("%S")
@@ -118,9 +251,10 @@ local function restoreHistory(self, saved, now)
             and number(line.at) and line.at >= minTime and line.at <= 32503680000 then
             local item = {star=line.star == true or nil, text=line.text, at=number(line.at), out=line.out == true,
                 serial=number(line.serial) or number(saved.serial) or 0}
-            copyReactions(line, item)
-            t.lines[#t.lines+1] = item
-            t.eligible[#t.eligible+1] = item
+            if copyMetadata(t, line, item, seen) then
+                t.lines[#t.lines+1] = item
+                t.eligible[#t.eligible+1] = item
+            end
         end
     end
     local last = t.lines[#t.lines]
@@ -128,12 +262,12 @@ local function restoreHistory(self, saved, now)
     t.activity, t.serial = last.at, last.serial
     t.unread = math.min(number(saved.unread) or 0, countIncoming(t.lines))
     if saved.muted == true then t.muted = true end -- v1.1 and earlier
-    t.accepted = t.acceptedByUser or saved.accepted == true or countIncoming(t.lines) < #t.lines
+    t.accepted = t.room ~= nil or t.acceptedByUser or saved.accepted == true or countIncoming(t.lines) < #t.lines
     t.request = not t.accepted and saved.request == true
     t.retainedRequest = t.request or nil
     self.serial = math.max(self.serial, t.serial)
     self.threads[t.key] = t
-    if self.options.restore then t.tab = number(saved.tab) end
+    if self.options.restore and not t.room then t.tab = number(saved.tab) end
 end
 
 function ns.NewStore(db)
@@ -158,12 +292,21 @@ function ns.NewStore(db)
         if not ns.Choice(field, self.options[k]) then self.options[k] = field.default end
     end
     local now = time()
+    pruneDepartures(db, now)
     for key, p in pairs(tableOrEmpty(db.contacts)) do
         if validContact(p) and p.key == key then
             local t = newThread(p)
             for k, value in pairs(preferences(p, now)) do t[k] = value end
             t.accepted = t.acceptedByUser
             if t.pinned and self.options.restore then t.tab = number(p.tab) end
+            self.threads[key] = t
+        end
+    end
+    for key, p in pairs(tableOrEmpty(db.groupChats)) do
+        local t = type(p) == "table" and groupThread(key, p.name, p.room)
+        if t then
+            for k, value in pairs(preferences(p, now)) do t[k] = value end
+            if self.options.restore then t.tab = number(p.tab) end
             self.threads[key] = t
         end
     end
@@ -185,7 +328,7 @@ function ns.NewStore(db)
     self.retainedSerial = self.serial
     self.active = self.threads[db.selected]
     if not self.active or not self.active.tab then self.active = self.tabs[1] end
-    db.history, db.selected, db.contacts = nil, nil, nil
+    db.history, db.selected, db.contacts, db.groupChats = nil, nil, nil, nil
     return self
 end
 
@@ -206,13 +349,16 @@ local function savedThread(t, minTime, unseen)
     for _, line in ipairs(t.eligible) do
         if not line.private and line.at >= minTime then
             -- Whitelist fields so cached text and transient UI state stay local.
-            lines[#lines+1] = {star=line.star, at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
-            copyReactions(line, lines[#lines])
-            if unseen[line] then unread = unread + 1 end
-            if line.out then accepted = true end
-            request = request or line.request
+            local item = {star=line.star, at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
+            if copyMetadata(t, line, item) then
+                lines[#lines+1] = item
+                if unseen[line] then unread = unread + 1 end
+                if line.out then accepted = true end
+                request = request or line.request
+            end
         end
     end
+    if #lines == 0 then return end
     return {key=t.key, name=t.name, tag=t.tag, tab=t.tab, serial=lines[#lines].serial,
         lines=lines, unread=unread, accepted=accepted, request=not accepted and request or nil}
 end
@@ -220,11 +366,17 @@ end
 -- Private traffic can fill the live window without evicting older saved
 -- messages. Rank only eligible lines and copy at most 60 conversations.
 local function snapshot(self)
-    local db, now = {contacts={}}, time()
+    local db, now = {contacts={}, groupChats={}}, time()
     local candidates = {}
     for _, t in pairs(self.threads) do
         local p = preferences(t, now)
-        if next(p) then
+        if t.room then
+            p.name, p.room, p.tab = ns.ValidGroupName(t.name), copyRoom(t.room), t.tab
+            if p.name and p.room then
+                db.groupChats[t.key] = p
+                if t.tab and t == self.active then db.selected = t.key end
+            end
+        elseif next(p) then
             p.key, p.name, p.tag = t.key, t.name, t.tag
             if p.pinned then p.tab = t.tab end
             db.contacts[t.key] = p
@@ -245,7 +397,7 @@ local function snapshot(self)
     db.history = {}
     for i = 1, math.min(#candidates, THREAD_LIMIT) do
         local t = self.threads[candidates[i].key]
-        db.history[i] = savedThread(t, candidates[i].minTime, self:UnreadLines(t))
+        db.history[#db.history+1] = savedThread(t, candidates[i].minTime, self:UnreadLines(t))
         if t.tab and t == self.active then db.selected = t.key end
     end
     return db
@@ -253,7 +405,9 @@ end
 
 function Store:Save()
     local saved = snapshot(self)
+    pruneDepartures(self.db, time())
     self.db.history, self.db.selected, self.db.contacts = saved.history, saved.selected, saved.contacts
+    self.db.groupChats = saved.groupChats
 end
 
 -- Report only what would actually survive the next logout, including limits.
@@ -356,6 +510,7 @@ end
 function Store:Open(peer)
     local t = self.threads[peer.key]
     if not t then
+        if peer.key:sub(1, 6) == "group:" then return end
         t = newThread(peer)
         self.threads[t.key] = t
     end
@@ -369,18 +524,39 @@ function Store:Open(peer)
     return t
 end
 
+function Store:OpenGroup(key, name, room)
+    local t = self.threads[key]
+    if t then return t.room and self:Open(t) end
+    t = groupThread(key, name, room)
+    if not t then return end
+    for id, name in pairs(tableOrEmpty(room.pending)) do
+        local peer = groupCharacter(name)
+        if peer and peer.key == id and not t.room.members[id] then t.room.pending[id] = peer.name end
+    end
+    self.threads[key] = t
+    return self:Open(t)
+end
+
 function Store:Add(peer, text, out, details)
     details = details or {}
-    local t
+    local t, author = self.threads[peer.key]
+    if peer.key:sub(1, 6) == "group:" then
+        if not t or not t.room or not ns.ValidGroupID(details.messageID) then return end
+        author = groupCharacter(details.author)
+        if not author or not t.room.members[author.key] then return end
+        for _, line in ipairs(t.lines) do
+            if line.messageID == details.messageID and line.author:lower() == author.name:lower() then return end
+        end
+    end
     if details.keepClosed then
-        t = self.threads[peer.key] or newThread(peer)
+        t = t or newThread(peer)
         self.threads[peer.key] = t
     else
         t = self:Open(peer)
     end
     self.serial = self.serial + 1
     t.serial = self.serial
-    t.name = peer.name
+    if not t.room then t.name = peer.name end
     if peer.tag and peer.key == "bn:" .. peer.tag:lower() then t.tag = peer.tag end
     local lines = t.lines
     if #lines >= LINE_LIMIT then
@@ -391,6 +567,7 @@ function Store:Add(peer, text, out, details)
     t.activity = time()
     local line = {at=details.at or t.activity, text=text, out=out, serial=t.serial,
         private=(details.private or self:IsPrivate(t)) or nil}
+    if author then line.author, line.messageID = author.name, details.messageID end
     lines[#lines+1] = line
     if not line.private then
         self.retainedSerial = self.retainedSerial + 1
@@ -462,6 +639,8 @@ end
 function Store:DeleteLine(t, line)
     local i = indexOf(t.lines, line)
     if not i then return false end
+    -- Undo restores content, never an in-flight send or reaction retry.
+    if t.room then line.waiting, line.votePending = nil, nil end
     local d={thread=t,line=line,index=i,saved=indexOf(t.eligible,line),expires=time()+30,request=t.request}
     self.deleted=d
     if C_Timer and C_Timer.After then
@@ -635,10 +814,10 @@ function Store:MatchingLines(t, query, filters)
 end
 
 local function matchesThread(store, t, filters)
-    if not t.tab and #t.lines == 0 and not t.favorite and not t.pinned and not store:HasDraft(t)
+    if not t.room and not t.tab and #t.lines == 0 and not t.favorite and not t.pinned and not store:HasDraft(t)
         and not filters.muted and not filters.ignored and not filters.group then return false end
     if filters.thread and t~=filters.thread then return false end
-    if filters.source == "wow" and t.tag or filters.source == "bn" and not t.tag then return false end
+    if filters.source == "wow" and (t.tag or t.room) or filters.source == "bn" and not t.tag then return false end
     if filters.unread and t.unread == 0 or filters.closed and t.tab then return false end
     if filters.muted and not store:IsMuted(t) or filters.favorite and not t.favorite then return false end
     if filters.requests and not t.request then return false end

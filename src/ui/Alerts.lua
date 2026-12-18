@@ -28,7 +28,7 @@ local function preview(ui, t)
     local line = latest(t)
     if not line or line.private or ui.store:IsPrivate(t) or t.hidePreviews or t.request
         or ui.opts.streamer or not ui.opts.toastPreview then return "" end
-    return ns.PlainText(line.text)
+    return (line.author and line.author..": " or "") .. ns.PlainText(line.text)
 end
 
 local function dismiss(b)
@@ -96,7 +96,7 @@ local function refresh(ui, b)
     end
     b.heading:SetText(title)
     b.detail:SetText(detail ~= "" and detail or ns.L(t and "Open conversation" or
-        b.kind=="reminders" and "Review follow-ups" or "Open notifications"))
+        b.kind=="reminders" and "Review follow-ups" or b.kind=="groups" and "Review invitations" or "Open notifications"))
     b.reply:SetShown(t ~= nil and not ui.opts.streamer)
     b.mark:SetShown(t ~= nil and b.members ~= nil)
     b.mute:SetShown(t ~= nil)

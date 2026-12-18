@@ -47,6 +47,7 @@ end
 
 local function clearRow(row)
     row:Hide()
+    ns.ClearGroupReactions(row)
     row.line, row.clickLine, row.onLink = nil, nil, nil
     row.body:SetText("")
 end
@@ -129,11 +130,12 @@ local function paint(ui,win,position)
             row.line = r.line
             row:SetSize(r.w,r.h)
             place(row,r.line.out and log:GetWidth()-r.w or 0,r.top)
-            row.body:SetSize(r.w-2*r.pad,r.h-2*r.inset)
+            row.body:SetSize(r.w-2*r.pad,r.bodyHeight-2*r.inset)
             place(row.body,r.pad,r.inset)
             row.body:SetText(r.text)
             if win.compact then ui:Color(row.body,r.line.out and "ink" or "text")
-            else ui:StyleBubble(row.fill,row.body,r.line.out,r.w,r.h) end
+            else ui:StyleBubble(row.fill,row.body,r.line.out,r.w,r.bodyHeight) end
+            ui:DrawGroupReactions(row,r.h>r.bodyHeight and win.thread,r.bodyHeight,r.line.out)
             row:Show()
         end
     end
@@ -161,20 +163,21 @@ local function transcript(ui,win)
         local mine, theirs = ui.opts.reactions and line.mine, ui.opts.reactions and line.theirs
         if not r or r.key ~= key or mine~=r.mine or theirs~=r.theirs then
             local prefix = ""
-            if plain then
-                if ui.opts.clock ~= "off" then
+            if plain or t.room and not line.out then
+                if plain and ui.opts.clock ~= "off" then
                     prefix = date(ui.opts.clock == "12h" and "%I:%M %p  " or "%H:%M  ",line.at)
                 end
-                prefix = prefix .. (line.out and ns.L("You") or name) .. "  •  "
+                prefix = prefix .. (line.out and ns.L("You") or line.author or name) .. "  •  "
             end
             local text = prefix .. ns.TranscriptText(line) .. reaction(mine) .. reaction(theirs)
             probe:SetText(text)
             local width = plain and w or math.min(limit,math.max(14,math.ceil(probe:GetUnboundedStringWidth())+2))
             probe:SetWidth(width)
             r = {line=line,key=key,pad=pad,inset=inset,w=width+2*pad,text=text,mine=mine,theirs=theirs,
-                h=math.max(17,math.ceil(probe:GetStringHeight())+1)+2*inset}
+                bodyHeight=math.max(17,math.ceil(probe:GetStringHeight())+1)+2*inset}
             win.measured[line] = r
         end
+        r.h = r.bodyHeight + (t.room and ui:GroupReactionHeight(line) or 0)
         win.layout[i] = r
         r.top = y
         if line == win.topLine then restore = y+math.min(win.offset,r.h-1) end
@@ -193,6 +196,7 @@ local function sync(ui,win)
     local t = win.thread
     local name = t.tag or t.name
     if t.alias then name = name .. " (" .. t.alias .. ")" end
+    if t.room then name = ns.L("Group") .. " • " .. name end
     local count = t.unread>0 and "(" .. t.unread .. ")  " or ""
     win.title.caption:SetText(count .. name)
     win.title.hint = name .. "\n" .. ns.L(win.compact and "Switch conversation" or "Conversation options")
@@ -206,6 +210,8 @@ local function sync(ui,win)
     win.continue:SetShown(review)
     win.input:SetShown(not review)
     win.send:SetShown(not review)
+    win.input.prompt:SetText(ns.L(t.room and "Group message" or "Whisper"))
+    win.send.hint = ns.L(t.room and "Send group message" or "Send whisper")
     local draft = ui.store.drafts[t.key] or ""
     if win.input:GetText() ~= draft then
         win.syncing = true
@@ -215,7 +221,7 @@ local function sync(ui,win)
     win.bytes:SetText(review and "" or #draft.." / 255")
     ui:Color(win.bytes,#draft>255 and "red" or "soft")
     local state = ui:Delivery(t)
-    local warning = win.failure or (state=="No echo yet" or state=="Send failed") and state
+    local warning = win.failure or (t.room or state=="No echo yet" or state=="Send failed") and state
     local private = ui.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private
         or t.split and t.split.private
     win.hintText:SetText((private and ns.L("Private").."  " or "") .. ns.L(warning or ""))
@@ -370,6 +376,7 @@ local function switch(ui,win)
         for _,t in ipairs(ui.store.tabs) do
             if eligible(ui,t) then
                 local label = ui:Label(t) .. (t.unread>0 and " ("..t.unread..")" or "")
+                if t.room then label = ns.L("Group") .. " • " .. label end
                 root:CreateButton(label,function()
                     if win:IsShown() and eligible(ui,t) and t.tab then ui:CompactChat(t) end
                 end)

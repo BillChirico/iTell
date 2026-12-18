@@ -29,6 +29,7 @@ function UI:SettingsChanged(changed, visual)
     if changed.streamer or changed.conceal then
         self.revealed = nil
         self.editor.cancel()
+        self:RefreshGroupChats()
         if self.opts.streamer then
             self.nameBox:SetText("")
             self:ResetHistorySearch()

@@ -216,6 +216,7 @@ end
 
 function UI:ShowProfile(t)
     if not t or self.store.threads[t.key]~=t then return end
+    if t.room then return self:GroupChats(t) end
     local card=self.profile
     self:Panel(card)
     card.thread=t

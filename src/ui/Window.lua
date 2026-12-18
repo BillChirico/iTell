@@ -102,7 +102,7 @@ function UI:Panel(panel)
     if panel ~= self.chat then ns.StopTyping() end
     if panel~=self.chat and self.chat:IsVisible() then self:SaveScroll() end
     if panel~=self.chat then self.revealed=nil end
-    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library}) do
+    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library,self.groupPanel}) do
         item:SetShown(item == panel)
     end
     self.frame:Show()
@@ -133,7 +133,7 @@ function UI:UpdateComposer()
     self:SyncPopouts()
     if not visible then self.error:Hide() return end
     local state = self:Delivery(t)
-    local hint = (state == "Send failed" or state == "No echo yet") and ns.L(state)
+    local hint = (state == "Send failed" or state == "No echo yet" or state == "Unconfirmed") and ns.L(state)
     if self.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private or t.split and t.split.private then
         hint = ns.L("Private") .. (hint and "   " .. hint or "")
     end
@@ -187,7 +187,9 @@ function UI:TabMenu(button)
     if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     MenuUtil.CreateContextMenu(button, function(_, root)
         root:CreateTitle(self:Label(thread))
-        root:CreateButton(ns.L("Reply"), function() self:ShowThread(thread, true) end)
+        root:CreateButton(ns.L("Reply"), function()
+            if self.store.threads[thread.key]==thread then self:ShowThread(thread, true) end
+        end)
         self:ThreadOptions(thread,root)
         if thread.unread > 0 then
             root:CreateButton(ns.L("Mark as read"), function()
@@ -277,8 +279,13 @@ function UI:BuildChat()
     self.recipientHint:SetScript("OnLeave",function(button)
         if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     end)
-    self.recipientHint:SetScript("OnClick",function(button)
+    self.recipientHint:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    self.recipientHint:SetScript("OnClick",function(button,mouse)
         button.thread=self.store.active
+        if mouse=="LeftButton" and button.thread and button.thread.room and not self.opts.streamer then
+            self:GroupChats(button.thread)
+            return
+        end
         if button.thread then self:TabMenu(button) end
     end)
     self.find = self:Button(chat,238,41,32,30,"",function() self:FindMessage() end,"Find in conversation","Find")
@@ -440,6 +447,7 @@ function ns.CreateWindow(store)
     self:BuildSharedLinks()
     self:BuildFollowups()
     self:BuildReplies()
+    self:BuildGroupChats()
     self:EnableSizing()
     self:ApplyLook()
     f:SetScript("OnShow", function()

@@ -84,6 +84,9 @@ local function drawRow(ui, row, result, query)
     local text = ui.store:HistoryPreview(t, line)
     if ui.historyFilters.drafts and not messages then text=ns.L("Draft") end
     local detail = text and ns.PlainText(text) or ns.L(t.tab and "Open tab" or "Closed tab")
+    if text and line and line.author and not ui.historyFilters.drafts then
+        detail = (line.out and ns.L("You") or line.author) .. ": " .. detail
+    end
     row.thread, row.line, row.match = t, line, result.index
     row.query = result.count ~= 0 and query or nil
     row.open:Show()
@@ -99,9 +102,11 @@ local function drawRow(ui, row, result, query)
     row.preview:SetText(detail)
     local unignore=not messages and ui.historyFilters.ignored
     local discard=not messages and ui.historyFilters.drafts
-    row.forget.caption:SetText(ns.L(unignore and "Unignore" or discard and "Discard" or "Delete"))
+    local clear = t.room and not messages and not discard
+    row.forget.caption:SetText(ns.L(unignore and "Unignore" or discard and "Discard" or clear and "Clear" or "Delete"))
     row.forget.hint = ns.L(unignore and "Allow whispers in iTell" or discard and "Discard only this unfinished reply"
-        or messages and "Delete just this message" or "Delete this conversation, including its draft and history")
+        or messages and "Delete just this message" or clear and "Clear local group history"
+        or "Delete this conversation, including its draft and history")
     ui:Style(row.forget, "panel", unignore and "ink" or "red")
 end
 
@@ -204,6 +209,8 @@ local function forget(ui, row)
                 ui.input:SetText("")
                 ui:UpdateComposer()
             end
+        elseif t.room then
+            ui.store:Clear(t)
         else
             ui.store:Delete(t)
         end
@@ -216,6 +223,7 @@ local function forget(ui, row)
         local warning
         if line then warning="Delete this message? Undo for 30 seconds."
         elseif ui.historyFilters.drafts then warning="Discard this unsent reply and all remaining parts?"
+        elseif t.room then warning="Clear local history and stay in this group?"
         elseif ui.store:HasDraft(t) then warning="Delete this chat, its draft, history and contact settings?"
         else warning="Delete this conversation, history and contact settings?" end
         row.preview:SetText(ns.L(warning))

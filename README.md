@@ -6,7 +6,7 @@
 
 Created by **Bill Chirico**.
 
-iTell is a whisper messenger for World of Warcraft Forever (interface 16001). Find character and Battle.net conversations in the default sidebar or switch to tabs. Search by name or nickname, show class colors and return to each chat’s draft and reading position. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
+iTell is a messenger for World of Warcraft Forever (interface 16001). Find character whispers, Battle.net conversations and permanent [group chats](#group-chats) in the default sidebar or switch to tabs. Search by name or nickname, show class colors and return to each chat’s draft and reading position. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
 [See shared reactions and typing indicators on both players’ screens](https://github.com/BillChirico/iTell/blob/main/docs/listing/description.md#shared-reactions-and-typing-indicators). The illustrated tour also covers sidebar invites, notification replies and finding old whispers.
 
@@ -32,6 +32,21 @@ The **What's New** button in the title bar disappears as soon as you view the la
 To read the notes again, click **What's New** on any iTell settings page. This works in both `/it options` and **Menu → Options → AddOns → iTell**. You can also type `/itell changelog`.
 
 **Older** starts with the release just before the timeline. Use **Newer** to return. Reopening the window in the same session keeps the updates together. After a reload or character switch, you can browse individual releases or read the [full changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
+
+## Group chats
+
+Keep a named conversation with up to ten characters, including yourself. Everyone needs a compatible version of iTell on WoW Forever. You can be in different parties, leave a raid or log out without losing your membership. Members can talk while the owner is offline.
+
+1. Click the pencil and choose **Group chats**, or type `/it groups`. Enter a name of up to 48 bytes and click **Create group**.
+2. Enter a character's full name or pick someone from the contacts button. Check the name and click **Invite**. Repeat for each player. The **Invite to group** command in a character's whisper menu still sends a WoW party invitation.
+3. To join, open **Group chats** from the invitation alert or the badge on the pencil. Check the group name and inviter, then choose **Accept** or **Decline**. Both players should stay online until the new member appears. Pending invites expire after two minutes or a reload.
+4. Choose **Open chat**. Look for **Group** in the header before sending. Incoming messages show the author's name. Click the header or right-click the sidebar row or tab and choose **Group info** to see the members. The owner can invite players and use **Rename** to change the shared name. **Nickname** only changes your own label.
+
+**React together.** Right-click a message and choose **React**, or click an existing reaction badge. The number counts people who chose that icon. Hover to see their names. Choose a different icon to change your reaction or click yours again to remove it. Online members with the message and **WoW integration → Whispers → Message reactions** enabled can see changes even when the author is offline.
+
+**Delivery is live.** Send plain text and item links up to 255 bytes per message. iTell sends group messages directly to participating characters through the add-on channel. Your ordinary whispers stay separate. **Unconfirmed** means at least one member hasn't confirmed the latest message within ten seconds. Sending again can create duplicates. There is no offline delivery or history download. Streamer mode and chat restrictions pause group communication. Roster updates can take time when members are offline. Check again when the owner and affected players are online together.
+
+**Close, clear or leave.** Closing a tab hides it until a new message arrives or you reopen it from `/it groups`. Use **Mute** to silence alerts. **Clear** in History removes local messages and keeps membership. To leave, choose **Group info → Leave group chat** and confirm. This removes your local history and draft. Other players keep their own copies. The first remaining character in alphabetical order takes ownership if the owner leaves. Returning requires a fresh invitation.
 
 ## Conversations
 
@@ -189,6 +204,7 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 | `/it` or `/it toggle` | Show or minimize the window |
 | `/it First Surname` or `/it Pipfin#2481` | Open a character or known Battle.net friend and focus the reply box |
 | `/it new` | Choose a recipient |
+| `/it groups` | Create or reopen a group chat, review invitations or manage members |
 | `/it reply` or `/it unread` | Reply to the latest eligible sender or open unread whispers |
 | `/it switch` or `/it last` | Search for a conversation or return to the previous open one |
 | `/it saved` or `/it drafts` | Find starred messages or session drafts |
@@ -262,6 +278,7 @@ Run `/it storage` to inspect how many conversations, message bytes, stars and co
 - **This session** under **Privacy & history → History** keeps new messages private. Leaving this option selected at logout or reload also clears previously saved message history for the character. When saved messages are at risk, iTell shows the count and asks you to confirm. Choose **Private session** to keep existing history.
 - **History and privacy** on a conversation offers the global setting, one day or **Never save**. Confirming Never save excludes its existing and new messages from the next save. You can also suppress previews for that person.
 - **Contact preferences are separate.** Pinning, favoriting, setting a nickname, muting, accepting a request or saving a per-person preference can store that contact's name or BattleTag even when messages are excluded. Contact notes, local groups, ignored identities, custom quick replies, saved profiles and keyword phrases can also persist independently of history. Drafts and numeric Battle.net routing IDs are never saved.
+- **Group membership** is saved per character even when message history is off. The group name, owner and roster are visible to members. Eligible history includes authors and reactions. Your privacy settings control your local copy. After leaving, iTell keeps the group ID and leave time for up to 90 days to answer membership checks from players who were offline.
 - **Streamer mode** masks names and BattleTags in iTell, suppresses automatic window opening and hides previews. By default it also hides conversation text and drafts until **Reveal conversation**. Switching away or minimizing hides them again. This is a display preference. It does not change history retention or mask Blizzard chat, other add-ons, chat logs or text you enter yourself.
 
 Restricted, secret and censored whisper events are skipped. The privacy setting in effect when you submit through iTell also applies to a matching delayed echo. Closing a tab before the echo arrives keeps it closed. Deleting a conversation discards its pending echo.

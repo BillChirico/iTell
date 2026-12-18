@@ -9,7 +9,7 @@ local function clock()
 end
 
 local function allowed(t)
-    return t and t.tab and not t.request and not t.ignored and ns.store.threads[t.key] == t
+    return t and not t.room and t.tab and not t.request and not t.ignored and ns.store.threads[t.key] == t
         and not ns.store.options.streamer and not ns.Locked()
 end
 

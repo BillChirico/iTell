@@ -166,7 +166,8 @@ local function showRow(ui, b, t, y)
     b.muted:SetShown(ui.store:IsMuted(t) or ui:FolderMuted(t))
     b.pin:SetShown(t.pinned)
     b.star:SetShown(t.favorite)
-    b.detail:SetText(text and ((line.out and ns.L("You")..": " or "")..ns.PlainText(text)) or draft and ns.L("Draft") or "")
+    local sender = line and (line.out and ns.L("You") or line.author)
+    b.detail:SetText(text and ((sender and sender..": " or "")..ns.PlainText(text)) or draft and ns.L("Draft") or "")
     b.detail:SetShown(not ui.opts.sidebarCompact)
     b.meta:SetText(t.unread>0 and tostring(t.unread) or sidebarTime(ui.opts,line))
     ui:Color(b.meta,t.unread>0 and "ink" or "soft")
@@ -183,6 +184,7 @@ function UI:RefreshSidebar(reveal)
     if not side or not side:IsVisible() then return end
     if not side.limit or side.masked~=self.opts.streamer then self:LayoutSidebarControls() end
     local current=self.store.active
+    side.view.caption:SetText(ns.L(current and current.room and "Group info" or "View contact"))
     local detail=current and self:ContactHint(current) or ""
     side.status:SetText(detail~="" and detail or current and (current.tag and "Battle.net" or ns.L("Character")) or "")
     side.filter.caption:SetText(ns.L(side.mode=="Needs a reply" and "To reply" or side.mode))

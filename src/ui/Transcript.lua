@@ -150,6 +150,102 @@ function ns.ReactionTexture(index)
     return "Interface\\AddOns\\" .. addon .. "\\media\\textures\\Reaction" .. ns.reactions[index] .. ".tga"
 end
 
+-- The seven group buttons fit in one line even in a minimum-width pop-out.
+-- Reserve space in the layout, but only build and sort names for visible rows.
+function UI:GroupReactionHeight(line)
+    if line.votes and self.opts.reactions and not self.opts.streamer and not ns.Locked() then
+        for _, vote in pairs(line.votes) do
+            if ns.reactions[vote.value] then return 25 end
+        end
+    end
+    return 0
+end
+
+local function groupBadge(ui, row)
+    local b = ui:Frame(row, 0, 0, 38, 22, "Button")
+    b.edge = ui:Round(b, 0, 0, 38, 22, 10, "edge")
+    b.fill = ui:Round(b, 1, 1, 36, 20, 9, "panel", "BORDER")
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(16, 16)
+    b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -3)
+    b.count = ui:Text(b, 19, 0, 18, 22, "", 12, "text", "CENTER", true)
+    local function visible()
+        return b.thread and b:IsVisible() and row.line and ui.store.threads[b.thread.key] == b.thread
+            and not ui.opts.streamer and ui.opts.reactions and not ns.Locked()
+    end
+    b:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then b.pressed, b.choice = row.line, b.index end
+    end)
+    b:SetScript("OnClick", function()
+        local changed = b.pressed and (b.pressed ~= row.line or b.choice ~= b.index)
+        b.pressed = nil
+        if changed or row:GetParent() == ui.content and ui.lineTools.mode == "select" then return end
+        if visible() then ns.React(b.thread, row.line, b.index) end
+    end)
+    b:SetScript("OnMouseUp", row:GetScript("OnMouseUp"))
+    b:SetScript("OnEnter", function()
+        if not GameTooltip or not visible() then return end
+        GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+        GameTooltip:SetText(b.hint, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    local function hide()
+        if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+    end
+    b:SetScript("OnLeave", hide)
+    b:SetScript("OnHide", hide)
+    return b
+end
+
+function ns.ClearGroupReactions(row, used)
+    if not row.votes then return end
+    for i = (used or 0)+1, #row.votes do
+        local b = row.votes[i]
+        b:Hide()
+        b.hint, b.thread, b.pressed = nil, nil, nil
+    end
+end
+
+function UI:DrawGroupReactions(row, thread, height, right)
+    local used = 0
+    if thread and self:GroupReactionHeight(row.line) > 0 then
+        local me, buckets = ns.groupChats:Me(), {}
+        for key, vote in pairs(row.line.votes) do
+            if ns.reactions[vote.value] then
+                local names = buckets[vote.value] or {}
+                buckets[vote.value] = names
+                local mine = me and me.key == key
+                names.mine = names.mine or mine
+                names[#names+1] = mine and ns.L("You") or vote.name
+            end
+        end
+        row.votes = row.votes or {}
+        for index, reaction in ipairs(ns.reactions) do
+            local names = buckets[index]
+            if names then
+                used = used + 1
+                local b = row.votes[used] or groupBadge(self, row)
+                row.votes[used] = b
+                table.sort(names)
+                local hint = ns.L(reaction) .. "\n" .. table.concat(names, "\n")
+                if b.hint ~= hint or b.thread ~= thread then b:Hide() end
+                b.hint, b.index, b.thread = hint, index, thread
+                b.icon:SetTexture(ns.ReactionTexture(index))
+                b.count:SetText(#names)
+                self:Color(b.edge, names.mine and "accent" or "edge")
+                self:Color(b.fill, names.mine and "active" or "panel")
+                self:Color(b.count, names.mine and "ink" or "text")
+                b:Show()
+            end
+        end
+    end
+    for i = 1, used do
+        local x = right and row:GetWidth()-(used-i+1)*40+2 or (i-1)*40
+        row.votes[i]:SetPoint("TOPLEFT", row, "TOPLEFT", x, -height-2)
+    end
+    ns.ClearGroupReactions(row, used)
+end
+
 local function reactionChoices(ui, list, thread, line)
     local grid = list.SetGridMode and list.SetTooltip and MenuConstants and MenuConstants.VerticalGridDirection
     if grid then
@@ -157,6 +253,11 @@ local function reactionChoices(ui, list, thread, line)
         if list.SetMaximumWidth then list:SetMaximumWidth(16 + 42 * #ns.reactions) end
     end
     local current = line.sync and line.sync.choice or line.pendingReaction or line.mine
+    if thread.room and line.votes then
+        local me = ns.groupChats:Me()
+        local vote = me and line.votes[me.key]
+        current = vote and vote.value
+    end
     for index, name in ipairs(ns.reactions) do
         local label = ns.L(name)
         local icon = "|T" .. ns.ReactionTexture(index) .. ":18:18|t"

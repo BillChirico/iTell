@@ -120,9 +120,10 @@ function UI:StyleBubble(fill, body, out, w, h)
     self:Color(body, onBase and (out and "ink" or "text") or (out and "outgoing" or "incoming"))
 end
 
-local function contact(ui, thread, out)
+local function contact(ui, thread, out, member)
     local mode = ui.opts.avatarMode
-    if ui.opts.streamer or ns.Locked() or (mode == "off" and not ui.opts.classAccent) then return {} end
+    if ui.opts.streamer or ns.Locked() or (mode == "off" and not ui.opts.classAccent
+        and not (member and ui.opts.classColor)) then return {} end
     local unit, token
     if out then
         unit = "player"
@@ -279,13 +280,15 @@ local function layoutRow(ui, thread, i, y)
     r.start, r.line, r.dayKey = y, line, date("%Y%m%d", line.at)
     local newDay = not prev or ui.layoutRows[i-1].dayKey ~= r.dayKey
     local divider = line == ui.firstUnread
-    local joined = opts.grouped and not newDay and not divider and line.out == prev.out and line.at-prev.at < 300
+    local joined = opts.grouped and not newDay and not divider and line.out == prev.out
+        and line.author == prev.author and line.at-prev.at < 300
     if prev then y = y + (joined and 1 or opts.spacing) end
     r.day = opts.dates and newDay
     if r.day then y = y + 24 end
     if divider then ui.unreadY = y y = y + 24 end
-    r.name = line.out and ns.L("You") or ui:Label(thread)
-    r.showName = opts.senderNames and not joined
+    local member = thread.room and not line.out
+    r.name = line.out and ns.L("You") or member and not opts.streamer and line.author or ui:Label(thread)
+    r.showName = (opts.senderNames or member) and not joined
     r.nameHeight = math.max(17, opts.contactSize+6)
     if r.showName then y = y + r.nameHeight end
     r.top = y
@@ -305,7 +308,8 @@ local function layoutRow(ui, thread, i, y)
     r.prefix = opts.plainChat and not r.showName and not joined and r.name .. "  •  " or ""
     local size = measure(ui, line, maxWidth - 2*r.xpad, r.prefix)
     r.width = size.w + 2*r.xpad
-    r.height = math.max(r.avatar and 26 or 0, r.reactionWidth > 0 and badgeSize or 0, size.h + 2*r.ypad)
+    r.bodyHeight = math.max(r.avatar and 26 or 0, r.reactionWidth > 0 and badgeSize or 0, size.h + 2*r.ypad)
+    r.height = r.bodyHeight + (thread.room and ui:GroupReactionHeight(line) or 0)
     r.left = r.right and span-r.width-inset or inset
     return y + r.height
 end
@@ -318,14 +322,22 @@ end
 
 local function draw(ui, row, r)
     local line, opts, bar = r.line, ui.opts, ui.lineTools
-    local w, h, x = r.width, r.height, r.left
+    local w, h, x = r.width, r.bodyHeight, r.left
     local info = line.out and ui.me or ui.peer
+    local member = ui.groupAuthors and not line.out and line.author
+    if member then
+        if not ui.groupAuthors[member] then
+            local peer = ns.Character(member)
+            ui.groupAuthors[member] = peer and contact(ui, peer, false, true) or {}
+        end
+        info = ui.groupAuthors[member]
+    end
     local class = opts.classAccent and info.color
     local keyword, phrase = ui:KeywordColor(line.text)
     local changed = row.line ~= line
     if changed then row.clickLine, row.onLink = nil, nil end
     row.line, row.top, row.layout = line, r.top, r
-    row:SetSize(w,h)
+    row:SetSize(w,r.height)
     row:SetPoint("TOPLEFT",ui.content,"TOPLEFT",x,-r.top)
     row.body:SetPoint("TOPLEFT",row,"TOPLEFT",r.xpad,-r.ypad)
     row.body:SetSize(w-2*r.xpad, h-2*r.ypad)
@@ -343,11 +355,13 @@ local function draw(ui, row, r)
         row.name:SetHeight(r.nameHeight-1)
         row.name:SetJustifyH(r.right and "RIGHT" or "LEFT")
         row.name:SetPoint("TOPLEFT",row,"TOPLEFT",(r.right and ui.log:GetWidth()-300 or 0)-x,r.nameHeight)
-        if class then row.name:SetTextColor(class.r,class.g,class.b) else ui:Color(row.name,"soft") end
+        local color = class or member and opts.classColor and not opts.highContrast and info.color
+        if color then row.name:SetTextColor(color.r,color.g,color.b) else ui:Color(row.name,"soft") end
     else row.name:SetText("") end
     avatar(ui,row,info,r.right and w+5 or -31,r.avatar)
     drawReaction(ui, row, r, "mine", 0, changed)
     drawReaction(ui, row, r, "theirs", line.mine and badgeSize or 0, changed)
+    ui:DrawGroupReactions(row, r.height > h and ui.renderedThread, h, r.right)
     row.stamp:SetShown(r.stamp and opts.timeMode ~= "hover")
     if r.stamp then
         row.stamp:SetWidth(r.stampWidth)
@@ -421,6 +435,7 @@ local function paint(ui)
             row.day:Hide()
             if row.mine then row.mine:Hide() end
             if row.theirs then row.theirs:Hide() end
+            ns.ClearGroupReactions(row)
             row.line, row.layout = nil, nil
             row.body:SetText("")
             row.name:SetText("")
@@ -509,8 +524,9 @@ local function layout(ui, thread, visible, append)
     else
         ui.unreadY = nil
     end
+    ui.groupAuthors = visible and thread.room and not ui.opts.streamer and {} or nil
     if visible then
-        ui.me, ui.peer = contact(ui,thread,true), contact(ui,thread,false)
+        ui.me, ui.peer = contact(ui,thread,true), thread.room and {} or contact(ui,thread,false)
     else
         ui.me, ui.peer = nil,nil
     end
@@ -519,6 +535,9 @@ local function layout(ui, thread, visible, append)
     ui.unreadLine:SetShown(ui.unreadY ~= nil)
     if ui.unreadY then ui.unreadLine:SetPoint("TOPLEFT",ui.content,"TOPLEFT",0,-ui.unreadY) end
     ui.lineCount, ui.endY = count, y
+    if visible and count == 0 then
+        ui.empty:SetText(ns.L(thread.room and "Write a group message." or "Write a whisper to start the conversation."))
+    end
     fitContent(ui, typing(ui))
 end
 

@@ -20,7 +20,7 @@ local function enabled()
 end
 
 local function allowed(t)
-    return t and not t.request and not t.ignored and ns.store.threads[t.key] == t
+    return t and not t.room and not t.request and not t.ignored and ns.store.threads[t.key] == t
 end
 
 -- Look up only live lines for this verified peer. A replay must never
@@ -33,6 +33,7 @@ local function findLine(t, id)
 end
 
 function ns.CanReact(t, line)
+    if t and t.room then return ns.groupChats:CanReact(t,line) end
     return enabled() and allowed(t) and line and line.reactionID and ns.PeerChannel(t)
         and findLine(t, line.reactionID) == line
 end
@@ -53,6 +54,7 @@ end
 -- R carries the new state (zero removes it), never a relative toggle.
 -- K confirms the exact revision. A locally queued packet alone proves nothing.
 function ns.React(t, line, index)
+    if t and t.room then return ns.groupChats:React(t,line,index) end
     local ui = ns.ui
     if not ns.reactions[index] or ns.store.active ~= t or not ui.chat:IsVisible()
         or not ns.PrepareReaction(t, line) then return end
@@ -220,6 +222,7 @@ local function request(t, line, manual)
 end
 
 function ns.PrepareReaction(t, line)
+    if t and t.room then return ns.CanReact(t,line) end
     if not line or not available(t) then return end
     if line.reactionID then return ns.CanReact(t, line) end
     if not known(t) then return end
