@@ -2,11 +2,37 @@
 
 **WoW Forever** · `/it` or `/itell` · [Player guide](https://github.com/BillChirico/iTell#readme) · [What's new](https://github.com/BillChirico/iTell/blob/main/CHANGELOG.md) · [GitHub](https://github.com/BillChirico/iTell)
 
-**iTell brings character and Battle.net whispers into one searchable window.** Each conversation remembers your draft, unread count and where you stopped reading. Your friends can whisper you normally, even if they don’t use iTell.
+**iTell brings character and Battle.net whispers into one searchable window.** Each chat remembers your draft, unread count and reading position. Friends can whisper you as usual. When you both use iTell, you can also **react to messages** and **see who’s typing**.
 
-Mira needs a tank for the Deadmines. Pipfin saved you a spot. Rowan’s offering a portal. **Keep typing your reply to Mira.** The other two whispers wait in the sidebar, and you can invite Rowan without leaving the conversation.
+Mira needs a tank for the Deadmines. Pipfin saved you a spot. Rowan’s offering a portal. Watch the three dots beside Rowan’s message in the sidebar. He’s typing again, and you can keep writing your reply to Mira.
 
 ![Mira Vale’s Typing… bubble above the reply box in the Midnight theme. Sidebar dots show Mira and Rowan typing alongside two unread counts.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+
+## Shared reactions and typing indicators
+
+Mira finally got her mount. Finn left a heart on the good news, then laughed at “This year.” Mira added a sad face to the same message. As Finn types his next question, **Mira sees “Typing…” and the draft stays on Finn’s screen.**
+
+![Finn’s screen shows the unsent question “How many last year?” while Mira’s shows a Typing… bubble. Both screens show a heart on the first whisper and Laugh and Sad on the last.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/shared-whispers.png)
+
+### React to a whisper
+
+Right-click a message and choose **React**. Pick **Love**, **Like**, **Dislike**, **Laugh**, **Wow**, **Sad** or **Fire**. Each of you can leave one reaction per message. Hover over a badge to see who picked it. Choose another icon to change yours or the same icon to remove it.
+
+**React** appears once both copies of iTell have matched the whisper. Your badge updates when the other player’s copy confirms your choice. Reactions stay beside the message without adding a line to chat.
+
+### See who’s typing
+
+After the first whisper, you and your friend both need to keep the chat in your conversation lists. When your friend types in iTell’s main reply box, three dots bounce above yours and beside their chat in the sidebar. The dots clear when your friend sends, erases the draft, leaves the box or pauses for four seconds.
+
+Typing in regular WoW chat and restoring a draft won’t trigger the dots. Typing indicators add no unread messages, sounds or history entries.
+
+### Choose what you share
+
+Type `/it options` and open **Integration**. **Show typing indicators**, **Share my typing status** and **Message reactions** are on by default. To see when friends are typing while keeping your own status private, turn off just **Share my typing status**, as shown below.
+
+![Integration settings with Show typing indicators and Message reactions on, and Share my typing status off.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/integration.png)
+
+Both players need compatible versions of iTell running in WoW Forever. For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. If **React** is missing, check that both players have **Message reactions** on and try a new whisper.
 
 ## Send your first whisper
 
@@ -37,18 +63,6 @@ Prefer **tabs**? Click the overlapping squares beside the bell and choose **Tabs
 - **Save a spot** with **Mark unread from here** on an incoming message. Right-click a conversation to **Open without marking read**.
 - **Middle-click** a sidebar row or tab to close it. This clears its unread count and keeps the history and draft. Use `/it reopen` for the last chat or `/it undo` after closing several at once.
 - **Find unfinished replies** with `/it drafts`, even in closed chats. Drafts, quotes and unsent parts last until logout or UI reload.
-
-### See who’s typing
-
-After the first whisper, look for **Typing…** above your reply box and three dots beside the chat in the sidebar. Both players need compatible versions of iTell and the chat open in their lists. The dots disappear when the other player sends, leaves the reply box, clears the draft or pauses for four seconds.
-
-Under **Integration**, **Show typing indicators** and **Share my typing status** are on by default. You can switch either off separately. iTell keeps draft text and keystrokes private. Streamer mode hides the dots and stops sharing. Private drafts also pause sharing.
-
-### React to a whisper
-
-When you both use iTell, right-click a new message and choose **React**. Pick from seven icons, then hover over the badge to see who reacted. Pick another icon to change yours or the same one to remove it. Reactions appear beside the message on both screens without adding a line to chat.
-
-Both players need to be online in WoW Forever with **Integration → Message reactions** enabled. The menu appears once both copies have matched the whisper. Each player’s local history settings control how long the badges stay.
 
 ### Quotes, quick replies and links
 
@@ -114,6 +128,10 @@ Click **×** beside a setting to reset just that choice. **Tools → Undo appear
 ## What stays on your computer?
 
 **History is local, per character and unencrypted.** By default, iTell keeps 30 days of whispers, up to 60 conversations and 150 messages each. Change the age limit under **History → Keep history for**. Contact names, BattleTags, notes, preferences and keyword phrases can persist separately.
+
+**What your friend receives.** Typing indicators and reactions use direct add-on messages that can reveal you use iTell. Typing updates never include draft text, length or keystrokes. Reactions use a message ID and a short fingerprint to match the whisper. Each player’s history settings determine how long they keep the badges.
+
+**Streamer mode** hides both features and pauses sharing. Private drafts also pause outgoing typing status. You can still react to a private whisper, and your copy of the badge lasts only for the session.
 
 | Privacy choice | How it works |
 | --- | --- |

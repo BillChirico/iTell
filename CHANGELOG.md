@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added side-by-side screenshots of shared reactions and typing indicators to the illustrated guide, plus an example of how to keep your typing status private.
+
 ## v1.15.0 - 2026-12-18
 
 - See when another iTell user is typing in your chat or sidebar. Show typing indicators and Share my typing status are on by default under Integration. Player link and menu options moved to Shortcuts.

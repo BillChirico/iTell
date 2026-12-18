@@ -69,7 +69,8 @@ local function linkTree(client)
     end
 end
 
-local function render(client, ui, name, withToasts)
+local function render(name, view, other)
+    local ui, withToasts = view.ui, name=="notifications"
     local elements, masks, clips = {}, {}, 0
     local function draw(fmt, ...)
         elements[#elements+1] = fmt:format(...)
@@ -136,10 +137,15 @@ local function render(client, ui, name, withToasts)
         if obj._child then draw("</g>") end
     end
 
-    linkTree(client)
+    linkTree(view.client)
     local frame = ui.frame
     local width = frame:GetWidth() + 104 + (withToasts and 324 or 0)
     local height = frame:GetHeight() + 92
+    if other then
+        linkTree(other.client)
+        width = width + 24 + other.ui.frame:GetWidth()
+        height = height + 34
+    end
     draw('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%d" height="%d" viewBox="0 0 %d %d">',
         width*2,height*2,width,height)
     draw([[<defs>
@@ -178,7 +184,18 @@ local function render(client, ui, name, withToasts)
         rect(x-1,y-1,obj:GetWidth()+2,obj:GetHeight()+2,r+1,"#d2e2ff",.15)
         paint(obj)
     end
-    card(frame,52,46,17)
+    if other then
+        local x = 52
+        for _, screen in ipairs({view,other}) do
+            local window = screen.ui.frame
+            card(window,x,80,17)
+            draw('<text x="%g" y="57" font-family="Open Sans" font-weight="600" font-size="20" text-anchor="middle" fill="white">%s</text>',
+                x+window:GetWidth()/2, xml(screen.title))
+            x = x+window:GetWidth()+24
+        end
+    else
+        card(frame,52,46,17)
+    end
     if withToasts then
         for i,b in ipairs(ui.toasts) do
             if b:IsShown() then card(b,52+frame:GetWidth()+24,46+41+(i-1)*110,9) end
@@ -197,7 +214,7 @@ end
 
 -- The fixtures use only the add-on's public UI and storage paths. The mock
 -- has no game account or saved data. Pin local time for repeatable labels.
-local function scene(name, theme, setup)
+local function screen(theme, setup, title)
     local client = dofile("tests/client.lua")
     local now = os.time({year=2026,month=12,day=16,hour=20,min=43,sec=0})
     time = function(t) return t and os.time(t) or now end
@@ -227,7 +244,11 @@ local function scene(name, theme, setup)
         return thread
     end
     setup(ui,s,client,add,ns)
-    render(client,ui,name,name=="notifications")
+    return {client=client,ui=ui,title=title}
+end
+
+local function scene(name, theme, setup)
+    render(name,screen(theme,setup))
 end
 
 local function voyage(ui, s, c, add)
@@ -245,6 +266,34 @@ local function voyage(ui, s, c, add)
 end
 
 scene("whispers", "iMessage Blue", voyage)
+
+-- Mirror the same four confirmed whispers. Only Finn's screen has the draft.
+local function exchange(finn)
+    return function(ui,s,c,add,ns)
+        local who = finn and "Mira Vale" or "Finn Hollow"
+        local t = add(who,"The mount finally dropped!",not finn,2)
+        add(who,"How many runs?",finn,1)
+        add(who,"Only one.",not finn)
+        add(who,"This year.",not finn)
+        local finnBadge = finn and "mine" or "theirs"
+        local miraBadge = finn and "theirs" or "mine"
+        t.lines[1][finnBadge] = 1 -- Finn loves the news.
+        t.lines[4][finnBadge], t.lines[4][miraBadge] = 4, 6 -- Finn laughs, Mira is sad.
+        ns.IsTyping = function(thread) return not finn and thread == t end
+        ui:ShowThread(t,finn)
+        if finn then ui.input:SetText("How many last year?") end
+    end
+end
+render("shared-whispers", screen("iMessage Blue",exchange(true),"Finn’s screen"),
+    screen("Orchid",exchange(false),"Mira’s screen"))
+
+scene("integration", "Lagoon", function(ui,s)
+    s.db.optionPages = {window="Integration"}
+    s:Set("shareTyping",false)
+    ui:ShowOptions()
+    assert(ui.opts.showTyping and not ui.opts.shareTyping and ui.opts.reactions)
+end)
+
 scene("new-whisper", "Lagoon", function(ui, s, c)
     local friends = {
         {"Finn Hollow","Rogue","Westfall"}, {"Mira Vale","Druid","Ratchet"},
