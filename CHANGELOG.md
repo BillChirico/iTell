@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.20.0 - 2026-12-18
+
 - Restart WoW and open Group chats from the pencil or /it groups. Create a permanent chat for up to ten iTell characters, invite friends, see shared reactions and leave from Group info. Messages are live and independent of WoW parties.
 
 ## v1.19.0 - 2026-12-18

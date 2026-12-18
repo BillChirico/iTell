@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.20.0", date="2026-12-18", changes={
+        "Restart WoW and open Group chats from the pencil or /it groups. Create a permanent chat for up to ten iTell characters, invite friends, see shared reactions and leave from Group info. Messages are live and independent of WoW parties.",
+    }},
     {version="1.19.0", date="2026-12-18", changes={
         "Eight built-in quick replies now fill in names, location, level, class and group size. Click + or type /loc, /invite or /group in the iTell reply box and press Tab. Your custom replies and cleared slots stay as you left them.",
     }},
