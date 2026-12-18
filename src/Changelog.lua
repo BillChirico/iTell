@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.17.0", date="2026-12-18", changes={
+        "Right-click any whisper with another iTell user and choose React, even in older history. iTell retries missed matches, checks recent messages in the background and explains when it cannot find a match. Update both copies for history matching.",
+    }},
     {version="1.16.0", date="2026-12-18", changes={
         "Open /it options to browse seven sections, preview a sample chat and jump from search results to related settings. Choose Changed to review your edits. Restart WoW to load the new artwork.",
     }},

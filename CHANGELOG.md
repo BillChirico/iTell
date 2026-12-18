@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.17.0 - 2026-12-18
+
 - Right-click any whisper with another iTell user and choose React, even in older history. iTell retries missed matches, checks recent messages in the background and explains when it cannot find a match. Update both copies for history matching.
 
 ## v1.16.0 - 2026-12-18
