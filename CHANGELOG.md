@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.13.0 - 2026-12-18
+
 - What's New shows all the updates you've missed in one scrollable timeline, newest first.
 
 ## v1.12.1 - 2026-12-18
