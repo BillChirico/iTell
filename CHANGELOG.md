@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The reply box now shows a sending status only if a whisper fails or WoW takes more than ten seconds to confirm it.
+
 ## v1.13.0 - 2026-12-18
 
 - What's New shows all the updates you've missed in one scrollable timeline, newest first.

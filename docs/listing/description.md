@@ -122,7 +122,9 @@ You can also enable shortcuts on player names and menus, plus WoW’s **Add frie
 
 ### What if a message doesn’t appear?
 
-An immediate failure leaves your draft editable. **No echo yet** means WoW hasn’t reported the send after ten seconds. Check WoW chat before resending. With an empty reply box, right-click the conversation and choose **Restore unconfirmed draft**. iTell never retries automatically. **Echo received** confirms the game reported the send, but delivery to the recipient is still unconfirmed.
+The reply box shows a warning only when a send fails or takes longer than usual. **Send failed** leaves your draft editable. **No echo yet** appears after ten seconds and clears if WoW reports the send later. iTell can’t confirm delivery to the recipient.
+
+Check WoW chat before resending. With an empty reply box, right-click the conversation and choose **Restore unconfirmed draft**. iTell never retries automatically.
 
 ### Where did the update notes go?
 

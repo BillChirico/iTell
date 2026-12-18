@@ -38,7 +38,7 @@ end
 
 function ns.UI:Delivery(t)
     local item = t and status[t.key]
-    return item and ns.L(item.state)
+    return item and item.state
 end
 
 function ns.UI:CanRecover(t)

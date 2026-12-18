@@ -108,9 +108,12 @@ function UI:UpdateComposer()
     end
     self:RefreshComposer()
     if not visible then self.error:Hide() return end
-    local hint = ns.L(self:Delivery(t) or "")
-    if self.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private or t.split and t.split.private then hint = ns.L("Private") .. "   " .. hint end
-    self.delivery:SetText(hint)
+    local state = self:Delivery(t)
+    local hint = (state == "Send failed" or state == "No echo yet") and ns.L(state)
+    if self.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private or t.split and t.split.private then
+        hint = ns.L("Private") .. (hint and "   " .. hint or "")
+    end
+    self.delivery:SetText(hint or "")
 end
 
 function UI:ShowThread(thread, focus, match, query, latest)

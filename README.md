@@ -83,7 +83,9 @@ To link an item from your bags or character sheet, click the reply box and Shift
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.
 
-**Sending status.** An immediate failure leaves the draft editable. After submission iTell waits for the game's outgoing event before showing the message. **No echo yet** means ten seconds have passed. **Echo received** means the game emitted the outgoing event. Check normal chat for server errors. If your draft is empty, right-click the sidebar conversation or tab and choose **Restore unconfirmed draft** to review the last unconfirmed whisper. Sending it again can create a duplicate. iTell never retries automatically and cannot confirm that the recipient received the whisper.
+**Sending status.** The reply box shows a status only when there's a problem. **Send failed** leaves your draft editable. **No echo yet** appears if WoW hasn't reported the send after ten seconds. When WoW reports the send, the warning clears and the whisper appears in the conversation. This doesn't confirm that the recipient received it.
+
+Check normal chat for server errors before resending. If your reply box is empty, right-click the sidebar conversation or tab and choose **Restore unconfirmed draft** to review the last unconfirmed whisper. Sending it again can create a duplicate. iTell never retries automatically.
 
 ## Search and history
 
