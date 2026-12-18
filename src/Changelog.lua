@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.15.1", date="2026-12-18", changes={
+        "Added side-by-side screenshots of shared reactions and typing indicators to the illustrated guide, plus an example of how to keep your typing status private.",
+    }},
     {version="1.15.0", date="2026-12-18", changes={
         "See when another iTell user is typing in your chat or sidebar. Show typing indicators and Share my typing status are on by default under Integration. Player link and menu options moved to Shortcuts.",
     }},

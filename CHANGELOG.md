@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.15.1 - 2026-12-18
+
 - Added side-by-side screenshots of shared reactions and typing indicators to the illustrated guide, plus an example of how to keep your typing status private.
 
 ## v1.15.0 - 2026-12-18
