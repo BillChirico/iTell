@@ -134,10 +134,20 @@ function widget:GetVerticalScroll() return self._scroll end
 function widget:GetVerticalScrollRange() return math.max(0, self._child:GetHeight() - self:GetHeight()) end
 function widget:SetVerticalScroll(n) self._scroll = math.max(0, math.min(n, self:GetVerticalScrollRange())) end
 function widget:SetMinMaxValues(low, high) self._min, self._max = low, high end
+function widget:SetOrientation(value) self._orientation = value end
+function widget:SetThumbTexture(thumb) self._thumb = thumb end
+function widget:SetValueStep(step) self._step = step end
 function widget:SetValue(n)
     n = math.max(self._min, math.min(n, self._max))
+    if self._step then n = self._min + math.floor((n-self._min)/self._step+.5)*self._step end
     if self._value == n then return end
     self._value = n
+    if self._thumb and self._orientation == "HORIZONTAL" then
+        local thumb = self._thumb
+        local x = (self:GetWidth()-thumb:GetWidth())*(n-self._min)/(self._max-self._min)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPLEFT",self,"TOPLEFT",x,-(self:GetHeight()-thumb:GetHeight())/2)
+    end
     client.fire(self, "OnValueChanged", n)
 end
 function widget:SetClipsChildren(value) self._clip = value end
@@ -201,7 +211,7 @@ end
 -- Rendering, drag handling and native edit behavior belong to the game.
 for method in ([[
     SetFrameStrata SetFrameLevel SetToplevel SetMovable SetClampedToScreen EnableMouse
-    EnableMouseWheel SetOrientation SetThumbTexture
+    EnableMouseWheel
     SetHighlightTexture UpdateScrollChildRect SetShadowColor SetShadowOffset
     SetNonSpaceWrap SetJustifyV SetAutoFocus SetMaxLetters SetMaxBytes SetMultiLine
     SetCursorPosition HighlightText SetMaxLines SetHyperlinksEnabled SetAltArrowKeyMode

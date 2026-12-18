@@ -107,6 +107,57 @@ local pin = stroke(11,39, 39,11, 53,25, 25,53, 11,39)
 local needle = stroke(18,46, 7,57)
 render("Pin", function(x,y) return pin(x,y) or needle(x,y) end)
 
+-- Settings navigation and inline controls. Combine the same rounded strokes
+-- as the toolbar icons so they stay legible at 14–18 units.
+local function glyph(name, ...)
+    local parts = {...}
+    render(name, function(x,y)
+        for _, part in ipairs(parts) do if part(x,y) then return true end end
+    end)
+end
+local function dots(radius, ...)
+    local centers = {...}
+    return function(x,y)
+        for i=1,#centers,2 do
+            if (x-centers[i])^2+(y-centers[i+1])^2 <= radius^2 then return true end
+        end
+    end
+end
+
+glyph("Palette",
+    stroke(32,5, 39,6, 46,9, 52,14, 57,21, 59,29, 58,34, 55,38, 50,40, 40,40,
+        36,42, 34,46, 37,52, 37,55, 35,58, 32,59, 25,58, 18,55, 12,50, 7,43,
+        5,35, 6,26, 9,19, 14,13, 22,7, 32,5),
+    dots(4, 16,28, 26,18, 39,19, 48,29))
+glyph("Layout",
+    stroke(13,11, 51,11, 55,12, 56,16, 56,48, 55,52, 51,53, 13,53, 9,52, 8,48, 8,16, 9,12, 13,11),
+    stroke(24,11, 24,53))
+glyph("SettingsChat",
+    stroke(55,30, 54,37, 51,43, 46,49, 39,53, 31,54, 25,53, 20,51, 8,56, 11,44, 8,37,
+        7,30, 9,22, 14,15, 21,10, 30,7, 39,8, 46,12, 52,19, 55,26, 55,30),
+    dots(3, 21,31, 31,31, 41,31))
+glyph("Contacts",
+    function(x,y) return math.abs(math.sqrt((x-25)^2+(y-21)^2)-10.6) <= 2.65 end,
+    stroke(5,53, 6,46, 10,41, 16,38, 34,38, 40,41, 44,46, 45,53),
+    stroke(45,12, 50,15, 52,21, 50,27, 45,31), stroke(51,39, 56,43, 58,48, 58,53))
+glyph("Shield", stroke(32,5, 56,16, 56,29, 54,37, 49,45, 42,52, 32,58, 22,52, 15,45, 10,37, 8,29, 8,16, 32,5),
+    stroke(23,31, 30,38, 42,25))
+glyph("Plug", stroke(37,8, 37,19), stroke(51,8, 51,19), stroke(29,19, 59,19),
+    stroke(32,19, 32,28, 34,34, 38,38, 44,40, 50,38, 54,34, 56,28, 56,19),
+    stroke(44,40, 44,45, 42,51, 38,55, 33,56, 27,55, 23,51, 22,45, 22,31,
+        20,26, 15,24, 10,26, 7,31, 7,35))
+glyph("Profiles", stroke(32,5, 5,19, 32,32, 59,19, 32,5),
+    stroke(5,32, 32,45, 59,32), stroke(5,45, 32,59, 59,45))
+glyph("Sparkles",
+    stroke(28,8, 31,19, 34,24, 39,27, 51,31, 39,34, 34,37, 31,42, 28,54,
+        25,42, 22,37, 17,34, 5,31, 17,27, 22,24, 25,19, 28,8),
+    stroke(51,5, 51,16), stroke(45,11, 56,11), stroke(53,45, 53,56), stroke(48,51, 59,51))
+glyph("Reset", stroke(9,12, 9,27, 24,27),
+    stroke(9,27, 13,18, 20,12, 28,9, 36,9, 44,12, 51,18, 55,26, 55,36,
+        52,44, 46,51, 37,55, 28,55, 20,52, 13,45))
+render("Check", stroke(11,32, 24,45, 53,16))
+render("More", dots(5.4, 14,32, 32,32, 50,32))
+
 -- Reactions carry their own colors, even when the game font has no emoji.
 local function gradient(top, bottom)
     local colors = {}

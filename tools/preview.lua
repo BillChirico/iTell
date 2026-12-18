@@ -81,7 +81,10 @@ local function render(name, view, other)
     end
     local function icon(obj,x,y,w,h)
         local key = assert(obj._path:match("(%w+)%.tga$"), obj._path)
-        if key == "Logo" or key:match("^Reaction") then
+        if key == "Landscape" then
+            draw('<image x="%g" y="%g" width="%g" height="%g" preserveAspectRatio="none" xlink:href="%s"/>',
+                x,y,w,h,image(key))
+        elseif key == "Logo" or key:match("^Reaction") then
             draw('<image x="%g" y="%g" width="%g" height="%g" xlink:href="%s"/>', x,y,w,h,image(key))
         elseif key == "Round" then
             rect(x,y,w,h,w/2,color(obj._color))
@@ -288,7 +291,9 @@ render("shared-whispers", screen("iMessage Blue",exchange(true),"Finn’s screen
     screen("Orchid",exchange(false),"Mira’s screen"))
 
 scene("integration", "Lagoon", function(ui,s)
-    s.db.optionPages = {window="Integration"}
+    s.db.size = {w=740,h=450}
+    ui:ApplyLook()
+    s.db.optionPages = {window="WoW integration/Whispers"}
     s:Set("shareTyping",false)
     ui:ShowOptions()
     assert(ui.opts.showTyping and not ui.opts.shareTyping and ui.opts.reactions)
@@ -309,9 +314,13 @@ scene("new-whisper", "Lagoon", function(ui, s, c)
     ui:NewChat(true)
     c.click(ui.sources.Friends)
 end)
-scene("appearance", "Orchid", function(ui,s,c)
+scene("appearance", "iMessage Blue", function(ui,s)
+    s.db.size = {w=740,h=550}
+    s:Set("opacity",95)
+    s:Set("layout","sidebar")
+    s:Set("motion",true)
+    ui:ApplyLook()
     ui:ShowOptions()
-    c.click(ui.settings.categories[2])
 end)
 scene("history", "Ember", function(ui,s,c,add)
     add("Sable Dawn","Which boat goes to Auberdine?",false,5800)

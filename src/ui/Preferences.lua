@@ -70,12 +70,28 @@ function UI:UndoAppearance()
     self:Position(self.launcher,"launcher")
 end
 
-function UI:ResetCategory(index)
-    local group, values = ns.groups[index], {}
-    if group.visual then self:RememberAppearance() end
-    if group[1] == "Colors" then self.store.db.custom = nil end
-    for i=2,#group do values[group[i][1]] = group[i].default end
-    apply(self, values, group.visual)
+-- Topic shortcuts can repeat fields. Batch each distinct setting once,
+-- preserving the old option groups' visual and portability semantics.
+function UI:ResetSettingsTopics(topics)
+    local values, visual, colors = {}, false, false
+    for _, topic in ipairs(topics) do
+        for _, row in ipairs(topic.rows) do
+            for _, field in ipairs(row) do
+                values[field[1]] = field.default
+                if ns.groups[field.page].visual then visual = true end
+                if field == ns.fields.incomingFill then colors = true end
+            end
+        end
+    end
+    if visual then
+        self:RememberAppearance()
+        -- A section can also reset nonvisual fields such as launcher visibility.
+        for key, value in pairs(values) do
+            if self.opts[key] ~= value then self.previousAppearance.options[key] = self.opts[key] end
+        end
+    end
+    if colors then self.store.db.custom = nil end
+    apply(self,values,visual)
 end
 
 -- Profiles use the same restricted format as copy/paste. Never enumerate the
@@ -238,13 +254,17 @@ function UI:PreferencesMenu(root, panel)
     end
     tools:CreateButton(ns.L("Export settings"), function() open("export") end)
     tools:CreateButton(ns.L("Import settings"), function() open("import") end)
-    if panel then tools:CreateButton(ns.L("Changelog"), function() self:ShowChangelog() end) end
+    if panel then
+        tools:CreateButton(ns.L("Live preview"), function() open("preview") end)
+        tools:CreateButton(ns.L("Changelog"), function() self:ShowChangelog() end)
+        tools:CreateButton(ns.L("Reset appearance"), function() self:ResetAppearance() end)
+    end
     if self.previousAppearance then
         tools:CreateButton(ns.L("Undo appearance change"), function() self:UndoAppearance() end)
     end
     if panel and not panel.results:IsShown() then
-        local index = panel.category
-        confirm(tools, ns.L("Reset category") .. " • " .. ns.L(ns.groups[index][1]), function() self:ResetCategory(index) end)
+        local topic = ns.settingsSections[panel.section].topics[panel.topic]
+        confirm(tools, ns.L("Reset topic") .. " • " .. ns.L(topic.name), function() self:ResetSettingsTopics({topic}) end)
     end
 end
 
@@ -365,6 +385,7 @@ local function buildTransfer(ui, b)
     b.box:SetScript("OnEnterPressed", submit)
     b.box:SetScript("OnEscapePressed", function() b:Hide() end)
     b:SetScript("OnHide",function()
+        b.shade:Hide()
         b.box:ClearFocus()
         b.query:ClearFocus()
         b.box:SetText("")
@@ -492,7 +513,21 @@ function UI:RefreshBrowser(panel)
 end
 
 function UI:BuildBrowser(panel)
+    -- The browser is smaller than wide settings panels. Block clicks through
+    -- the exposed margins while a gallery or transfer dialog is open.
+    local shade = CreateFrame("Button",nil,panel)
+    shade:SetAllPoints(panel)
+    shade:SetFrameLevel((panel.GetFrameLevel and panel:GetFrameLevel() or 0)+19)
+    local tint = shade:CreateTexture(nil,"BACKGROUND")
+    tint:SetAllPoints(shade)
+    tint:SetColorTexture(0,0,0,.42)
+    shade:Hide()
     local b = self:Frame(panel,0,0,520,354)
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", panel, "CENTER")
+    shade:SetScript("OnClick",function() b:Hide() end)
+    b:SetScript("OnShow",function() shade:Show() end)
+    b.shade = shade
     panel.browser, b.panel = b, panel
     b:Hide()
     b:SetFrameLevel((panel.GetFrameLevel and panel:GetFrameLevel() or 0)+20)
@@ -528,7 +563,7 @@ function UI:OpenBrowser(panel, mode, field)
     if mode == "font" then ns.RefreshFonts() end
     if mode == "preview" then
         for i, entry in ipairs(b.fields) do
-            if entry.page == panel.category then b.page = i-1 break end
+            if entry == panel.controls[1].field then b.page = i-1 break end
         end
     end
     b:Show()

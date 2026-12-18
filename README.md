@@ -19,7 +19,7 @@ Download `iTell-X.Y.Z.zip` from [GitHub Releases](https://github.com/BillChirico
 3. Left-click the floating speech bubble or type `/itell` or `/it` to open iTell. Right-click the bubble to open settings. The pencil lets you choose a recipient by name or use your current player target.
 4. Type a message and press Enter or click the blue arrow. Click the clock to find saved conversations and the sliders to customize the window. Hover over the icons for tooltips.
 
-By default, iTell opens new whispers and hides captured incoming and outgoing whispers in WoW chat. You can change each behavior separately under **Integration**. Upgrading keeps your character’s floating button and chat visibility settings. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, disable its messenger or turn off the overlapping options in iTell.
+By default, iTell opens new whispers and hides captured incoming and outgoing whispers in WoW chat. You can change each behavior separately under **WoW integration → Whispers**. Upgrading keeps your character’s floating button and chat visibility settings. If another messenger such as NetherChat, WIM or EnhanceQoL also opens a whisper window, disable its messenger or turn off the overlapping options in iTell.
 
 ## What's new
 
@@ -29,7 +29,7 @@ The window opens once per update on each account, about a second after the game 
 
 The **What's New** button in the title bar disappears as soon as you view the latest notes, including when they open automatically. It stays hidden across reloads and characters until the next update.
 
-To read the notes again, click **What's New** at the lower right of any iTell settings page. This works in both `/it options` and **Menu → Options → AddOns → iTell**. You can also type `/itell changelog`.
+To read the notes again, click **What's New** on any iTell settings page. This works in both `/it options` and **Menu → Options → AddOns → iTell**. You can also type `/itell changelog`.
 
 **Older** starts with the release just before the timeline. Use **Newer** to return. Reopening the window in the same session keeps the updates together. After a reload or character switch, you can browse individual releases or read the [full changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
 
@@ -37,23 +37,23 @@ To read the notes again, click **What's New** at the lower right of any iTell se
 
 **Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. It lists open chats under Pinned, Favorites and Recent. Search by name or nickname, or scroll through the list.
 
-**Resize the sidebar.** Drag the divider or choose **Layout → Sidebar width** (180–280) and click **Back**. A narrower sidebar gives more room to messages. The window widens only when needed to keep 520 units for chat. If you shrank the window by hand, you can select the same width again to restore the full sidebar.
+**Resize the sidebar.** Drag the divider or choose **Window & layout → Layout → Sidebar width** (180–280) and click **Back**. A narrower sidebar gives more room to messages. The window widens only when needed to keep 520 units for chat. If you shrank the window by hand, you can select the same width again to restore the full sidebar.
 
 **Close a conversation.** Middle-click a sidebar row or tab, right-click and choose **Close tab**, or click **Close** above the messages. Closing removes the conversation from both layouts and keeps its history, pin, favorite and current draft. Use `/it reopen` to bring back the last one you closed. A new whisper also brings the conversation back.
 
 **Switch layouts.** Upgrading keeps your saved layout. If you see tabs, click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar**. Below 700 UI units wide, the window temporarily shows tabs. Widen it to bring the sidebar back. Choose **Show tabs** in the same menu to keep tabs at any width.
 
-**Class colors.** Turn on **Contacts → Class colors** to color names in the sidebar, tabs and contact picker. **Styling → Class-colored headers** also colors sidebar names and adds a thin class-colored stripe to incoming messages only. The selected row keeps its highlight and the dot still shows availability. Battle.net names follow the friend’s current WoW character when that information is available. Names use the theme color when the class is unknown. A custom **View contact → Name color** takes priority. Streamer mode and high contrast suppress these name colors.
+**Class colors.** Turn on **Contacts → Display → Class colors** to color names in the sidebar, tabs and contact picker. **Contacts → Display → Class-colored headers** also colors sidebar names and adds a thin class-colored stripe to incoming messages only. The selected row keeps its highlight and the dot still shows availability. Battle.net names follow the friend’s current WoW character when that information is available. Names use the theme color when the class is unknown. A custom **View contact → Name color** takes priority. Streamer mode and high contrast suppress these name colors.
 
-**Switch conversations.** Use `/it switch`, type a few letters and press Enter to open a matching conversation. `/it last` switches back. In the contact, history or notification search box, use Up and Down to select a row and Enter to open it. The **Shortcuts** page controls arrow navigation.
+**Switch conversations.** Use `/it switch`, type a few letters and press Enter to open a matching conversation. `/it last` switches back. In the contact, history or notification search box, use Up and Down to select a row and Enter to open it. **Chat & replies → Replies** controls arrow navigation.
 
-**Start from WoW.** Choose **Whisper** on a player or Battle.net friend, use Reply, or type `/w First Surname ` with a space after the name. Once WoW resolves the recipient, iTell opens the conversation and focuses the reply box. Review the draft and press Enter or click Send. Turn off **Integration → Start whispers in iTell** to keep typing in WoW chat.
+**Start from WoW.** Choose **Whisper** on a player or Battle.net friend, use Reply, or type `/w First Surname ` with a space after the name. Once WoW resolves the recipient, iTell opens the conversation and focuses the reply box. Review the draft and press Enter or click Send. Turn off **WoW integration → Whispers → Start whispers in iTell** to keep typing in WoW chat.
 
-**Send from WoW chat.** For a whisper sent through regular chat, **Shortcuts → Follow WoW chat sends** controls whether iTell switches to the recipient after WoW reports the send. The default is **Always**. Choose **When open** or **Never** to limit switching. This leaves your draft intact and the reply box unfocused.
+**Send from WoW chat.** For a whisper sent through regular chat, **WoW integration → Whispers → Follow WoW chat sends** controls whether iTell switches to the recipient after WoW reports the send. The default is **Always**. Choose **When open** or **Never** to limit switching. This leaves your draft intact and the reply box unfocused.
 
 **Start a whisper.** Click the pencil. Choose Recent, Favorites, Friends (online), Battle.net, Guild or Group. Enter a full character name, a known friend’s full BattleTag or part of a name to find a suggestion. Press Tab to open the first suggestion, click a row to select a particular contact, or choose **Use current target**. Check the recipient before sending. Character and Battle.net conversations stay separate. iTell rechecks the full BattleTag when sending.
 
-**Move the window.** Left-drag anywhere on the top toolbar, including its buttons. Click the minus sign to minimize. Drag the floating speech bubble separately to move it. To keep both in place, turn on **Appearance → Lock window and button**.
+**Move the window.** Left-drag anywhere on the top toolbar, including its buttons. Click the minus sign to minimize. Drag the floating speech bubble separately to move it. To keep both in place, turn on **Window & layout → Layout → Lock window and button**.
 
 **Catch up.** Click the unread count to open the next unread conversation. Scroll back without losing your place when another whisper arrives. A divider marks the first new line and the button above the messages shows how many arrived. Click it or **Latest** to catch up. Incoming whispers leave your keyboard focus and open conversation alone.
 
@@ -63,37 +63,37 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Right-click a sidebar conversation or tab**, or click the name above the transcript. Reply, pin, favorite, set a local nickname, mute, mark read, close or change history settings. The header keeps the real recipient alongside a nickname outside streamer mode. Hover for the full name and available details. Favorites can use a different sound. Mute turns off iTell alerts while retaining unread counts. Temporary mutes last 5 minutes, 15 minutes, an hour or until logout.
 
-**Invite to group.** Right-click a character in the sidebar or on a tab and choose **Invite to group** below **Reply**. You can invite someone without switching chats or marking their messages as read. To hide the action, turn off **Contacts → Show group invite option**. It stays hidden for Battle.net conversations, in streamer mode and while chat is restricted.
+**Invite to group.** Right-click a character in the sidebar or on a tab and choose **Invite to group** below **Reply**. You can invite someone without switching chats or marking their messages as read. To hide the action, turn off **Contacts → Actions → Show group invite option**. It stays hidden for Battle.net conversations, in streamer mode and while chat is restricted.
 
-**View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Turn on **Contacts → Friend and ignore actions** for the game’s **Add friend** and **Ignore player** options. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
+**View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Turn on **Contacts → Actions → Friend and ignore actions** for the game’s **Add friend** and **Ignore player** options. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
 
 **Compose.** Click **+** to insert a quick reply at the cursor. iTell includes six replies. Choose **Edit replies** to customize up to eight slots. Save an empty slot to remove a reply. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to send one line.
 
 The counter in the reply box and notification quick replies shows how many of the 255 available bytes you've used. An empty draft reads **0 / 255**. Accented letters and item links can use more bytes than their visible length.
 
-**Keep typing after sending.** The reply box stays focused by default so you can type your next message right away. When upgrading from v1.9.1 or earlier, iTell turns this on once per character, even if you previously turned it off. To release keyboard focus after each send, turn off **Chat → Keep typing after sending**. iTell remembers your choice.
+**Keep typing after sending.** The reply box stays focused by default so you can type your next message right away. When upgrading from v1.9.1 or earlier, iTell turns this on once per character, even if you previously turned it off. To release keyboard focus after each send, turn off **Chat & replies → Replies → Keep typing after sending**. iTell remembers your choice.
 
 **Link gear.** Click **+ → Link equipped gear** and choose an item to insert its full link at the cursor. Hover over an item to check its tooltip. You can add text before sending.
 
 To link an item from your bags or character sheet, click the reply box and Shift-click the item. If you changed WoW’s chat-link modifier, use that key instead.
 
-**Shift-click to insert links** is on by default. When upgrading from v1.9.0 or earlier, iTell turns it on once per character, even if it was off. You can turn it off again under **+** or **Integration**. iTell remembers your choice, and the equipped gear menu still works.
+**Shift-click to insert links** is on by default. When upgrading from v1.9.0 or earlier, iTell turns it on once per character, even if it was off. You can turn it off again under **+** or **WoW integration → Links & menus**. iTell remembers your choice, and the equipped gear menu still works.
 
 **Copy a link.** Click a web address in a whisper and press **Ctrl+C**. To copy a WoW link, right-click the message, choose **Copy link**, then press **Ctrl+C**. The menu also works for web addresses. If the message has several links, choose one in message order. Press **Esc** to close the copy field. Your draft stays in place, and iTell never opens a website.
 
-**Long drafts.** Expand the reply box with the chevron above **+** or enable **Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
+**Long drafts.** Expand the reply box with the chevron above **+** or enable **Chat & replies → Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.
 
-**Typing indicators.** After your first whisper, a **Typing…** bubble appears above the reply box while the other player types in iTell. Smaller dots in the sidebar show who’s typing in other open conversations. The dots clear when the player sends, erases the draft, leaves the reply box or pauses for four seconds. Turn off **Styling → Animate changes** for stationary dots.
+**Typing indicators.** After your first whisper, a **Typing…** bubble appears above the reply box while the other player types in iTell. Smaller dots in the sidebar show who’s typing in other open conversations. The dots clear when the player sends, erases the draft, leaves the reply box or pauses for four seconds. Turn off **Appearance → Background → Animate changes** for stationary dots.
 
-Both players need compatible versions of iTell and the conversation open in their chat lists. Battle.net requires one identifiable online WoW Forever session for the friend. Under **Integration**, **Show typing indicators** and **Share my typing status** are both on by default. You can turn off either one independently of the other and of message reactions.
+Both players need compatible versions of iTell and the conversation open in their chat lists. Battle.net requires one identifiable online WoW Forever session for the friend. Under **WoW integration → Whispers**, **Show typing indicators** and **Share my typing status** are both on by default. You can turn off either one independently of the other and of message reactions.
 
 iTell checks for support with a direct add-on message when you start typing. This can tell the recipient you use iTell. Status updates contain no draft text, length or keystrokes. They stay out of history, unread counts and alerts. Typing in regular WoW chat, restoring a draft and inserting a link through iTell do not start an indicator. Streamer mode, pending requests, ignored contacts and restricted chat block typing indicators. Private drafts, including **Never save**, **This session** and `/it private`, also pause outgoing status.
 
 **Shared reactions.** Right-click a message and choose **React**. Pick Love, Like, Dislike, Laugh, Wow, Sad or Fire. Each person can leave one reaction per message. Choose a different icon to change yours or the same icon to remove it. Hover over a badge to see who reacted.
 
-**React** appears on messages that both copies of iTell have matched. Both players need compatible versions running in WoW Forever with **Integration → Message reactions** on (the default). For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. Older unmatched history, pending requests and restricted chat do not offer reactions. Streamer mode pauses sharing and hides the badges.
+**React** appears on messages that both copies of iTell have matched. Both players need compatible versions running in WoW Forever with **WoW integration → Whispers → Message reactions** on (the default). For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. Older unmatched history, pending requests and restricted chat do not offer reactions. Streamer mode pauses sharing and hides the badges.
 
 iTell uses direct add-on messages to exchange a short fingerprint of the whisper, a message ID and reaction updates. This can tell the other player that you use iTell. It adds no visible chat lines. Your badge changes when the other copy confirms the update. If you see **Reaction unconfirmed**, the other copy may be offline or missing the message. There is no offline delivery. Confirmed reactions follow each player's local history and privacy settings. Deleting a message clears its badges on your side only.
 
@@ -103,7 +103,7 @@ Check normal chat for server errors before resending. If your reply box is empty
 
 ## Search and history
 
-**Catching up.** A long unread conversation opens at its first unread message by default. Change this under **Replies**. Right-click an incoming message and choose **Mark unread from here**, or use **Open without marking read** on a conversation. Scroll to the end or click **Latest** when ready. **Remind me later** offers 5, 15, 30 or 60 minutes or after the next combat. Reminders last through this login only.
+**Catching up.** A long unread conversation opens at its first unread message by default. Change this under **Chat & replies → Messages**. Right-click an incoming message and choose **Mark unread from here**, or use **Open without marking read** on a conversation. Scroll to the end or click **Latest** when ready. **Remind me later** offers 5, 15, 30 or 60 minutes or after the next combat. Reminders last through this login only.
 
 **Saved messages.** Right-click a line to star it, then open `/it saved`. Stars stay with their messages and follow the same deletion, age, count and privacy limits. A star cannot force a private message to be saved.
 
@@ -118,13 +118,13 @@ The clock opens **History**. Search by character name, BattleTag, nickname or me
 
 Click the bell for unread conversations and message requests. Click a row to open it or use **Mark read**. Accepting a request lets that person alert you normally. Unknown senders are people outside the available social lists without a favorite, prior reply or acceptance. With **Message requests** enabled, new requests wait in Notifications without opening tabs automatically.
 
-By default the first incoming whisper can open a minimized window outside combat. **Toasts → Show compact notifications** replaces automatic opening with clickable alerts. More whispers from one person update the count. Multiple senders share a notification that opens the bell view. Set the position, size, duration, previews and combat visibility separately.
+By default the first incoming whisper can open a minimized window outside combat. **Notifications → Toasts → Show compact notifications** replaces automatic opening with clickable alerts. More whispers from one person update the count. Multiple senders share a notification that opens the bell view. Set the position, size, duration, previews and combat visibility separately.
 
 **Notifications** can limit alerts to the first unread whisper or one per conversation every 3, 5, 10 or 30 seconds. Disable alerts while reading, silence unknown senders or turn on Do Not Disturb. Favorites can bypass Do Not Disturb and frequency limits. Muting a conversation still takes priority. Choose **Summary afterward** for one notification about unread whispers after combat. Blizzard chat and sounds have their own controls.
 
-**Interactive notifications.** Click **Reply** on a single-sender alert to type a separate reply. The regular draft stays in its own conversation. You can also mark a notification read or mute that sender. Hover to pause dismissal. Under **Toast layout**, choose combined alerts or up to four stacked senders, allow dragging and enable favorite login alerts. The latter need an available offline-to-online roster change. **Test notification** previews the current sound and placement. During a cooldown an existing toast updates silently.
+**Interactive notifications.** Click **Reply** on a single-sender alert to type a separate reply. The regular draft stays in its own conversation. You can also mark a notification read or mute that sender. Hover to pause dismissal. Under **Notifications → Stacking**, choose combined alerts or up to four stacked senders, allow dragging and enable favorite login alerts. The latter need an available offline-to-online roster change. **Test notification** previews the current sound and placement. During a cooldown an existing toast updates silently.
 
-**Focus.** Under **Tabs and privacy → Notification tools**, set a 15, 30, 60 or 120 minute timer, or keep Do Not Disturb on until you turn it off. The bell view shows the countdown. **Focus** adds raid, dungeon and battleground rules where available, plus local quiet hours. Equal start and end hours cover the full day. When all quiet modes end, iTell summarizes remaining missed whispers after combat. Manual timers end at logout or reload. A muted contact stays muted.
+**Focus.** Under **Tabs and privacy → Notification tools**, set a 15, 30, 60 or 120 minute timer, or keep Do Not Disturb on until you turn it off. The bell view shows the countdown. **Notifications → Focus** adds raid, dungeon and battleground rules. **Schedule** sets local quiet hours. Equal start and end hours cover the full day. When all quiet modes end, iTell summarizes remaining missed whispers after combat. Manual timers end at logout or reload. A muted contact stays muted.
 
 **Keyword alerts.** In **Notification tools**, add up to 12 literal phrases, each with a highlight color, optional sound and frequency override. The first match wins. A keyword does not override muting, DND or message requests. Pending requests stay out of the reply shortcut until accepted or answered.
 
@@ -156,42 +156,35 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 
 ## Settings
 
-Use the sliders, `/it options`, or **Menu → Options → AddOns → iTell**. The arrows beside the category names reveal additional pages. Settings apply to this character immediately. Both settings windows remember their own last page.
+Open the sliders, right-click the floating bubble, type `/it options` or choose **Menu → Options → AddOns → iTell**. Select one of seven sections on the left, then a topic along the top. Below 700 UI units wide, use the section picker at the top. Changes apply immediately to this character. The messenger and game menu each remember their last topic.
 
-Type a keyword into **Search settings**. Choose **Changed** to limit results to non-default values. The top row shows the match count and lets you page through results. Click × inside the search box or press Escape there to clear both filters and return to your category. The × beside an individual setting resets only that setting. **Tools** (**Utilidades** in Spanish) can reset a category or undo the last appearance change. Use **Preview** to try visual settings with fictional messages.
+![Appearance settings with a live sample whisper, color swatches and font controls](docs/listing/appearance.png)
 
-**Tools → Profiles** offers Default, Raiding, Social, Minimal and Streaming presets and lets you save your own named profiles. Presets change the relevant options, so check other settings when switching. Streaming enables masking. Turn it off explicitly with `/it streamer`. To copy a configuration to another character, choose **Export settings**, copy the code, then paste it into **Import settings** on the other character. Codes and saved profiles carry supported appearance, alert and chat choices, including custom palette colors. They exclude conversations, identities, notes, drafts, quick replies, keywords, privacy and retention choices. Install the same fonts first. Unknown choices and malformed codes are rejected.
+Search for a setting or enter several words such as `combat sound`. Click a result’s section and topic to jump there. **Changed** shows how many choices differ from their defaults and filters the list to those choices. Click **Clear filters**, click × inside the search box or press Escape in the box to return to your topic.
 
-| Page | Controls |
+Click the curved arrow beside a changed setting to restore its default. **Reset section** asks for confirmation and covers every topic in the selected section. **Profiles & tools** (or **Tools** in narrow windows) also lets you reset a single topic, undo the last appearance change, or reset appearance and positions. A setting shown in two places has one shared value.
+
+**Profiles & tools → Profiles** offers Default, Raiding, Social, Minimal and Streaming presets and lets you save your own named profiles. Presets change the relevant options, so check other settings when switching. Streaming enables masking. Turn it off explicitly with `/it streamer`. To copy a configuration to another character, choose **Export settings**, copy the code, then paste it into **Import settings** on the other character. Codes and saved profiles carry supported appearance, alert and chat choices, including custom palette colors. They exclude conversations, identities, notes, drafts, quick replies, keywords, privacy and retention choices. Install the same fonts first. Unknown choices and malformed codes are rejected.
+
+| Section | Topics and controls |
 | --- | --- |
-| Alerts | Automatic window opening, whisper sound, combat sound, floating button, taskbar flash and minimap icon |
-| Appearance | Theme, scale, font, message size, background opacity, movement lock and visual reset |
-| Chat | 12-hour, 24-hour or hidden timestamps, day separators, spacing, continued typing and Enter to send |
-| History | Retention, restoring tabs at login and previews |
-| Window | Two to six visible tabs, compact size, border, shadow, idle fade and launcher size |
-| Colors | Separate bubble, text and badge colors. Select a custom theme role, enter a six-digit hex color and click **Apply custom** |
-| Privacy | Streamer mode, hiding text and optional idle tab cleanup. Active, pinned, unread and draft tabs are protected from automatic cleanup |
-| Messages | Group adjacent messages from the same sender within five minutes, show sender names, switch to compact text, adjust bubble width and corners |
-| Time | Always visible, hover, after a pause or relative timestamps, day labels and item link tooltips |
-| Notifications and Toasts | Alert frequency, combat summary, favorites, requests, Do Not Disturb and compact alerts |
-| Contacts and Details | Group invite, friend and ignore actions, name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
-| Integration | Hide captured whispers in chat, start whispers in iTell, show typing indicators, share my typing status, Shift-click link insertion, message reactions |
-| Layout | Sidebar or tabs, sidebar width, edge snapping, minimized unread strip, launcher icon and border |
-| Shortcuts | Follow ordinary chat sends, pulse on new whispers, keyboard list navigation, modifier-click player links, player and friend menus |
-| Focus and Toast layout | Automatic DND, quiet hours, stacking, dragging, hover pause and favorite login alerts |
-| Replies | First unread message, expandable drafts and Ctrl + mouse wheel to resize message text |
-| Fonts and Text size | Separate faces and sizes for tabs, timestamps, contact names and messages |
-| Styling and Background | Bubble shapes, avatars, class accents, high contrast, motion, gradients, patterns and opacity |
+| Appearance | **General** has quick theme, bubble, font, size, opacity and sender choices. **Bubbles**, **Fonts**, **Colors** and **Background** fine-tune spacing, text roles, the palette, patterns, contrast and motion. |
+| Window & layout | **Layout** controls the sidebar, tabs, window scale and locking. **Behavior** covers snapping, idle tabs, the unread strip, fade and borders. **Launcher** includes the floating button and minimap icon. |
+| Chat & replies | **Messages** controls compact chat, grouping, item tips and opening at the first unread message. **Replies** covers Enter, typing focus, draft expansion, navigation and zoom. **Time** covers timestamps and day labels. |
+| Notifications | **Alerts** controls opening, sounds and frequency. **Focus** covers Do Not Disturb, combat and favorites. **Schedule** sets quiet hours. **Toasts** and **Stacking** control compact notifications and favorite login alerts. |
+| Contacts | **Display** includes avatars, status and class colors. **Actions** covers name suggestions, group invites, friends and ignoring players. **Details** controls which roster information appears. |
+| Privacy & history | **Privacy** includes streamer mode and unknown senders. **History** sets retention, restoring tabs and message previews. |
+| WoW integration | **Whispers** handles chat filtering, starting and following whispers, typing indicators and reactions. **Links & menus** covers inserting links, modifier-clicking player names and social actions. |
 
 Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle. Choose iMessage Blue, Lagoon, Ember, Orchid, iMessage Dark, iMessage Light, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic, Class Color or Custom.
 
-Select **Appearance → Browse** beside Color theme for a gallery or beside Font for a searchable list with samples. **Colors** accepts hex values or a native picker where available. Click **Apply custom** to use the selected color. **Styling** offers initials, class icons and available portraits. Turn off **Animate changes** to reduce motion. **Alerts → Listen** previews sounds without changing the selection.
+In **Appearance → General**, click a color swatch or open **…** for the full gallery. Use **−** and **+** to change message size. The landscape shows your choices with fictional whispers. Click it or select **Profiles & tools → Live preview** to try more settings. **Appearance → Colors** accepts a six-digit hex value or a native picker where available. Click **Apply custom** to use the selected color. **Notifications → Alerts → Listen** previews sounds without changing the selection.
 
-Open **Appearance → Font** to choose Open Sans (the default), Open Sans SemiBold, Liberation Sans, Game UI or Game chat. Scroll down for fonts available through WoW and any enabled add-ons that share fonts through LibSharedMedia. The list refreshes each time you open it. Changing the font keeps your message size. If the chosen font is missing at login, iTell uses Open Sans. Bundled font licenses are in `media/fonts/`.
+Open **Appearance → General → Font & size** to choose Open Sans (the default), Open Sans SemiBold, Liberation Sans, Game UI or Game chat. Scroll down for fonts available through WoW and any enabled add-ons that share fonts through LibSharedMedia. The list refreshes each time you open it. Changing the font keeps your message size. If the chosen font is missing at login, iTell uses Open Sans. Bundled font licenses are in `media/fonts/`.
 
-**Alerts → Floating button** defaults to **Always**, so the speech bubble stays visible while iTell is open. Right-click the bubble or its unread count for settings. You can also choose **When minimized**, **Only with unread** or **Hidden**. The minimap’s AddOn Compartment entry is independent. Layout can show an unread strip while minimized. With snapping enabled, drag the window or launcher close to an edge or corner to align it. iTell checks saved positions after a display or scale change. If you hide both, type `/it`.
+**Window & layout → Launcher → Floating button** defaults to **Always**, so the speech bubble stays visible while iTell is open. Right-click the bubble or its unread count for settings. You can also choose **When minimized**, **Only with unread** or **Hidden**. The minimap’s AddOn Compartment entry is independent. **Behavior** can show an unread strip while minimized. With snapping enabled, drag the window or launcher close to an edge or corner to align it. iTell checks saved positions after a display or scale change. If you hide both, type `/it`.
 
-**Integration → Hide captured whispers in chat** is on by default. Turn it off to show whispers in both places. iTell hides only whispers it can capture with a usable line ID. Requests, ignored contacts, restricted messages and unverified recipients stay with WoW. Choosing a sound previews it. **Game sound only** keeps the usual whisper cue for eligible hidden messages, subject to the game cooldown and iTell’s alert settings.
+**WoW integration → Whispers → Hide captured whispers in chat** is on by default. Turn it off to show whispers in both places. iTell hides only whispers it can capture with a usable line ID. Requests, ignored contacts, restricted messages and unverified recipients stay with WoW. Choosing a sound previews it. **Game sound only** keeps the usual whisper cue for eligible hidden messages, subject to the game cooldown and iTell’s alert settings.
 
 All integrations depend on available client APIs. Streamer mode pauses chat filtering, whisper handoff and automatic switching. If WoW and iTell both have unsent text for the same recipient, WoW keeps its draft open and iTell preserves yours. Shift-click inserts links only while the iTell reply box has focus. **Invite to group**, **Add friend** and **Ignore player** affect the game as soon as you select them.
 
@@ -202,7 +195,7 @@ Run `/it storage` to inspect how many conversations, message bytes, stars and co
 **History is local and unencrypted.** At logout or UI reload, WoW saves up to 60 eligible conversations with up to 150 lines each in this character's SavedVariables. Names, BattleTags, message text and timestamps can be included. The age limit applies on save and load. The default is 30 days. Other choices include 1, 7 and 90 days and no age limit.
 
 - **Temporary private mode** (`/it private` or **Tabs and privacy → Start private session**) keeps new messages out of saved history without deleting existing saved messages. End it manually or leave it to end on reload or logout.
-- **This session** in History keeps new messages private. Leaving this option selected at logout or reload also clears previously saved message history for the character.
+- **This session** under **Privacy & history → History** keeps new messages private. Leaving this option selected at logout or reload also clears previously saved message history for the character.
 - **History and privacy** on a conversation offers the global setting, one day or **Never save**. Confirming Never save excludes its existing and new messages from the next save. You can also suppress previews for that person.
 - **Contact preferences are separate.** Pinning, favoriting, setting a nickname, muting, accepting a request or saving a per-person preference can store that contact's name or BattleTag even when messages are excluded. Contact notes, local groups, ignored identities, custom quick replies, saved profiles and keyword phrases can also persist independently of history. Drafts and numeric Battle.net routing IDs are never saved.
 - **Streamer mode** masks names and BattleTags in iTell, suppresses automatic window opening and hides previews. By default it also hides conversation text and drafts until **Reveal conversation**. Switching away or minimizing hides them again. This is a display preference. It does not change history retention or mask Blizzard chat, other add-ons, chat logs or text you enter yourself.

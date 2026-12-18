@@ -19,7 +19,8 @@ function UI:LayoutWindow(w,h)
     self.base:Fit(w,h)
     self.toolbar:SetWidth(w)
     self.editor:SetSize(w,h)
-    for _, panel in ipairs({self.settings,self.history,self.compose,self.notifications,self.profile,self.storage}) do
+    self.settings:SetSize(w,h-44)
+    for _, panel in ipairs({self.history,self.compose,self.notifications,self.profile,self.storage}) do
         place(panel,(w-520)/2,44+(h-398)/2)
     end
     for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all}) do

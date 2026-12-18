@@ -7,7 +7,8 @@ end
 
 local function appearance(c, ui)
     ui:ShowOptions()
-    c.click(ui.settings.categories[2])
+    c.click(ui.settings.sections[1])
+    c.click(ui.settings.topics[1])
     return ui.settings.controls[3]
 end
 
@@ -88,7 +89,9 @@ local choice = ui.opts.typeface
 local stub = LibStub
 LibStub = nil
 assert(entries(c, row)["Blue Jay"], "a temporary lookup failure must keep the active choice")
-c.choose(ui.settings.controls[4], "18")
+c.click(row.paired.more) -- 15
+c.click(row.paired.more) -- 16
+c.click(row.paired.more) -- 18
 assert(ui.input:GetFont() == path and select(2, ui.input:GetFont()) == 18)
 LibStub = stub
 shared.Skurri = "Fonts\\SKURRI_CYR.TTF"
@@ -114,7 +117,7 @@ c.event("PLAYER_LOGIN")
 assert(ui.opts.typeface == choice and ui.input:GetFont() == path, "late provider lost on reload")
 row = appearance(c, ui)
 assert(row.value:GetText() == "Blue Jay")
-c.click(ui.settings.resetLook)
+ui:ResetAppearance()
 assert(ui.opts.typeface == "open" and ui.input:GetFont():find("OpenSans-Regular.ttf", 1, true))
 c.choose(row, "Sample 80")
 c.event("PLAYER_LOGOUT")

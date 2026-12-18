@@ -17,6 +17,7 @@ src\WorkspaceOptions.lua
 src\AlertOptions.lua
 src\ComposerOptions.lua
 src\PreferenceOptions.lua
+src\SettingsSections.lua
 src\Store.lua
 src\Transport.lua
 src\Reactions.lua
@@ -32,6 +33,8 @@ src\ui\Contacts.lua
 src\ui\Alerts.lua
 src\ui\NotificationTools.lua
 src\ui\History.lua
+src\ui\SettingControls.lua
+src\ui\SettingsPreview.lua
 src\ui\Panels.lua
 src\ui\Composer.lua
 src\ui\Preferences.lua

@@ -10,7 +10,6 @@ assert(ui.opts.layout=="tabs" and ui.frame:GetWidth()==520,"keep a saved tab lay
 -- A translation affects new labels, never saved IDs or roster data.
 ns.locales.enUS={["Color theme"]="Palette",["Mira Vale"]="Player",["Alert frequency"]="Frequency"}
 ui:ShowOptions()
-c.click(ui.settings.categories[2])
 assert(ui.settings.controls[1].label:GetText()=="Palette")
 assert(ui.opts.theme=="iMessage Blue")
 ui:Start("Mira Vale")
@@ -49,42 +48,61 @@ c,ns,ui=setup()
 p,f=ui.settings,ui.frame
 assert(ui.opts.layout=="tabs" and f:GetWidth()==760 and ui.launcher:GetScale()==56/44 and not ui.grip:IsShown())
 ui:ShowOptions()
+-- Walk every topic through the visible wide layout. A field may have shortcuts
+-- in several topics, but each topic shows it once and shares one saved value.
 local visited={}
-repeat
-    for index,b in ipairs(p.categories) do
-        if b:IsVisible() then
-            c.click(b)
-            local group=ns.groups[index]
-            assert(p.category==index and #group<=7)
-            for i=2,#group do
-                local field=group[i]
-                local row=p.controls[i-1]
-                assert(row.frame:IsVisible() and row.field==field and ns.fields[field[1]]==field)
-                assert(not visited[field[1]])
-                visited[field[1]]=true
-                if row.dropdown:IsVisible() then
-                    assert(#c.click(row.dropdown)==#field[3])
-                else
-                    assert(row.switch:IsVisible())
+for index,section in ipairs(ns.settingsSections) do
+    c.click(p.sections[index])
+    for j,topic in ipairs(section.topics) do
+        c.click(p.topics[j])
+        assert(p.section==index and p.topic==j and #topic.rows<=6)
+        local seen={}
+        for i,row in ipairs(p.controls) do
+            local pair=topic.rows[i]
+            assert(row.frame:IsVisible()==(pair~=nil))
+            if pair then
+                assert(row.field==pair[1] and row.pairedField==pair[2])
+                for slot,field in ipairs(pair) do
+                    local key=field[1]
+                    local control=slot==1 and row or row.paired
+                    assert(not seen[key] and ns.fields[key]==field and control.field==field,key)
+                    seen[key],visited[key]=true,true
+                    if control.dropdown:IsVisible() then
+                        assert(#c.click(control.dropdown)==#field[3],key)
+                    elseif type(field.default)=="boolean" then
+                        assert(control.switch:IsVisible(),key)
+                    elseif key=="theme" then
+                        assert(control.dots[1]:IsVisible() and control.browse:IsVisible())
+                    elseif key=="font" then
+                        assert(control.less:IsVisible() and control.more:IsVisible())
+                    elseif key=="layout" or key=="bubbleStyle" or key=="clock" then
+                        assert(control.segments[#field[3]]:IsVisible(),key)
+                    else
+                        assert(control.slider:IsVisible(),key)
+                    end
                 end
             end
         end
     end
-    if not p.next:IsEnabled() then break end
-    c.click(p.next)
-until false
+end
 for key in pairs(ns.fields) do assert(visited[key],key) end
-while p.prev:IsEnabled() do c.click(p.prev) end
-c.click(p.categories[2])
-for _,theme in ipairs(ns.fields.theme[3]) do
-    c.choose(p.controls[1],theme)
+c.click(p.sections[1])
+c.click(p.topics[1])
+c.click(p.controls[1].browse)
+local gallery=p.browser
+for i,theme in ipairs(ns.fields.theme[3]) do
+    local slot=(i-1)%#gallery.cards+1
+    if slot==1 and i>1 then c.click(gallery.next) end
+    assert(gallery.cards[slot].key==theme)
+    c.click(gallery.cards[slot])
+    assert(ui.opts.theme==theme)
     for _,role in ipairs({"ink","base","accent","incoming","outgoing","badge"}) do
         assert(ui:Hex(role):match("^%x%x%x%x%x%x$"))
     end
 end
-c.click(p.next)
-c.click(p.categories[6])
-assert(p.example:IsVisible() and p.custom:IsVisible())
+c.click(gallery.close)
+c.click(p.topics[4])
+assert(p.preview:IsVisible() and p.custom:IsVisible())
 p.custom.hex:SetText("no")
 c.click(p.custom.apply)
 assert(not iTellDB.custom)
@@ -115,7 +133,8 @@ print("customize: every settings page, resize, fade, launcher, custom colors and
 -- the case where a manual resize left less room than the selected width.
 local function chooseWidth(width)
     c.click(ui.optionsButton)
-    ui:Category(ui.settings, ns.fields.sidebarWidth.page)
+    c.click(ui.settings.sections[2])
+    c.click(ui.settings.topics[1])
     c.choose(ui.settings.controls[2], tostring(width))
     c.click(ui.back)
     assert(ui.side:IsVisible() and ui.side:GetWidth()==width, "Back should show the requested sidebar width")

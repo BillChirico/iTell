@@ -5,15 +5,34 @@ c.event("ADDON_LOADED","iTell")
 local ui,s=ns.ui,ns.store
 assert(ui.launcher.hint:find("Clic derecho", 1, true), "localize the settings shortcut")
 SlashCmdList.ITELL("options")
-assert(ui.settings.categories[4].caption:GetText()=="Historial","localize history")
 local panel=ui.settings
-for _,button in ipairs({panel.changed, panel.preview, panel.tools, unpack(panel.categories)}) do
+local function fits(button)
     local label=button.caption
     assert(label:GetUnboundedStringWidth()<=label:GetWidth(),"clipped settings label: "..label:GetText())
 end
+ui.frame:SetSize(700,398)
+for _,button in ipairs({panel.changed, panel.whatsNew, panel.tools, panel.resetSection, unpack(panel.sections)}) do
+    fits(button)
+end
+for i,section in ipairs(ns.settingsSections) do
+    c.click(panel.sections[i])
+    for j,topic in ipairs(section.topics) do
+        local button=panel.topics[j]
+        assert(button.caption:GetText()==ns.L(topic.name))
+        fits(button)
+    end
+end
+c.click(panel.sections[6])
+assert(panel.topics[2].caption:GetText()=="Historial","localize history")
+ui.frame:SetSize(520,398)
+for _,button in ipairs({panel.picker,panel.changed,panel.whatsNew,panel.tools,panel.resetSection}) do fits(button) end
+assert(panel.lookup.prompt:GetUnboundedStringWidth()<=panel.lookup.prompt:GetWidth())
+panel.lookup:SetText("ancho lista")
+assert(panel.controls[1].field==ns.fields.sidebarWidth,"match multiple translated search words")
 ui.settings.lookup:SetText("sidebarWidth")
 assert(ui.settings.results:GetText()=="1 ajuste")
 c.click(ui.settings.clear)
+ui.frame:SetSize(740,398)
 assert(ns.L("Unknown term")=="Unknown term" and ns.L(nil)==nil)
 SlashCmdList.ITELL("Draft")
 assert(s.active.name=="Draft" and ui.recipient:GetText()=="Draft")

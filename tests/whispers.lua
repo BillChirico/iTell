@@ -140,8 +140,9 @@ C_ChatInfo.InChatMessagingLockdown = nil
 
 -- The two settings are independent, including after a reload.
 ui:ShowOptions()
-ui:Category(ui.settings, ns.fields.startWhispers.page)
+ui:SettingsTopic(ui.settings, 7, 1)
 local hide, redirect = unpack(ui.settings.controls)
+assert(hide.field == ns.fields.hideWhispers and redirect.field == ns.fields.startWhispers)
 c.click(hide.switch)
 assert(not ui.opts.hideWhispers and ui.opts.startWhispers)
 c.click(ui.minimize)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open /it options to browse seven sections, preview a sample chat and jump from search results to related settings. Choose Changed to review your edits. Restart WoW to load the new artwork.
+
 ## v1.15.1 - 2026-12-18
 
 - Added side-by-side screenshots of shared reactions and typing indicators to the illustrated guide, plus an example of how to keep your typing status private.

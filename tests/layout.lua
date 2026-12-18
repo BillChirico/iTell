@@ -103,8 +103,11 @@ end
 
 menu.registeredAddons = {entry, other}
 SlashCmdList.ITELL("options")
+client.click(ns.ui.settings.sections[2])
+client.click(ns.ui.settings.topics[3])
 local switch = ns.ui.settings.controls[6].switch
-assert(switch:IsVisible(), "missing minimap switch in Alerts")
+assert(ns.ui.settings.controls[6].field == ns.fields.showMinimapIcon and switch:IsVisible(),
+    "missing minimap switch in Window & layout > Launcher")
 client.click(switch)
 assert(menu.count == 1 and menu.registeredAddons[1] == other, "hide only iTell and refresh the count")
 client.click(ns.ui.minimize)
@@ -119,6 +122,7 @@ reload.event("PLAYER_LOGIN")
 SlashCmdList.ITELL("reset")
 SlashCmdList.ITELL("options")
 local row = loaded.ui.settings.controls[6]
+assert(row.field == loaded.fields.showMinimapIcon, "restore the Launcher topic after reload")
 assert(row.state:GetText() == "Off" and #menu.registeredAddons == 1)
 reload.click(row.switch)
 assert(row.state:GetText() == "On" and menu.count == 2)
