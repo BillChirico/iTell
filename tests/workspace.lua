@@ -87,6 +87,14 @@ s:Favorite(a,true)
 ui:ShowThread(b,true)
 ui.input:SetText("Keep typing")
 c.event("CHAT_MSG_WHISPER","another whisper",a.name)
+local invites={}
+C_PartyInfo={InviteUnit=function(name) table.insert(invites,name) end}
+c.click(first,"RightButton")
+local invite=assert(menu["Invite to group"],"offer a group invite on a background sidebar conversation by default")
+assert(#invites==0 and not menu["Add friend"] and not menu["Ignore player"])
+invite()
+assert(#invites==1 and invites[1]=="Mira Vale" and s.active==b and a.unread==1)
+assert(ui.input:HasFocus() and ui.input:GetText()=="Keep typing")
 c.click(first,"RightButton")
 menu["Close tab"]()
 assert(not a.tab and a.favorite and a.unread==0 and first.thread==b and not second:IsVisible(),

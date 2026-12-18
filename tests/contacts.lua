@@ -73,6 +73,7 @@ assert(row.hint:find("Busy") and row.hint:find("WoW") and not row.hint:find("Hid
 assert(row.peer.tag=="Finch#2345" and not ui.contactRows[2].peer)
 c.click(row)
 assert(s.active.tag=="Finch#2345" and #sends==0)
+local battleFriend = s.active
 account.gameAccountInfo.isGameBusy=false
 c.event("PLAYER_LOGIN")
 assert(ui.recipientHint.hint:find("Online") and ui.recipientHint.hint:find("WoW"))
@@ -130,15 +131,44 @@ assert(ui.input:GetText()==link)
 ui.input:ClearFocus()
 hooks.InsertLink(link)
 assert(ui.input:GetText()==link)
-local root = {CreateButton=function(self, label, cb) self[label]=cb end}
-ui:ContactMenu(t,root)
-assert(not root["Invite to group"])
+local function contactMenu(thread)
+    local root = {CreateButton=function(self, label, cb)
+        assert(not self[label], "duplicate menu entry: "..label)
+        self[label]=cb
+    end}
+    ui:ContactMenu(thread,root)
+    return root
+end
+t.alias="Healer"
+local invite=assert(contactMenu(t)["Invite to group"],"allow invites independently of friend and ignore actions")
+invite()
+assert(actions.invite=="Wren Ash-Stone", "invite the full character name, including a hyphenated surname")
+actions.invite=nil
 s:Set("socialActions",true)
-ui:ContactMenu(t,root)
-root["Invite to group"]()
+assert(not contactMenu(battleFriend)["Invite to group"])
+ui:SetOption(ns.fields.showGroupInvite,false)
+local root=contactMenu(t)
+assert(not root["Invite to group"])
+invite()
 root["Ignore player"]()
 root["Add friend"]()
-assert(actions.invite==t.name and actions.ignore==t.name and actions.friend==t.name)
+assert(not actions.invite and actions.ignore==t.name and actions.friend==t.name)
+ui:SetOption(ns.fields.showGroupInvite,true)
+s:Set("streamer",true)
+assert(not contactMenu(t)["Invite to group"])
+invite()
+s:Set("streamer",false)
+C_ChatInfo = {InChatMessagingLockdown=function() return true end}
+assert(not contactMenu(t)["Invite to group"])
+invite()
+C_ChatInfo.InChatMessagingLockdown=nil
+assert(not actions.invite, "recheck privacy and restrictions when an open menu is clicked")
+C_PartyInfo=nil
+assert(not contactMenu(t)["Invite to group"])
+function InviteUnit(who) actions.invite=who end
+contactMenu(t)["Invite to group"]()
+assert(actions.invite=="Wren Ash-Stone")
+t.alias=nil
 s:Set("socialMenus",true)
 menus.MENU_UNIT_BN_FRIEND(nil,root,{name="Hidden Name"})
 assert(not root["Open in iTell"])

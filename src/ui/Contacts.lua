@@ -355,21 +355,22 @@ function UI:BuildCompose()
 end
 
 function UI:ContactMenu(t, root)
+    if self.opts.streamer then return end
     if t.request then
         root:CreateButton(ns.L("Accept request"), function() self:AcceptRequest(t) end)
     end
-    if not self.opts.socialActions or self.opts.streamer or t.tag or ns.Locked() then return end
-    local function action(title, fn)
-        if not fn then return end
+    if t.tag or ns.Locked() then return end
+    local function action(option, title, fn)
+        if not self.opts[option] or not fn then return end
         root:CreateButton(ns.L(title), function()
-            if self.store.threads[t.key] ~= t or ns.Locked() or not self.opts.socialActions then return end
+            if self.store.threads[t.key] ~= t or self.opts.streamer or not self.opts[option] or ns.Locked() then return end
             local peer = ns.Character(t.name)
             if peer and peer.key == t.key then pcall(fn, peer.name) end
         end)
     end
-    action("Invite to group", (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit)
-    action("Add friend", (C_FriendList and C_FriendList.AddFriend) or AddFriend)
-    action("Ignore player", (C_FriendList and C_FriendList.AddIgnore) or AddIgnore)
+    action("showGroupInvite", "Invite to group", (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit)
+    action("socialActions", "Add friend", (C_FriendList and C_FriendList.AddFriend) or AddFriend)
+    action("socialActions", "Ignore player", (C_FriendList and C_FriendList.AddIgnore) or AddIgnore)
 end
 
 local function menuPeer(context, battleNet)

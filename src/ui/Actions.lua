@@ -166,6 +166,7 @@ function UI:ThreadOptions(t, root)
             if s.threads[t.key] == t then action() refresh() end
         end)
     end
+    self:ContactMenu(t,root)
     add(root,"View contact",function() self:ShowProfile(t) end)
     add(root,"Open without marking read",function() self:ShowThread(t,false,nil,nil,"peek") end)
     if self:CanRecover(t) then
@@ -226,7 +227,6 @@ function UI:ThreadOptions(t, root)
             if s.active==t then self:UpdateComposer() self:RenderMessages() end
         end)
     end
-    if not self.opts.streamer then self:ContactMenu(t,root) end
 end
 
 function UI:CloseWhere(predicate, remember)

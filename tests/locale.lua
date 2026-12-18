@@ -20,8 +20,14 @@ assert(s.active.name=="Draft" and ui.recipient:GetText()=="Draft")
 assert(ui.closeTab.caption:GetText()=="Cerrar")
 local actions = {}
 MenuUtil = {CreateContextMenu=function(_,build)
-    build(nil,{CreateButton=function(_, label, callback) actions[label]=callback end})
+    build(nil,{CreateButton=function(_, label, callback) actions[label]=callback end,
+        CreateTitle=function() end, CreateDivider=function() end})
 end}
+local invited
+C_PartyInfo={InviteUnit=function(name) invited=name end}
+c.click(ui.side.rows[1],"RightButton")
+assert(actions["Invitar al grupo"], "offer group invites in Spanish")()
+assert(invited=="Draft")
 s:Add(s.active, "Mira https://example.org/Guía", false)
 ui:RenderMessages()
 c.fire(ui.drawn[1], "OnMouseUp", "RightButton")

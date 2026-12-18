@@ -61,7 +61,9 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **Right-click a sidebar conversation or tab**, or click the name above the transcript. Reply, pin, favorite, set a local nickname, mute, mark read, close or change history settings. The header keeps the real recipient alongside a nickname outside streamer mode. Hover for the full name and available details. Favorites can use a different sound. Mute turns off iTell alerts while retaining unread counts. Temporary mutes last 5 minutes, 15 minutes, an hour or until logout.
 
-**View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Enable social actions under Integration to access the game’s separate **Ignore player** option. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
+**Invite to group.** Right-click a character in the sidebar or on a tab and choose **Invite to group** below **Reply**. You can invite someone without switching chats or marking their messages as read. To hide the action, turn off **Contacts → Show group invite option**. It stays hidden for Battle.net conversations, in streamer mode and while chat is restricted.
+
+**View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Turn on **Integration → Friend and ignore actions** for the game’s **Add friend** and **Ignore player** options. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
 
 **Compose.** Click **+** to insert a quick reply at the cursor. iTell includes six replies. Choose **Edit replies** to customize up to eight slots. Save an empty slot to remove a reply. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to submit one line of up to 255 bytes. Accented letters and item links can use more bytes than their visible length.
 
@@ -154,8 +156,8 @@ Type a keyword into **Search settings**. Choose **Changed** to limit results to 
 | Messages | Group adjacent messages from the same sender within five minutes, show sender names, switch to compact text, adjust bubble width and corners |
 | Time | Always visible, hover, after a pause or relative timestamps, day labels and item link tooltips |
 | Notifications and Toasts | Alert frequency, combat summary, favorites, requests, Do Not Disturb and compact alerts |
-| Contacts and Details | Name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
-| Integration | Hide captured whispers in chat, start whispers in iTell, modifier-click player links, player and friend menus, Shift-click link insertion and character social actions |
+| Contacts and Details | Group invite option, name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
+| Integration | Hide captured whispers in chat, start whispers in iTell, modifier-click player links, player and friend menus, Shift-click link insertion, friend and ignore actions |
 | Layout | Sidebar or tabs, sidebar width, edge snapping, minimized unread strip, launcher icon and border |
 | Shortcuts | Follow ordinary chat sends, pulse on new whispers, keyboard list navigation |
 | Focus and Toast layout | Automatic DND, quiet hours, stacking, dragging, hover pause and favorite login alerts |
@@ -173,7 +175,7 @@ Open **Appearance → Font** to choose Open Sans (the default), Open Sans SemiBo
 
 **Integration → Hide captured whispers in chat** is on by default. Turn it off to show whispers in both places. iTell hides only whispers it can capture with a usable line ID. Requests, ignored contacts, restricted messages and unverified recipients stay with WoW. Choosing a sound previews it. **Game sound only** keeps the usual whisper cue for eligible hidden messages, subject to the game cooldown and iTell’s alert settings.
 
-All integrations depend on available client APIs. Streamer mode pauses chat filtering, whisper handoff and automatic switching. If WoW and iTell both have unsent text for the same recipient, WoW keeps its draft open and iTell preserves yours. Shift-click inserts links only while the iTell reply box has focus. The social menu can offer Invite to group, Add friend and Ignore player for characters. These actions affect the game when selected.
+All integrations depend on available client APIs. Streamer mode pauses chat filtering, whisper handoff and automatic switching. If WoW and iTell both have unsent text for the same recipient, WoW keeps its draft open and iTell preserves yours. Shift-click inserts links only while the iTell reply box has focus. **Invite to group**, **Add friend** and **Ignore player** affect the game as soon as you select them.
 
 ## Privacy and retention
 
