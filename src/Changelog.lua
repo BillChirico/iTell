@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.14.0", date="2026-12-18", changes={
+        "Right-click a whisper and choose React to share reactions with another iTell user. Turn them off under Integration → Message reactions. Friend and ignore actions moved to Contacts.",
+    }},
     {version="1.13.1", date="2026-12-18", changes={
         "The reply box now shows a sending status only if a whisper fails or WoW takes more than ten seconds to confirm it.",
     }},

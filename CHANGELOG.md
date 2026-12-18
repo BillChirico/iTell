@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.14.0 - 2026-12-18
+
 - Right-click a whisper and choose React to share reactions with another iTell user. Turn them off under Integration → Message reactions. Friend and ignore actions moved to Contacts.
 
 ## v1.13.1 - 2026-12-18
