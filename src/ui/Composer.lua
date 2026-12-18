@@ -190,7 +190,7 @@ function UI:LayoutComposer(w,h)
     editor.jump:SetShown(quote ~= "")
     place(editor.cancel,410,y-54)
     editor.cancel:SetShown(quote ~= "")
-    self.bytes:SetText(size .. " / 255 B")
+    self.bytes:SetText(size .. " / 255")
     self:Color(self.bytes,size>255 and "red" or size>=220 and "ink" or "soft")
 end
 

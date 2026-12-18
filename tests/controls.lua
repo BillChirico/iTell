@@ -90,6 +90,7 @@ end}
 fire(ui.input,"OnEnterPressed")
 assert(#sends==1 and sends[1][1]==draft and sends[1][2]=="WHISPER" and sends[1][3]=="Mira Vale")
 assert(#mira.lines==0 and ui.input:GetText()=="")
+assert(ui.bytes:GetText()=="0 / 255")
 event("CHAT_MSG_WHISPER_INFORM",draft,"Mira Vale")
 assert(#mira.lines==1 and ui.drawn[1].body:GetText()==draft and ui:Delivery(mira)=="Echo received")
 assert(ns.Quote(mira.lines[1].text)=="“Use [Moon Bow]?” ", "hide item quality color codes when quoting a link")
@@ -112,7 +113,7 @@ equipped[1],equipped[18]=nil,nil
 click(ui.quick)
 assert(not menu["Link equipped gear"], "skip empty, private and unavailable slots")
 ui.input:SetText(string.rep("é",128))
-assert(ui.bytes:GetText()=="256 / 255 B" and ui.bytes.iTellRole=="red")
+assert(ui.bytes:GetText()=="256 / 255" and ui.bytes.iTellRole=="red")
 ui.input:SetText("keep my draft")
 event("CHAT_MSG_WHISPER","check","Fern Ash")
 local fern=s.tabs[2]

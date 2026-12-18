@@ -264,7 +264,7 @@ function UI:BuildAlertReply()
     box.info = self:Text(box, 14, 78, 332, 27, "", 12, "soft")
     box.input = self:Edit(box, 10, 36, 264, 38, "Whisper", 1024, "message")
     box.input.changed = function(text)
-        box.info:SetText(("%d / 255 B"):format(#text))
+        box.info:SetText(#text .. " / 255")
     end
     local function cancel() self:CloseAlertReply() end
     local function send()

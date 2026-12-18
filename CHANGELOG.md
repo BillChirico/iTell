@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed the trailing B from the counters in the reply box and notification quick replies.
+
 ## v1.14.0 - 2026-12-18
 
 - Right-click a whisper and choose React to share reactions with another iTell user. Turn them off under Integration → Message reactions. Friend and ignore actions moved to Contacts.
