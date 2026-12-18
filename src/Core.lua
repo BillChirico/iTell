@@ -22,6 +22,8 @@ local pending, status, overflow = {}, {}, {}
 local fingerprint = ns.Fingerprint
 local function report(ui, key, item, state)
     item.state = state
+    ui:SyncPopouts()
+    ui:RefreshFollowups()
     if status[key] == item and ui.store.active and ui.store.active.key == key then
         ui:UpdateComposer()
     end
@@ -32,18 +34,56 @@ function ns.UI:Delivery(t)
     return item and item.state
 end
 
-function ns.UI:CanRecover(t)
-    local item = t and status[t.key]
-    return item and item.state == "No echo yet" and item.text ~= nil and not item.discard
-        and self.store.threads[t.key] == t and self:Reveal(t) and not self.store.drafts[t.key] and not t.split and not t.replyLine
-        and (self.store.active ~= t or self.input:GetText() == "") or false
+-- Recovery uses the pending queue, even when a newer send already succeeded.
+-- Dismissing an entry must not invalidate matching or privacy for a late echo.
+local function delayed(item)
+    return item.state=="No echo yet" and item.text and not item.dismissed
 end
 
-function ns.UI:RecoverSend(t)
-    if not self:CanRecover(t) then return false end
-    local item = status[t.key]
+function ns.UI:Unconfirmed()
+    local list={}
+    for key,queue in pairs(pending) do
+        local t=self.store.threads[key]
+        for i,item in ipairs(queue) do
+            if t and delayed(item) then
+                list[#list+1]={thread=t,item=item,at=item.at,order=i}
+            end
+        end
+    end
+    table.sort(list,function(a,b)
+        if a.at~=b.at then return a.at<b.at end
+        if a.thread~=b.thread then return a.thread.key<b.thread.key end
+        return a.order<b.order
+    end)
+    return list
+end
+
+local function recoverable(t, selected)
+    local queue=pending[t.key] or {}
+    for i=#queue,1,-1 do
+        local item=queue[i]
+        if (not selected or item==selected) and delayed(item) then return item end
+    end
+end
+
+function ns.UI:DismissSend(t,item)
+    if not recoverable(t,item) then return end
+    item.dismissed=true
+    if status[t.key]==item then status[t.key]=nil self:UpdateComposer() end
+    self:RefreshFollowups()
+end
+
+function ns.UI:CanRecover(t, item)
+    return self.store.threads[t.key]==t and self:Reveal(t) and not ns.Locked()
+        and not self.store:HasDraft(t) and (self.store.active~=t or self.input:GetText()=="")
+        and recoverable(t,item)~=nil
+end
+
+function ns.UI:RecoverSend(t, item)
+    item = recoverable(t,item)
+    if not item or not self:CanRecover(t,item) then return false end
     self:ShowThread(t, true)
-    if not self:CanRecover(t) or status[t.key] ~= item then return false end
+    if not self:CanRecover(t,item) then return false end
     if not self:InsertDraft(item.text) then return false end
     if item.private then
         t.draftPrivate = true
@@ -53,6 +93,12 @@ function ns.UI:RecoverSend(t)
 end
 
 function ns.UI:SendDraft(t, text, private)
+    local now = GetTime and GetTime() or time()
+    if self.opts.duplicateGuard and t.lastSubmission and now-t.lastSubmission<2
+        and t.lastFingerprint==fingerprint(text) then
+        t.lastSubmission=nil
+        return nil, "Duplicate whisper. Send again to confirm."
+    end
     private = self.store:IsPrivate(t) or private
     local ok, reason = ns.Send(t, text)
     if not ok then
@@ -62,9 +108,11 @@ function ns.UI:SendDraft(t, text, private)
         self:UpdateComposer()
         return nil, reason
     end
+    t.lastSubmission, t.lastFingerprint = now, fingerprint(text)
     stats.submitted = stats.submitted + 1
     ns.StopTyping(t)
-    local item = {text=text, private=private, at=time()}
+    local item = {text=text, private=private, at=time(), submittedThrough=self.store.serial,
+        followRevision=t.followRevision}
     local queue = pending[t.key] or {}
     pending[t.key], status[t.key] = queue, item
     -- Bound unacknowledged sends even if the game never returns an event.
@@ -91,10 +139,13 @@ local function clearPending(_, t)
     ns.ClearTyping(t)
     ns.ClearReactionOffers(t)
     status[t.key] = nil
+    t.lastSubmission, t.lastFingerprint = nil,nil
+    t.flagged, t.dismissed = nil,nil
     if overflow[t.key] then overflow[t.key] = "discard" end
     for _, item in ipairs(pending[t.key] or {}) do
         if item.text then item.discard, item.text = fingerprint(item.text), nil end
     end
+    ns.ui:ClearLauncherHint()
     ns.ui:DismissAlerts(t)
     ns.ui:CancelReminder(t)
     ns.ui:ReleaseTranscript(t)
@@ -139,8 +190,11 @@ local function received(peer, text, sent, senderGUID)
     local thread = store:Add(peer, text, sent, item)
     if not sent then ns.TypingMessage(thread) end
     local reading = ui.chat:IsVisible() and store.active == thread
+    local detached = (sent or not item) and ui:ReadingPopout(thread)
+    if detached then thread.unread = 0 end
     local gameCue
     if sent then
+        ui:FollowupMessage(thread, true, item)
         stats.echoes = stats.echoes + 1
         thread.request, thread.accepted = nil, true
         ns.ReactionLine(thread, thread.lines[#thread.lines])
@@ -156,11 +210,12 @@ local function received(peer, text, sent, senderGUID)
         -- Keep only the public class token on the in-memory thread.
         if not thread.tag and not thread.whisperClass then thread.whisperClass = ns.PlayerClass(senderGUID) end
         local opened
-        opened, gameCue = ui:Notify(thread, first, reading and ui:AtEnd())
+        opened, gameCue = ui:Notify(thread, first, detached or reading and ui:AtEnd())
         local line = thread.lines[#thread.lines]
         if thread.request and not line.private then line.request, thread.retainedRequest = true, true end
         ns.ReactionLine(thread, line)
         if not thread.request then store.lastSender = thread end
+        ui:FollowupMessage(thread, false)
         if opened then return true, gameCue end
     end
     if reading then
@@ -288,7 +343,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
         ns.store = ns.NewStore(iTellDB)
         ns.store.onClear = clearPending
         ns.store.onDeleteLine = function(_, t)
-            ns.ui:DismissAlerts(t)
+            ns.ui:ClearLauncherHint()
+            ns.ui:DismissAlerts(t, true)
             if ns.store.active == t then ns.ui:UpdateComposer() end
             if not ns.ui.chat:IsVisible() then ns.ui:ReleaseTranscript(t) end
         end
@@ -318,8 +374,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         ns.store:Save()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.ui.changelogPending then ns.ui.changelogPending:Show() end
-        ns.ui:CheckNotifications()
-        ns.ui:CombatSummary()
+        ns.ui:CheckNotifications(true)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         if event == "PLAYER_ENTERING_WORLD" then ns.ui:QueueChangelog() end
         ns.ui:CheckNotifications()

@@ -231,6 +231,8 @@ local function open(ui, peer)
 end
 
 function UI:NewChat(focus, reason)
+    -- Closing the last tab lands here without going through UpdateTabs.
+    self:SyncPopouts()
     self:Panel(self.compose)
     self.invalid:SetText(ns.L(reason or ""))
     self.switching,self.contacts,self.rosters,self.contactSource = nil,nil,nil,"Recent"
@@ -466,7 +468,8 @@ function UI:HookContacts()
         end)
     end
     local function insert(link)
-        if not self.opts.insertLinks or not self.input:IsVisible() or not self.input:HasFocus()
+        local win = self:FocusedPopout()
+        if not self.opts.insertLinks or (not win and (not self.input:IsVisible() or not self.input:HasFocus()))
             or ns.Locked() or read(ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow) then return end
         if IsModifiedClick then
             if not read(IsModifiedClick, "CHATLINK") then return end
@@ -475,7 +478,16 @@ function UI:HookContacts()
         end
         if type(public(link)) ~= "string" or not link:find("|H", 1, true)
             or link:find("|Hcensoredmessage:", 1, true) then return end
-        self:InsertDraft(link)
+        if win then
+            if #win.input:GetText()+#link>1024 then
+                win.failure="Draft too long to insert."
+                self:SyncPopouts()
+                return
+            end
+            win.inserting = true
+            if win.input.Insert then win.input:Insert(link) else win.input:SetText(win.input:GetText()..link) end
+            win.inserting = nil
+        else self:InsertDraft(link) end
     end
     if ChatFrameUtil and ChatFrameUtil.InsertLink then
         pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", insert)

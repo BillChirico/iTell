@@ -39,6 +39,7 @@ end
 
 local function refresh(t)
     if ns.store.active == t then ns.ui:ReflowMessages() end
+    if ns.ui:HasPopout(t) then ns.ui:RefreshPopouts() end
 end
 
 local function failure(t, reason)

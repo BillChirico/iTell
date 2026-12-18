@@ -43,7 +43,17 @@ local function control(ui, frame)
         if #field[3] > 15 and root.SetScrollMode then root:SetScrollMode(320) end
         local function selected(value) return ui.opts[field[1]] == value end
         local function choose(value)
-            if row.field == field and dropdown:IsVisible() then ui:SetOption(field, value) end
+            if row.field ~= field or not dropdown:IsVisible() then return end
+            if field==ns.fields.retention and value==0 and ui.opts.retention~=0 then
+                local info=ui.store:StorageInfo()
+                if info.messages>0 then
+                    local box=row.frame:GetParent().confirmRetention
+                    box.summary:SetText(ns.L("%d saved messages in %d conversations"):format(info.messages,info.threads))
+                    box:Show()
+                    return
+                end
+            end
+            ui:SetOption(field,value)
         end
         for i, value in ipairs(field[3]) do
             root:CreateRadio(ns.OptionLabel(field, i), selected, choose, value)
@@ -372,7 +382,8 @@ function UI:ShowPreference(row, field, pairedField, width, height, locationText,
     if pairedField and row.label:GetUnboundedStringWidth() > x then
         row.label:SetText(ns.L(key == "contactFont" and "Contacts" or field[2]))
     end
-    local subtitle = locationText or theme and row.value:GetText()
+    local missing=field.fontChoice and self.missingFonts and self.missingFonts[key]
+    local subtitle = locationText or missing and ns.L("Saved font unavailable") or theme and row.value:GetText()
     if not subtitle and row.subtitle and height>=38 and hints[key] then
         row.subtitle:SetText(ns.L(hints[key]))
         if row.subtitle:GetUnboundedStringWidth() <= x then subtitle = row.subtitle:GetText() end

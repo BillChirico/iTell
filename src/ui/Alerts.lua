@@ -78,7 +78,7 @@ local function refresh(ui, b)
         local count, senders = 0, 0
         for member, n in pairs(b.members) do
             if member.unread == 0 or ui.store.threads[member.key] ~= member or member.ignored
-                or member.notify == "silent" or ui.store:IsMuted(member) then
+                or member.notify == "silent" or ui.store:IsMuted(member) or ui:FolderMuted(member) then
                 b.members[member] = nil
             else
                 t = member
@@ -95,7 +95,8 @@ local function refresh(ui, b)
         detail = ui:Label(t)
     end
     b.heading:SetText(title)
-    b.detail:SetText(detail ~= "" and detail or ns.L(t and "Open conversation" or "Open notifications"))
+    b.detail:SetText(detail ~= "" and detail or ns.L(t and "Open conversation" or
+        b.kind=="reminders" and "Review follow-ups" or "Open notifications"))
     b.reply:SetShown(t ~= nil and not ui.opts.streamer)
     b.mark:SetShown(t ~= nil and b.members ~= nil)
     b.mute:SetShown(t ~= nil)
@@ -114,7 +115,7 @@ function UI:UpdateAlertCounts()
     if changed then self:PlaceAlerts() end
 end
 
-function UI:DismissAlerts(t)
+function UI:DismissAlerts(t, keepReply)
     if not self.toasts then return end
     for _, b in ipairs(self.toasts) do
         if not t or b.thread == t then dismiss(b)
@@ -126,7 +127,7 @@ function UI:DismissAlerts(t)
     self:PlaceAlerts()
     if t then
         self.deferred[t.key], self.missed[t.key] = nil, nil
-        if self.alertReply.thread == t then self:CloseAlertReply() end
+        if not keepReply and self.alertReply.thread == t then self:CloseAlertReply() end
         for _, row in ipairs(self.notices) do
             if row.thread == t then
                 row.thread = nil
@@ -141,6 +142,7 @@ end
 
 function UI:ApplyAlerts()
     if not self.toasts then return end
+    self:ClearLauncherHint()
     self:DismissAlerts()
     if self.opts.streamer then self:CloseAlertReply() end
     self:CheckNotifications()
@@ -186,7 +188,7 @@ function UI:MissedCount(map)
     local total = 0
     for key, count in pairs(map) do
         local t = self.store.threads[key]
-        if t and not t.ignored and t.notify ~= "silent" and not self.store:IsMuted(t) then
+        if t and not t.ignored and t.notify ~= "silent" and not self.store:IsMuted(t) and not self:FolderMuted(t) then
             total = total + math.min(count, t.unread)
         end
     end
@@ -199,7 +201,6 @@ function UI:CombatSummary()
     if total > 0 and self.opts.combatAlerts == "summary" and not self:DndLabel() then
         self:ShowToast(nil, ns.L("Unread during combat • %d"):format(total))
     end
-    self:CheckNotifications(true)
 end
 
 function UI:IsUnknown(t)
@@ -211,7 +212,7 @@ function UI:Notify(t, first, reading)
     local opts, combat = self.opts, InCombatLockdown()
     local unknown = self:IsUnknown(t)
     t.request = unknown and opts.strangers == "requests" or nil
-    if self.store:IsMuted(t) or unknown or t.notify == "silent"
+    if self.store:IsMuted(t) or self:FolderMuted(t) or unknown or t.notify == "silent"
         or (reading and not opts.alertActive and t.notify ~= "always") then return end
     if self:DndLabel() and not self:BypassDnd(t) then
         self.missed[t.key] = (self.missed[t.key] or 0) + 1
@@ -238,7 +239,7 @@ function UI:Notify(t, first, reading)
     end
     if opts.toasts then
         if not (combat and opts.toastQuiet) then self:ShowToast(t, nil, limited) end
-    elseif not limited and not self.frame:IsShown() and not opts.streamer
+    elseif not limited and not self.frame:IsShown() and not self:PopoutActive() and not opts.streamer
         and (opts.popup == "always" or opts.popup == "safe" and not combat) then
         self:ShowThread(t)
         return true, gameCue
@@ -266,7 +267,7 @@ function UI:RefreshNotifications(page)
     self.noticePage = math.max(0, math.min(last, page or self.noticePage or 0))
     self.prevNotice:SetShown(self.noticePage > 0)
     self.nextNotice:SetShown(self.noticePage < last)
-    self.noticeCount:SetText(#list == 0 and ns.L("No unread messages or requests") or
+    self.noticeCount:SetText(#list == 0 and ns.L("All caught up") or
         ns.L("Page %d of %d"):format(self.noticePage+1, last+1))
     for i, row in ipairs(self.notices) do
         local t = list[self.noticePage*5+i]
@@ -328,9 +329,10 @@ function UI:BuildAlerts()
         end)
         self.notices[i] = row
     end
-    self.noticeSearch=self:Edit(p,58,309,158,32,"Find contact",80)
+    self.noticeSearch=self:Edit(p,58,309,148,32,"Find contact",80)
     self.noticeSearch.changed=function() self:RefreshNotifications(0) end
-    self.noticeCount = self:Text(p, 220, 309, 245, 30, "", 12, "soft", "CENTER")
+    self.followButton = self:Button(p,211,309,123,32,"Follow-ups",function() self:ShowFollowups() end)
+    self.noticeCount = self:Text(p, 338, 309, 128, 30, "", 12, "soft", "CENTER")
     local function turn(d) self:RefreshNotifications(self.noticePage+d) end
     self.prevNotice = self:Button(p, 16, 309, 34, 30, "", function() turn(-1) end, "Previous", "Left")
     self.nextNotice = self:Button(p, 470, 309, 34, 30, "", function() turn(1) end, "Next", "Right")

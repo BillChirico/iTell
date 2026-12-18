@@ -213,6 +213,12 @@ local function forget(ui, row)
         ui:Results()
         if row.thread ~= t or line and row.line ~= line then return end
         ui.confirm = line or t
+        local warning
+        if line then warning="Delete this message? Undo for 30 seconds."
+        elseif ui.historyFilters.drafts then warning="Discard this unsent reply and all remaining parts?"
+        elseif ui.store:HasDraft(t) then warning="Delete this chat, its draft, history and contact settings?"
+        else warning="Delete this conversation, history and contact settings?" end
+        row.preview:SetText(ns.L(warning))
         row.forget.caption:SetText(ns.L("Confirm"))
         ui:Style(row.forget, "red", "base")
     end
@@ -270,4 +276,13 @@ function UI:BuildHistory()
         self.confirm,self.searchTicket = nil,nil
         for _, row in ipairs(self.rows) do resetRow(row) end
     end)
+end
+
+function UI:UndoDelete()
+    local t=self.store:Undelete()
+    if not t then return end
+    if self.history:IsVisible() then self:Results() end
+    if self.notifications:IsVisible() then self:RefreshNotifications() end
+    if self.chat:IsVisible() and self.store.active==t then self:ReflowMessages() end
+    self:UpdateTabs()
 end

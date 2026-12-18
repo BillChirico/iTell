@@ -29,6 +29,11 @@ function UI:ContactColor(t,label,header)
 end
 
 function UI:ConcealWorkspace()
+    self.side.activeFolder = nil
+    self.side.folder:SetShown(false)
+    self.side.folder.caption:SetText("")
+    self.side.folder.hint = nil
+    self.side.cancelDrag()
     self.side.search:SetText("")
     self.noticeSearch:SetText("")
     if self.storage:IsVisible() then self:ShowStorage(self.storage.target) end
@@ -37,7 +42,170 @@ function UI:ConcealWorkspace()
     self:RefreshSidebar()
 end
 
+-- Contact groups remain the source of membership. Keep only explicitly
+-- created folders and folder preferences in this per-character directory.
+local function validFolder(name)
+    return type(name)=="string" and #name<=32 and name:find("%S") and not name:find("[|%c]")
+end
+
+local function loadFolders(db)
+    local folders = {}
+    for name, data in pairs(type(db.folders)=="table" and db.folders or {}) do
+        if validFolder(name) and type(data)=="table" then
+            local color = type(data.color)=="string" and data.color:match("^%x%x%x%x%x%x$")
+            folders[name] = {quiet=data.quiet==true or nil, color=color or nil}
+        end
+    end
+    db.folders = folders
+end
+
+function UI:FolderMuted(t)
+    local folder = t and self.store.db.folders[t.group]
+    return folder and folder.quiet
+end
+
+function UI:FolderList()
+    local names, counts = {}, {}
+    if self.opts.streamer then return names, counts end
+    for name in pairs(self.store.db.folders) do counts[name] = 0 end
+    for _, t in pairs(self.store.threads) do
+        if t.group and not t.request then counts[t.group] = (counts[t.group] or 0) + t.unread end
+    end
+    for name in pairs(counts) do names[#names+1] = name end
+    table.sort(names)
+    return names, counts
+end
+
+function UI:FolderLabel(name)
+    if self.opts.streamer then return "" end
+    local data = self.store.db.folders[name]
+    if data and data.color and not self.opts.highContrast then
+        return "|cff" .. data.color .. name .. "|r"
+    end
+    return name
+end
+
+function UI:AssignFolder(t, name)
+    if self.opts.streamer or self.store.threads[t.key] ~= t or t.request then return end
+    if name then
+        local _, counts = self:FolderList()
+        if not counts[name] then return end
+    end
+    t.group = name
+    self:UpdateTabs()
+    if self.history:IsVisible() then self:Results(0) end
+end
+
+local function replaceFolder(ui, old, name)
+    local folders = ui.store.db.folders
+    if name then folders[name] = folders[old] or {} end
+    folders[old] = nil
+    for _, t in pairs(ui.store.threads) do
+        if t.group == old then t.group = name end
+    end
+    if ui.side.activeFolder == old then ui.side.activeFolder = name end
+    if ui.historyFilters.group == old then ui.historyFilters.group = name end
+    if ui.history:IsVisible() then ui:Results(0) end
+    ui:UpdateTabs()
+end
+
+local function editFolder(ui, old, t)
+    if ui.opts.streamer then return end
+    ui:EditValue(ns.L(old and "Rename folder" or "New folder"), old, function(value)
+        if ui.opts.streamer or t and ui.store.threads[t.key] ~= t then return end
+        local name = value:match("^%s*(.-)%s*$")
+        if not validFolder(name) then return ns.L("Plain text only, up to %d bytes."):format(32) end
+        local _, counts = ui:FolderList()
+        if old and not counts[old] or old == name then return end
+        if counts[name] then return ns.L("Folder already exists.") end
+        if old then
+            replaceFolder(ui, old, name)
+        else
+            ui.store.db.folders[name] = {}
+            if t then ui:AssignFolder(t, name) end
+        end
+    end)
+end
+
+function UI:FolderMenu(root, t)
+    if self.opts.streamer or t.request then return end
+    local menu = root:CreateButton(ns.L("Move to folder"))
+    if not menu then return end
+    if menu.SetScrollMode then menu:SetScrollMode(360) end
+    menu:CreateButton(ns.L("New folder"), function() editFolder(self, nil, t) end)
+    if t.group then
+        menu:CreateButton(ns.L("Remove from folder"), function() self:AssignFolder(t, nil) end)
+    end
+    for _, name in ipairs(self:FolderList()) do
+        menu:CreateButton((t.group == name and "✓ " or "") .. self:FolderLabel(name),
+            function() self:AssignFolder(t, name) end)
+    end
+end
+
+-- The same folder can be viewed in History (all members) or used as a
+-- sidebar filter (only open conversations, just like sidebar search).
+function UI:Folders()
+    if self.opts.streamer then return end
+    if not self.frame:IsShown() or not self.all:IsVisible() then
+        self:ShowThread(self.store.active, false, nil, nil, "peek")
+    end
+    local side, folders = self.side, self.store.db.folders
+    local function selectFolder(name)
+        side.activeFolder, side.offset, side.selected = name, 0, nil
+        self:RefreshSidebar()
+    end
+    MenuUtil.CreateContextMenu(side:IsVisible() and side.folder or self.all, function(_, root)
+        if self.opts.streamer then return end
+        if root.SetScrollMode then root:SetScrollMode(360) end
+        if side:IsVisible() then
+            root:CreateButton(ns.L("All folders"), function() selectFolder(nil) end)
+        end
+        root:CreateButton(ns.L("New folder"), function() editFolder(self) end)
+        local names, counts = self:FolderList()
+        if #names > 0 then root:CreateDivider() end
+        for _, name in ipairs(names) do
+            local label = self:FolderLabel(name)
+            if counts[name] > 0 then label = label .. " (" .. counts[name] .. ")" end
+            local folder = root:CreateButton(label)
+            if folder then
+                local function valid()
+                    local _, current = self:FolderList()
+                    return current[name] ~= nil
+                end
+                local function add(menu, title, fn)
+                    menu:CreateButton(ns.L(title), function() if valid() then fn() end end)
+                end
+                if side:IsVisible() then
+                    add(folder, "Filter sidebar", function() selectFolder(name) end)
+                end
+                add(folder, "View history", function() self:FilteredHistory({group=name}) end)
+                add(folder, "Rename folder", function() editFolder(self, name) end)
+                add(folder, "Folder color", function()
+                    self:EditValue(ns.L("Hex color • Clear to reset"), folders[name] and folders[name].color, function(hex)
+                        if not valid() then return end
+                        hex = hex:gsub("^#", "")
+                        if hex ~= "" and not hex:match("^%x%x%x%x%x%x$") then return ns.L("Use six hex digits") end
+                        folders[name] = folders[name] or {}
+                        folders[name].color = hex ~= "" and hex or nil
+                        self:RefreshSidebar()
+                    end)
+                end)
+                add(folder, folders[name] and folders[name].quiet and "Unmute folder" or "Mute folder", function()
+                    folders[name] = folders[name] or {}
+                    folders[name].quiet = not folders[name].quiet or nil
+                    self:UpdateTabs()
+                end)
+                local remove = folder:CreateButton(ns.L("Delete folder"))
+                if remove then
+                    add(remove, "Keep conversations and remove folder", function() replaceFolder(self, name) end)
+                end
+            end
+        end
+    end)
+end
+
 function UI:BuildProfiles()
+    loadFolders(self.store.db)
     self.profile=self:Frame(self.frame,0,44,520,354)
     self.profile:Hide()
     self.storage=self:Frame(self.frame,0,44,520,354)

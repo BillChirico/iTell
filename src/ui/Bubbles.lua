@@ -2,7 +2,7 @@ local _, ns = ...
 local UI = ns.UI
 
 local function bubble(ui)
-    local row = ui:Frame(ui.content, 0, 0, 40, 30)
+    local row = ui:Frame(ui.content, 0, 0, 40, 30, "Button")
     row.fill = ui:Round(row, 0, 0, 40, 30, 13, "panel")
     row.body = ui:Text(row, 12, 6, 320, 18, "", "message", "incoming")
     row.body:SetWordWrap(true)
@@ -323,6 +323,7 @@ local function draw(ui, row, r)
     local class = opts.classAccent and info.color
     local keyword, phrase = ui:KeywordColor(line.text)
     local changed = row.line ~= line
+    if changed then row.clickLine, row.onLink = nil, nil end
     row.line, row.top, row.layout = line, r.top, r
     row:SetSize(w,h)
     row:SetPoint("TOPLEFT",ui.content,"TOPLEFT",x,-r.top)
@@ -479,6 +480,7 @@ local function fitContent(ui, show)
 end
 
 function UI:RefreshTyping()
+    self:SyncPopouts()
     self:RefreshTypingSidebar()
     if not self.chat:IsVisible() or self.renderedThread ~= self.store.active then return end
     local show = typing(self)
@@ -573,7 +575,7 @@ function UI:RenderMessages(keepScroll, match, forceLatest, query, reflow)
     end
     layout(self, thread, visible, append)
     local row = match and self.layoutRows[match]
-    local to = forceLatest and self.bottom or (row and row.top-12) or restore(self, saved)
+    local to = (row and row.top-12) or forceLatest and self.bottom or restore(self, saved)
     if forceLatest == "unread" and self.opts.firstUnread then to = self.unreadY or self.bottom end
     self:Scroll(to, reflow or not visible or self.peek == thread)
 end

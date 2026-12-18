@@ -150,9 +150,7 @@ function ns.ReactionTexture(index)
     return "Interface\\AddOns\\" .. addon .. "\\media\\textures\\Reaction" .. ns.reactions[index] .. ".tga"
 end
 
-local function reactionMenu(ui, root, thread, line)
-    if not ns.PrepareReaction(thread, line) then return end
-    local list = root:CreateButton(ns.L("React"))
+local function reactionChoices(ui, list, thread, line)
     local grid = list.SetGridMode and list.SetTooltip and MenuConstants and MenuConstants.VerticalGridDirection
     if grid then
         list:SetGridMode(grid, #ns.reactions)
@@ -173,56 +171,118 @@ local function reactionMenu(ui, root, thread, line)
     end
 end
 
+-- The menu and double-click action must apply the same privacy and draft rules.
+local function messageAction(ui, row, thread, line, action)
+    if not present(ui, thread, line) then return end
+    if action == "reply" then
+        thread.replyLine = line
+        ui:UpdateComposer()
+        ui:ReflowMessages()
+        ui:UpdateTabs()
+        ui.input:SetFocus()
+    elseif action == "react" and MenuUtil and ns.PrepareReaction(thread, line) then
+        MenuUtil.CreateContextMenu(row, function(_, root)
+            reactionChoices(ui, root, thread, line)
+        end)
+    elseif action == "star" then
+        ui.store:Bookmark(thread,line)
+        ui:ReflowMessages()
+    elseif action == "unread" and not line.out then
+        ui.store:MarkUnread(thread,line)
+        ui.peek = thread
+        ui:ReflowMessages()
+        ui:UpdateTabs()
+    elseif action == "select" then
+        selectLine(ui,line)
+    elseif action == "copy" or action == "delete" then
+        ui:LineTool(action,line)
+    elseif action == "quote" then
+        if ui:InsertDraft(ns.Quote(line.text)) and line.private then
+            thread.draftPrivate = true
+            ui:UpdateComposer()
+        end
+    elseif action == "save" and line.out and not line.private and not ui.opts.streamer
+        and not ui.store:IsPrivate(thread) and not ns.Locked() then
+        ui:SaveReply(thread,line)
+    end
+end
+
 function UI:LineMenu(row)
     local thread, line = self.store.active, row.line
     if not thread or not line or not present(self, thread, line) or not MenuUtil then return end
     MenuUtil.CreateContextMenu(row, function(_, root)
-        local function option(label,action)
-            root:CreateButton(ns.L(label),function()
-                if present(self,thread,line) then action() end
-            end)
+        local function option(label, action)
+            root:CreateButton(ns.L(label), function() messageAction(self, row, thread, line, action) end)
         end
-        reactionMenu(self, root, thread, line)
-        option("Reply to message",function()
-            thread.replyLine = line
-            self:UpdateComposer()
-            self:ReflowMessages()
-            self.input:SetFocus()
-        end)
-        option(line.star and "Remove star" or "Star message",function()
-            self.store:Bookmark(thread,line)
-            self:ReflowMessages()
-        end)
-        if not line.out then
-            option("Mark unread from here",function()
-                self.store:MarkUnread(thread,line)
-                self.peek = thread
-                self:ReflowMessages()
-                self:UpdateTabs()
-            end)
+        if ns.PrepareReaction(thread, line) then
+            reactionChoices(self, root:CreateButton(ns.L("React")), thread, line)
         end
-        option("Select messages",function() selectLine(self,line) end)
-        option("Copy message", function() self:LineTool("copy", line) end)
+        option("Reply to message","reply")
+        option(line.star and "Remove star" or "Star message","star")
+        if not line.out then option("Mark unread from here","unread") end
+        option("Select messages","select")
+        option("Copy message","copy")
         copyLinks(self, root, thread, line)
-        option("Quote message", function()
-            if self:InsertDraft(ns.Quote(line.text)) and line.private then
-                thread.draftPrivate = true
-                self:UpdateComposer()
-            end
-        end)
-        root:CreateButton(ns.L("Delete message"), function()
-            if present(self, thread, line) then self:LineTool("delete", line) end
-        end)
+        option("Quote message","quote")
+        if line.out and not line.private and not self.opts.streamer and not self.store:IsPrivate(thread)
+            and not ns.Locked() then
+            option("Save as quick reply","save")
+        end
+        option("Delete message","delete")
+    end)
+end
+
+-- Pop-outs resolve their own visible recipient. Bring the original line into
+-- the main conversation only after checking that it still belongs to them.
+local function source(ui, row, resolve, action)
+    local line = row.line
+    if not line or not row:IsVisible() or ns.Locked() then return end
+    if not resolve then
+        local t = ui.store.active
+        if t and present(ui, t, line) then return t, line end
+        return
+    end
+    local t = resolve(row)
+    if not t or ui.store.threads[t.key] ~= t or not ui:Reveal(t) then return end
+    if action == "react" and not ns.PrepareReaction(t, line) then return end
+    for i, item in ipairs(t.lines) do
+        if item == line then
+            ui:ShowThread(t,false,i,nil,"peek")
+            return t, line
+        end
+    end
+end
+
+function UI:BindDoubleClick(row, resolve)
+    -- Let the client handle double-click timing. Require both clicks to be
+    -- on the same line even if a scroll recycles this button in between.
+    row:SetScript("OnClick", function(_, button)
+        row.clickLine = button == "LeftButton" and not row.onLink and row.line or nil
+    end)
+    row:SetScript("OnDoubleClick", function(_, button)
+        local line, action = row.clickLine, self.opts.doubleClick
+        row.clickLine = nil
+        if button ~= "LeftButton" or not line or line ~= row.line or row.onLink or not action
+            or action == "off" or (not resolve and self.lineTools.mode == "select")
+            or action == "unread" and line.out then return end
+        local t = source(self, row, resolve, action)
+        if t then messageAction(self, row, t, line, action) end
     end)
 end
 
 function UI:BindMessage(row)
     row:EnableMouse(true)
+    self:BindDoubleClick(row)
+    self:BindMessageLinks(row)
+    row:SetScript("OnMouseDown", function()
+        row.selecting = self.lineTools.mode == "select"
+    end)
     row:SetScript("OnMouseUp", function(_, button)
         if button == "RightButton" then self:LineMenu(row) end
-        if button == "LeftButton" and self.lineTools.mode == "select" and row.line then
+        if button == "LeftButton" and row.selecting ~= false and self.lineTools.mode == "select" and row.line then
             selectLine(self,row.line)
         end
+        row.selecting = nil
     end)
     row:SetScript("OnEnter", function()
         if self.opts.clock ~= "off" and self.opts.timeMode == "hover" then row.stamp:Show() end
@@ -230,17 +290,29 @@ function UI:BindMessage(row)
     row:SetScript("OnLeave", function()
         if self.opts.timeMode == "hover" then row.stamp:Hide() end
     end)
+end
+
+function UI:BindMessageLinks(row, resolve)
+    local function hide()
+        row.onLink = nil
+        if GameTooltip and GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+    end
+    row:SetScript("OnHide", function()
+        row.clickLine = nil
+        hide()
+    end)
     if not row.SetHyperlinksEnabled then return end
     row:SetHyperlinksEnabled(true)
     row:SetScript("OnHyperlinkClick", function(_, link, text, button)
-        if self.lineTools.mode == "select" then return end
+        row.clickLine = nil
+        if not resolve and self.lineTools.mode == "select" then return end
         if ns.Locked() or (issecretvalue and (issecretvalue(link) or issecretvalue(text))) then return end
         if type(link) == "string" and link:match("^itellurl:") then
-            local line, thread = row.line, self.store.active
+            local line = row.line
             local index = tonumber(link:match("^itellurl:(%d+)$"))
             local url = line and line.linkText and line.links[index]
             if button == "LeftButton" and url and not url:find("|", 1, true)
-                and thread and present(self, thread, line) then
+                and source(self, row, resolve) then
                 self:LineTool("copy", line, url)
             end
             return
@@ -249,8 +321,10 @@ function UI:BindMessage(row)
     end)
     if row.HasScript and not (row:HasScript("OnHyperlinkEnter") and row:HasScript("OnHyperlinkLeave")) then return end
     row:SetScript("OnHyperlinkEnter", function(_, link)
+        row.onLink = true
+        row.clickLine = nil
         if not GameTooltip or ns.Locked() or type(ns.Public(link)) ~= "string" then return end
-        if link:match("^itellurl:") and row.line and row.line.linkText and self.lineTools.mode ~= "select" then
+        if link:match("^itellurl:") and row.line and row.line.linkText and (resolve or self.lineTools.mode ~= "select") then
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             GameTooltip:SetText(ns.L("Copy link"), 1, 1, 1)
             GameTooltip:Show()
@@ -259,11 +333,7 @@ function UI:BindMessage(row)
             if not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then GameTooltip:Hide() end
         end
     end)
-    local function hide()
-        if GameTooltip and GameTooltip:IsOwned(row) then GameTooltip:Hide() end
-    end
     row:SetScript("OnHyperlinkLeave", hide)
-    row:SetScript("OnHide", hide)
 end
 
 function UI:FindMessage()

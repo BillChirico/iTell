@@ -96,6 +96,9 @@ local function preferences(t, now)
     if t.notify == "silent" or t.notify == "always" then p.notify = t.notify end
     if t.bypassDnd == true then p.bypassDnd = true end
     if t.ignored == true then p.ignored = true end
+    if number(t.preferredReply) and t.preferredReply%1==0 and t.preferredReply>=1 and t.preferredReply<=24 then
+        p.preferredReply=t.preferredReply
+    end
     return p
 end
 
@@ -147,6 +150,7 @@ function ns.NewStore(db)
         db.focusMigrated = true
     end
     db.launcher, db.window = position(db.launcher), position(db.window)
+    for i=0,4 do db["popout"..i] = position(db["popout"..i]) end
     local self = setmetatable({
         db=db, options=db.options, drafts={}, threads={}, tabs={}, closed={}, serial=0, private=false,
     }, Store)
@@ -285,8 +289,9 @@ function Store:ResetLook()
             end
         end
     end
-    self.db.window, self.db.launcher = nil, nil
-    self.db.custom, self.db.size = nil, nil
+    self.db.window, self.db.launcher, self.db.popoutSizes = nil, nil, nil
+    for i=0,4 do self.db["popout"..i] = nil end
+    self.db.custom, self.db.size, self.db.launchTexture = nil, nil, nil
 end
 
 function Store:SetPrivate(enabled)
@@ -309,6 +314,7 @@ function Store:HistoryPreview(t, line)
 end
 
 function Store:SetPrivacy(t, mode)
+    if self.deleted and self.deleted.thread==t then self.deleted=nil end
     if mode ~= "default" and mode ~= "never" and mode ~= "day" then return end
     t.privacy = mode
     if mode == "never" then
@@ -378,6 +384,7 @@ function Store:Add(peer, text, out, details)
     if peer.tag and peer.key == "bn:" .. peer.tag:lower() then t.tag = peer.tag end
     local lines = t.lines
     if #lines >= LINE_LIMIT then
+        if self.deleted and self.deleted.thread==t then self.deleted=nil end
         if table.remove(lines, 1) == t.replyLine then t.replyLine = nil end
         t.unread = math.min(t.unread, countIncoming(lines))
     end
@@ -416,26 +423,61 @@ function Store:Reopen()
 end
 
 function Store:Clear(t)
+    if self.deleted and self.deleted.thread==t then self.deleted=nil end
     if self.onClear then self:onClear(t) end
     if self.lastSender == t then self.lastSender = nil end
     t.scroll, t.request, t.replyLine, t.retainedRequest = nil, nil, nil, nil
     t.lines, t.eligible, t.unread, t.serial, t.activity = {}, {}, 0, 0, nil
 end
 
+-- One short undo window. Never evict a newer line to restore an older one,
+-- or keep a message available after its contact or history has been cleared.
+function Store:CanUndelete()
+    local d=self.deleted
+    if d and time()<d.expires and self.threads[d.thread.key]==d.thread
+        and #d.thread.lines<LINE_LIMIT and (not d.saved or #d.thread.eligible<LINE_LIMIT) then
+        return true
+    end
+    self.deleted=nil
+    return false
+end
+
+function Store:Undelete()
+    if not self:CanUndelete() then return end
+    local d=self.deleted
+    self.deleted=nil
+    local t=d.thread
+    table.insert(t.lines,d.index,d.line)
+    if d.saved then table.insert(t.eligible,d.saved,d.line) end
+    if d.unread and t.unread>=d.after then t.unread=t.unread+1 end
+    if d.request and not t.accepted then
+        t.request=true
+        if d.saved then t.retainedRequest=true end
+    end
+    local last=t.lines[#t.lines]
+    t.activity,t.serial=last.at,last.serial
+    return t
+end
+
 function Store:DeleteLine(t, line)
     local i = indexOf(t.lines, line)
     if not i then return false end
+    local d={thread=t,line=line,index=i,saved=indexOf(t.eligible,line),expires=time()+30,request=t.request}
+    self.deleted=d
+    if C_Timer and C_Timer.After then
+        C_Timer.After(30,function() self:CanUndelete() end)
+    end
     if not line.out then
         local after = 0
         for j = i+1, #t.lines do if not t.lines[j].out then after = after+1 end end
-        if after < t.unread then t.unread = t.unread-1 end
+        d.unread,d.after=after<t.unread,after
+        if d.unread then t.unread = t.unread-1 end
     end
     table.remove(t.lines, i)
     line.sync, line.offer, line.pendingReaction = nil, nil, nil
     if t.replyLine == line then t.replyLine = nil end
     if t.scroll and (t.scroll.line == line or t.scroll.next == line) then t.scroll = nil end
-    local saved = indexOf(t.eligible, line)
-    if saved then table.remove(t.eligible, saved) end
+    if d.saved then table.remove(t.eligible,d.saved) end
     local last = t.lines[#t.lines]
     t.activity, t.serial = last and last.at, last and last.serial or 0
     if not last then t.request = nil end
@@ -491,6 +533,7 @@ function Store:Clean(plan)
             targets[t][entry.line]=true
         end
     end
+    self.deleted=nil
     for t,removed in pairs(targets) do
         local unseen=self:UnreadLines(t)
         local function keep(list)
@@ -530,12 +573,21 @@ function Store:Unread()
     return count
 end
 
-function Store:NextUnread()
-    local first
-    for _, t in pairs(self.threads) do
-        if not t.request and t.unread > 0 and (not first or t.serial < first.serial) then first = t end
+-- A long transcript can remain unread while the player visits other chats.
+function Store:NextUnread(current, reverse)
+    local first, following
+    local function before(a,b)
+        if reverse then return recentFirst(a,b) end
+        return recentFirst(b,a)
     end
-    return first
+    for _, t in pairs(self.threads) do
+        if not t.request and t.unread > 0 then
+            if not first or before(t,first) then first = t end
+            if current and current.unread > 0 and before(current,t)
+                and (not following or before(t,following)) then following = t end
+        end
+    end
+    return following or first
 end
 
 -- Ignore hidden link IDs and texture paths while matching the displayed words.

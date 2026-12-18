@@ -20,7 +20,7 @@ function UI:LayoutWindow(w,h)
     self.toolbar:SetWidth(w)
     self.editor:SetSize(w,h)
     self.settings:SetSize(w,h-44)
-    for _, panel in ipairs({self.history,self.compose,self.notifications,self.profile,self.storage}) do
+    for _, panel in ipairs({self.history,self.compose,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library}) do
         place(panel,(w-520)/2,44+(h-398)/2)
     end
     for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all}) do
@@ -93,7 +93,7 @@ function UI:CheckIdle()
     local now = time()
     if timeout>0 then
         self:CloseWhere(function(t)
-            return t~=self.store.active and not t.pinned and t.unread==0 and not self.store:HasDraft(t)
+            return t~=self.store.active and not self:HasPopout(t) and not t.pinned and t.unread==0 and not self.store:HasDraft(t)
                 and t.activity and now-t.activity>=timeout
         end)
     end
@@ -139,7 +139,7 @@ function UI:EnableSizing()
         if elapsed<.15 then return end
         if f:IsMouseOver() or self.input:HasFocus() or self.search:HasFocus() or self.nameBox:HasFocus()
             or self.lineTools.query:HasFocus() or self.lineTools.copy:HasFocus()
-            or self.noticeSearch:HasFocus() or self.side.search:HasFocus() or self.PreferencesBusy and self:PreferencesBusy()
+            or self.library.search:HasFocus() or self.sharedLinks.copy:HasFocus() or self.sharedLinks.search:HasFocus() or self.noticeSearch:HasFocus() or self.side.search:HasFocus() or self.PreferencesBusy and self:PreferencesBusy()
             or self.settings.custom.hex:HasFocus() or self.editor:IsShown() then
             self.idle=0
         else

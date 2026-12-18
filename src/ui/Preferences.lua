@@ -28,7 +28,8 @@ local function copy(t)
     return result
 end
 
-local layoutKeys = {"window", "launcher", "toastPosition", "size", "custom"}
+local layoutKeys = {"window", "launcher", "toastPosition", "size", "custom", "popoutSizes", "launchTexture"}
+for i=0,4 do layoutKeys[#layoutKeys+1]="popout"..i end
 function UI:RememberAppearance()
     local snapshot = {options={}}
     for _, key in ipairs(layoutKeys) do snapshot[key] = copy(self.store.db[key]) end
@@ -104,7 +105,7 @@ for key in ([[
     toastQuiet toastStack toastHover toastDrag dndRaid dndDungeon dndBattleground
     quietHours quietStart quietEnd showStatus classColor classIcon completeNames
     showLevel showClass showZone showGuild showGame pulse navigation
-    firstUnread autoExpand wheelZoom
+    firstUnread autoExpand wheelZoom doubleClick popoutLimit duplicateGuard preserveUnread replyReminder
 ]]):gmatch("%S+") do portable[key] = true end
 
 local function allowed(field)
@@ -431,10 +432,7 @@ local function buildPreview(ui, b)
     scene.time = ui:Text(scene,262,80,84,36,"12:30",11,"soft")
     ui:Font(scene.time,11,false,"time")
     scene.right = ui:Sample(scene,269,125,202,36,"On my way!",true)
-    scene.icons = {}
-    for _, name in ipairs(ns.fields.launchStyle[3]) do
-        scene.icons[name] = ui:Icon(scene,434,9,28,name,"accent")
-    end
+    scene.icon = ui:Icon(scene,434,9,28,"Chat","accent")
     scene.hint = ui:Text(scene,15,171,458,24,"Sample conversation",12,"soft","CENTER")
     b.selector = ui:BuildPreference(b,262,true)
     b.fields = {}
@@ -483,10 +481,10 @@ local function drawPreview(ui, b)
     scene.time:SetPoint("TOPLEFT",scene,"TOPLEFT",x+w+10,-80)
     scene.time:SetShown(opts.clock ~= "off")
     scene.time:SetText(opts.clock == "12h" and "12:30 PM" or "12:30")
-    for name, icon in pairs(scene.icons) do
-        icon:SetSize(opts.buttonSize*.65,opts.buttonSize*.65)
-        icon:SetShown(opts.launcher ~= "off" and opts.launchStyle == name)
-    end
+    ui:LauncherTexture(scene.icon)
+    ui:Color(scene.icon,(opts.launchStyle=="Custom" or opts.launchStyle=="Logo") and "white" or "accent")
+    scene.icon:SetSize(opts.buttonSize*.65,opts.buttonSize*.65)
+    scene.icon:SetShown(opts.launcher ~= "off")
     ui:ShowPreference(b.selector,field)
     b.info:SetText(ns.L(ns.groups[field.page][1]) .. "    " .. (b.page+1) .. " / " .. #b.fields)
     b.prev:Enable()

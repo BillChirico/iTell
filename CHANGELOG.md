@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Restart WoW after updating. Use /it popout to keep a conversation in its own window or /it compact for a smaller messenger. Drafts follow you between windows.
+- Search shared websites and WoW links with /it links. Open the original message, copy a link or insert it into a draft.
+- Open Follow-ups from the bell to find unanswered whispers, flag chats and snooze reminders. Turn on automatic reminders under Notifications → Schedule.
+- Use /it outbox to review unconfirmed whispers. Restore one to an empty draft or dismiss it. An optional duplicate warning is under Chat & replies → Replies.
+- Filter the sidebar, collapse sections, drag pins to reorder them and hover to close a chat. Window & layout → Sidebar includes compact rows and an option to keep unread chats open during bulk closes.
+- Drag chats into folders or use Move to folder on a conversation. Open /it folders to set colors, mute a folder or browse its history.
+- Open /it replies to search, name, group and reorder up to 24 quick replies. Insert fields like {zone} and {coords} or type /1 and press Tab in the main reply box.
+- Double-click a message to start a quoted reply. Choose React, Star, Quote, Copy, Mark unread, Select or Off under Chat & replies → Messages.
+- Try 14 new color themes under Appearance → General. Font settings now flag an unavailable saved font.
+- Scroll over the floating button to cycle unread chats or middle-click for History. Customize the count, corner, opacity, lock and hover previews under Window & layout → Badge. Use /it icon for a local texture.
+- Review the impact before switching to This session or deleting a conversation. Use /it undelete within 30 seconds to restore the last deleted message.
+- Cycling unread chats now advances past long conversations. Reminders due together share an alert, late send confirmations preserve newer follow-ups and deleting an older message keeps an unsent notification reply.
+
 ## v1.17.0 - 2026-12-18
 
 - Right-click any whisper with another iTell user and choose React, even in older history. iTell retries missed matches, checks recent messages in the background and explains when it cannot find a match. Update both copies for history matching.

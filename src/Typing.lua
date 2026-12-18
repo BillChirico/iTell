@@ -15,8 +15,10 @@ end
 
 local function sharing(t)
     local ui = ns.ui
-    return ui.opts.shareTyping and ui.store.active == t and allowed(t)
-        and ui.input:HasFocus() and ui.input:IsVisible() and not ui.store:IsPrivate(t)
+    local detached = ui:FocusedPopout()
+    return ui.opts.shareTyping and allowed(t)
+        and (ui.store.active == t and ui.input:HasFocus() and ui.input:IsVisible() or detached and detached.thread == t)
+        and not ui.store:IsPrivate(t)
         and not t.draftPrivate and not (t.replyLine and t.replyLine.private)
         and not (t.split and t.split.private)
 end

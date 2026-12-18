@@ -40,5 +40,9 @@ src\ui\Composer.lua
 src\ui\Preferences.lua
 src\ui\Workspace.lua
 src\ui\Profiles.lua
+src\ui\SharedLinks.lua
+src\ui\Popouts.lua
+src\ui\Followups.lua
+src\ui\QuickReplies.lua
 src\Bindings.lua
 src\Core.lua

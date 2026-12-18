@@ -54,13 +54,16 @@ function UI:ReminderLabel(t)
 end
 
 function UI:Remind(t, seconds)
-    if self.store.threads[t.key] ~= t or t.ignored then return end
+    if self.store.threads[t.key] ~= t or t.ignored or t.request then return end
+    t.followRevision=(t.followRevision or 0)+1
+    t.due,self.autoReminders[t.key]=nil,nil
     self.reminders[t.key] = seconds == 0 and 0 or time() + seconds
+    self:RefreshFollowups()
 end
 
 function UI:CancelReminder(t)
     self.reminders[t.key] = nil
-    self.missed[t.key] = nil
+    t.due, self.autoReminders[t.key] = nil,nil
 end
 
 function UI:CheckNotifications(combatEnded)
@@ -75,26 +78,39 @@ function UI:CheckNotifications(combatEnded)
         self.missed = {}
         if count > 0 then self:ShowToast(nil, ns.L("Unread during DND • %d"):format(count)) end
     end
-    for key, due in pairs(self.reminders) do
-        local t = self.store.threads[key]
-        if not t or t.ignored then
-            self.reminders[key] = nil
-        elseif due == 0 and combatEnded then
-            self.reminders[key] = now
-            due = now
-        end
-        if t and due > 0 and due <= now and not InCombatLockdown() and not t.ignored
-            and (not label or self:BypassDnd(t)) then
-            self.reminders[key] = nil
-            ns.stats.reminders = ns.stats.reminders + 1
-            self:ShowToast(t, ns.L("Reminder"), false, "reminder")
+    if combatEnded then self:CombatSummary() end
+    local count, last=0
+    local combat = InCombatLockdown()
+    for _,queue in ipairs({self.reminders,self.autoReminders}) do
+        for key,due in pairs(queue) do
+            local t=self.store.threads[key]
+            local auto=queue==self.autoReminders
+            if not t or t.ignored or t.request or auto and (self.opts.replyReminder==0 or not self:NeedsReply(t)) then
+                queue[key]=nil
+            else
+                if due==0 and combatEnded then due=now queue[key]=now end
+                if due>0 and due<=now and not combat and (not label or self:BypassDnd(t)) then
+                    queue[key]=nil
+                    if not auto or not (t.notify=="silent" or self.store:IsMuted(t) or self:FolderMuted(t)) then
+                        t.due=now
+                        count,last=count+1,t
+                    end
+                end
+            end
         end
     end
+    if count>0 then
+        ns.stats.reminders=ns.stats.reminders+count
+        if count==1 then self:ShowToast(last, ns.L("Reminder"), false, "reminder")
+        else self:ShowToast(nil, ns.L("%d reminders due"):format(count), false, "reminders") end
+    end
+    if count>0 then self:RefreshSidebar() end
+    self:RefreshFollowups()
 end
 
 function UI:FavoriteOnline(t)
     if self.opts.favoriteOnline and t.favorite and not t.ignored and t.notify ~= "silent"
-        and not self.store:IsMuted(t) and not InCombatLockdown() and (not self:DndLabel() or self:BypassDnd(t)) then
+        and not self.store:IsMuted(t) and not self:FolderMuted(t) and not InCombatLockdown() and (not self:DndLabel() or self:BypassDnd(t)) then
         self:ShowToast(t, ns.L("Favorite online"), false, "online")
     end
 end
@@ -211,7 +227,7 @@ function UI:AlertMenu(root)
 end
 
 function UI:BuildNotificationTools()
-    self.reminders, self.missed = {}, {}
+    self.reminders, self.missed, self.autoReminders = {}, {}, {}
     loadRules(self.store.db)
     -- Check scheduled boundaries even while the main window is minimized.
     if C_Timer and C_Timer.NewTicker then
@@ -283,11 +299,12 @@ end
 
 function UI:BuildToast()
     local b = self:Button(UIParent, 0, 0, 300, 98, "", function(button)
-        local t = button.thread
+        local t,kind = button.thread,button.kind
         -- A second alert can arrive while a quick reply is in progress.
         -- Expire just this toast, preserving the unsent reply.
         self:ExpireAlert(button)
-        if t and self.store.threads[t.key] == t then self:ShowThread(t, false, nil, nil, "unread")
+        if kind=="reminders" then self:ShowFollowups()
+        elseif t and self.store.threads[t.key] == t then self:ShowThread(t, false, nil, nil, "unread")
         else self:ShowNotifications() end
     end)
     b:Hide()

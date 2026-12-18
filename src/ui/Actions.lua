@@ -63,6 +63,7 @@ function UI:BuildEditor()
 end
 
 function UI:EditValue(title, value, action)
+    if not self.frame:IsShown() then self:ShowThread(self.store.active,false,nil,nil,"peek") end
     local m = self.editor
     m.action = action
     m.title:SetText(title)
@@ -114,10 +115,8 @@ local function equippedGear(ui, root, thread)
     end
 end
 
-local defaults = {"On my way!", "Give me a minute.", "In a dungeon right now.", "Invite please.", "How much?", "Thanks!"}
 function UI:QuickReplies(button)
-    local db, t = self.store.db, self.store.active
-    if type(db.replies) ~= "table" then db.replies = {} end
+    local t = self.store.active
     MenuUtil.CreateContextMenu(button, function(_, root)
         equippedGear(self, root, t)
         local field = ns.fields.insertLinks
@@ -125,30 +124,7 @@ function UI:QuickReplies(button)
             self:SetOption(field, not self.opts.insertLinks)
             if self.opts.insertLinks and self.store.active == t and self.input:IsVisible() then self.input:SetFocus() end
         end)
-        root:CreateDivider()
-        root:CreateTitle(ns.L("Quick replies"))
-        for i = 1, 8 do
-            local text = db.replies[i]
-            if type(text) ~= "string" or #text > 255 or text:find("[%c|]") then text = defaults[i] or "" end
-            if text ~= "" then
-                root:CreateButton(text, function()
-                    if self.store.active == t then self:InsertDraft(text) end
-                end)
-            end
-        end
-        root:CreateDivider()
-        local edit = root:CreateButton(ns.L("Edit replies"))
-        if not edit then return end
-        for i = 1, 8 do
-            edit:CreateButton(ns.L("Reply") .. " " .. i, function()
-                local value = db.replies[i]
-                self:EditValue(ns.L("Quick reply • Clear to remove"), type(value)=="string" and value or defaults[i], function(text)
-                    if #text > 255 or text:find("[%c|]") then return ns.L("Use plain text up to 255 bytes.") end
-                    db.replies[i] = text
-                end)
-            end)
-        end
-        edit:CreateButton(ns.L("Restore defaults"), function() db.replies = nil end)
+        self:ReplyMenu(root,t)
     end)
 end
 
@@ -170,12 +146,25 @@ function UI:ThreadOptions(t, root)
         end)
     end
     self:ContactMenu(t,root)
+    add(root,"Shared links",function() self:ShowSharedLinks(t) end)
+    if not self.opts.streamer and not t.ignored and not t.request then
+        add(root,"Open in separate window",function() self:PopOut(t) end)
+        add(root,"Compact messenger",function() self:CompactChat(t) end)
+    end
+    self:FolderMenu(root,t)
     add(root,"View contact",function() self:ShowProfile(t) end)
     add(root,"Open without marking read",function() self:ShowThread(t,false,nil,nil,"peek") end)
     if self:CanRecover(t) then
         add(root,"Restore unconfirmed draft",function() self:RecoverSend(t) end)
     end
-    local remind = root:CreateButton(ns.L("Remind me later"))
+    if not t.ignored and not t.request then
+        if self:NeedsReply(t) then
+            add(root,"Mark done",function() self:FinishFollowup(t) end)
+        else
+            add(root,"Flag for follow-up",function() self:FlagFollowup(t) end)
+        end
+    end
+    local remind = not t.request and not t.ignored and root:CreateButton(ns.L("Remind me later"))
     if remind then
         for _,pair in ipairs({{"5 minutes",300},{"15 minutes",900},{"30 minutes",1800},{"1 hour",3600},{"After combat",0}}) do
             add(remind,pair[1],function() self:Remind(t,pair[2]) end)
@@ -238,7 +227,7 @@ function UI:CloseWhere(predicate, remember)
     local batch = {active=active}
     for i=count,1,-1 do
         local t = s.tabs[i]
-        if predicate(t) then
+        if predicate(t) and not (remember and self.opts.preserveUnread and t.unread>0) then
             if remember then table.insert(batch,1,{t=t,index=i,unread=s:UnreadLines(t)}) end
             s:Close(t)
         end
@@ -246,7 +235,7 @@ function UI:CloseWhere(predicate, remember)
     if #s.tabs==count then return end
     if remember then self.closedBatch=batch end
     if s.active ~= active and self.chat:IsVisible() then
-        self:ShowThread(s.active)
+        self:ShowThread(s.active,false,nil,nil,remember and self.opts.preserveUnread and "peek" or nil)
     else
         self:UpdateTabs(true)
         if self.history:IsVisible() then self:Results() end

@@ -35,7 +35,13 @@ To read the notes again, click **What's New** on any iTell settings page. This w
 
 ## Conversations
 
-**Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. It lists open chats under Pinned, Favorites and Recent. Search by name or nickname, or scroll through the list.
+**Find a conversation.** The sidebar is the default for characters without a saved layout and after an appearance reset. Click **All** below the search box to filter open chats by **Unread**, **Drafts**, **Favorites** or **Needs a reply**. Search by name or nickname. Use Up and Down to select a match and Enter to open it. Escape or × clears the search.
+
+**Arrange the sidebar.** Click **Pinned**, **Favorites** or **Recent** to collapse or expand that section. Search includes collapsed sections. Drag a pinned chat onto another pin to reorder them. Hover over a chat and click × to close it. A pencil marks an unfinished reply, even when the preview shows a message. A star marks favorites and a muted speaker marks silenced chats. Your own message previews start with **You**. Under **Window & layout → Sidebar**, turn on **Compact sidebar rows** to hide previews or turn off **Relative sidebar times** to show clock times.
+
+**Conversation folders.** Right-click a conversation and choose **Move to folder → New folder**. Choose an existing folder from the same menu or drag a sidebar chat onto a folder in the list that appears beside it. Each contact has one folder, shared with **View contact → Assign group**. Existing groups already appear as folders.
+
+Click **Folders** or type `/it folders` to see unread counts, rename a folder, set its color or mute alerts for its members. **Filter sidebar** limits open chats to that folder. Choose **All folders** to clear it. **View history** also finds closed chats. Removing a folder keeps its conversations and drafts. Folder names, membership, colors and mute choices are saved per character, independently of message history. Streamer mode hides folders and clears the folder filter.
 
 **Resize the sidebar.** Drag the divider or choose **Window & layout → Layout → Sidebar width** (180–280) and click **Back**. A narrower sidebar gives more room to messages. The window widens only when needed to keep 520 units for chat. If you shrank the window by hand, you can select the same width again to restore the full sidebar.
 
@@ -55,9 +61,15 @@ To read the notes again, click **What's New** on any iTell settings page. This w
 
 **Move the window.** Left-drag anywhere on the top toolbar, including its buttons. Click the minus sign to minimize. Drag the floating speech bubble separately to move it. To keep both in place, turn on **Window & layout → Layout → Lock window and button**.
 
-**Catch up.** Click the unread count to open the next unread conversation. Scroll back without losing your place when another whisper arrives. A divider marks the first new line and the button above the messages shows how many arrived. Click it or **Latest** to catch up. Incoming whispers leave your keyboard focus and open conversation alone.
+**Keep a conversation open.** Right-click a sidebar row or tab and choose **Open in separate window**, or use `/it popout` for the current chat. Drag its title bar to move it and the lower-right corner to resize it. The minus sign collapses the window to its title, the overlapping squares dock it in iTell and × closes only the separate view. Under **Window & layout → Sidebar → Separate windows**, choose a limit of one to four windows. The default is three. iTell remembers the size and position of each window slot between sessions.
 
-**Manage tabs.** In tab view, three tabs appear at a time by default. Scroll the tab strip or use the arrows for more tabs. Drag tabs to reorder them within the pinned or unpinned section. A pencil marks a draft. In either layout, click the overlapping squares to the left of the bell to open **Tabs and privacy**. From there you can jump to a conversation, reopen a closed tab, mark everything read, or close other, read or unpinned tabs. These close actions clear unread counts on dismissed tabs. Drafts survive closing a tab until logout or reload.
+**Compact messenger.** Choose **Compact messenger** from the same menu or type `/it compact` to hide the main window and chat in a small, plain-text window. Click the name to switch among open conversations. Use the overlapping squares or type `/it compact` again to return to the full conversation.
+
+Both views share the conversation's draft and history. Shift-click gear into the focused reply box. Use **Continue in iTell** to review a quoted or split reply. Sending a draft over 255 bytes opens the full composer for splitting. While a separate or compact window is open, incoming whispers leave the main window minimized. Streamer mode closes these extra windows and keeps your drafts.
+
+**Catch up.** Click the unread count or type `/it unread` to cycle through unread conversations, even when a long chat still has unread messages. Scroll back without losing your place when another whisper arrives. A divider marks the first new line and the button above the messages shows how many arrived. Click it or **Latest** to catch up. Incoming whispers leave your keyboard focus and open conversation alone.
+
+**Manage tabs.** In tab view, three tabs appear at a time by default. Scroll the tab strip or use the arrows for more tabs. Drag tabs to reorder them within the pinned or unpinned section. A pencil marks a draft. In either layout, click the overlapping squares to the left of the bell to open **Tabs and privacy**. From there you can jump to a conversation, reopen a closed tab, mark everything read, or close other, read or unpinned tabs. These close actions clear unread counts on dismissed tabs. To leave unread chats open, turn on **Window & layout → Sidebar → Keep unread tabs on bulk close**. Drafts survive closing a tab until logout or reload.
 
 Hover over a page arrow while dragging a tab to move between pages. Pinned tabs stay in their section. Use `/it undo` to reopen the most recent batch of manually closed tabs. Use `/it drafts` to find unfinished messages, including closed conversations. **Discard → Confirm** removes only the unfinished reply. Drafts, quoted replies and unsent parts stay in memory until logout or reload.
 
@@ -67,7 +79,15 @@ Hover over a page arrow while dragging a tab to move between pages. Pinned tabs 
 
 **View contact** opens a profile with available roster details, last message time, message count, local notes, a group name, a hex name color and alert preferences. Cycle between default, quiet and priority alerts. Priority bypasses frequency limits. **Bypass DND** is separate. **Ignore in iTell** skips future incoming whispers from this contact in iTell. Blizzard chat keeps its own rules. Turn on **Contacts → Actions → Friend and ignore actions** for the game’s **Add friend** and **Ignore player** options. Find recent and frequent contacts, named groups and ignored contacts under **Tabs and privacy → Contacts**. Frequent contacts are ranked by messages currently in history.
 
-**Compose.** Click **+** to insert a quick reply at the cursor. iTell includes six replies. Choose **Edit replies** to customize up to eight slots. Save an empty slot to remove a reply. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to send one line.
+**Compose.** Click **+** to insert a quick reply at the cursor. The menu shows the first eight slots, any categories, recent replies and the preferred reply for this contact. Right-click a message to quote it, copy visible text using Ctrl+C, or delete that line locally with confirmation. Inserting a reply, link or quote never sends it. Press Enter or click the arrow to send one line.
+
+**Quick replies.** Open **+ → Manage replies** or type `/it replies`. Start with six built-in replies and keep up to 24 per character. Search by text, name or category. Drag a reply onto another to reorder them. Under **Edit**, change the text, name or category, or choose **Prefer for this contact**. Save blank text to remove a reply. You can also right-click a non-private outgoing message and choose **Save as quick reply**.
+
+For example, save `Meet me in {zone} at {coords}, {name}!` and name it `Meet`. In an empty main reply box, type `/Meet` and press Tab. You can also use a position such as `/1` and Tab, or type `/it quick Meet` in WoW chat to insert at the cursor. Review the expanded draft before sending.
+
+- `{name}` uses the recipient’s name. `{player}`, `{class}` and `{level}` describe your character. `{target}` uses your current target.
+- `{zone}`, `{subzone}` and `{coords}` use your location. `{group}` gives the group size and capacity. `{time}` uses the local 24-hour clock.
+- If a required value is unavailable, iTell keeps your draft and identifies the missing field.
 
 The counter in the reply box and notification quick replies shows how many of the 255 available bytes you've used. An empty draft reads **0 / 255**. Accented letters and item links can use more bytes than their visible length.
 
@@ -81,9 +101,15 @@ To link an item from your bags or character sheet, click the reply box and Shift
 
 **Copy a link.** Click a web address in a whisper and press **Ctrl+C**. To copy a WoW link, right-click the message, choose **Copy link**, then press **Ctrl+C**. The menu also works for web addresses. If the message has several links, choose one in message order. Press **Esc** to close the copy field. Your draft stays in place, and iTell never opens a website.
 
+**Browse shared links.** Right-click a conversation and choose **Shared links** or type `/it links` to browse across conversations. Search by website or item name. Choose **Items**, **Websites** or **Other** for other WoW links. Click **Both ways** to cycle through incoming and outgoing links. **Unique** groups exact repeats under their newest occurrence and keeps different enchantments separate. Turn it off to see each occurrence.
+
+Hover over an item for its tooltip. Click a row to jump to the message, or choose **Copy** and press **Ctrl+C**. **Insert** adds the link to that conversation's draft. In the global browser it uses the conversation you had selected, falling back to the source if none was selected. Hover over **Insert** to check the recipient. You still choose when to send. The browser uses the same preview settings as History and excludes private messages, ignored contacts and pending requests.
+
 **Long drafts.** Expand the reply box with the chevron above **+** or enable **Chat & replies → Replies → Expand longer drafts**. For a draft over 255 bytes, choose **Split**, review and edit the first part, then click its numbered **Send** button. Each part requires a separate click. **Join** recombines unsent parts. Splitting keeps UTF-8 characters and item links together. Shorten a link or other block that cannot fit in one whisper.
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.
+
+**Double-click a message** to start a quoted reply while keeping your draft. Under **Chat & replies → Messages → Double-click a message**, choose **React** to open the reaction picker on supported messages, toggle a star, insert a quote, copy the message, mark incoming messages unread from that point, select messages or choose **Off**. A double-click in a separate or compact window opens the action in the main conversation. Links keep their usual click behavior.
 
 **Typing indicators.** After your first whisper, a **Typing…** bubble appears above the reply box while the other player types in iTell. Smaller dots in the sidebar show who’s typing in other open conversations. The dots clear when the player sends, erases the draft, leaves the reply box or pauses for four seconds. Turn off **Appearance → Background → Animate changes** for stationary dots.
 
@@ -105,6 +131,10 @@ Direct add-on messages can reveal that you use iTell. Matching exchanges a short
 
 Check normal chat for server errors before resending. If your reply box is empty, right-click the sidebar conversation or tab and choose **Restore unconfirmed draft** to review the last unconfirmed whisper. Sending it again can create a duplicate. iTell never resends a whisper automatically.
 
+**Outbox.** Open `/it outbox` to review individual whispers that have waited at least ten seconds for confirmation, even after a later send succeeds. **Restore** requires an empty draft. **Dismiss** removes the warning for that send. A late confirmation still adds the message to the conversation. Unconfirmed text lasts until logout or reload.
+
+**Chat & replies → Replies → Warn on duplicate sends** is off by default. Turn it on to pause a repeat of the same whisper to the same person within two seconds. Press Send again to confirm the repeat.
+
 ## Search and history
 
 **Catching up.** A long unread conversation opens at its first unread message by default. Change this under **Chat & replies → Messages**. Right-click an incoming message and choose **Mark unread from here**, or use **Open without marking read** on a conversation. Scroll to the end or click **Latest** when ready. **Remind me later** offers 5, 15, 30 or 60 minutes or after the next combat. Reminders last through this login only.
@@ -117,10 +147,15 @@ The clock opens **History**. Search by character name, BattleTag, nickname or me
 
 - **Filters** combines character or Battle.net, incoming or outgoing, age, unread, closed, muted, favorites, requests and item links. Use **Jump to date** for a calendar day. **Messages → Unread** returns only unread incoming lines. **Threads → Unread** lists whole conversations. Start a search with `on:2026-12-15 boat` to find messages from that local calendar date.
 - Right-click a result for conversation options. **Delete → Confirm** in Messages removes one line. In Threads it removes the conversation, its draft and its contact preferences. **Clear messages** in the conversation menu leaves the tab, draft and preferences available.
+- To undo the last single-message deletion, type `/it undelete` within 30 seconds or choose **Tabs and privacy → Undo message deletion**. This cannot recover a deleted conversation or restore a cleanup. A full conversation, another deletion or changes to its history rules can end the undo window early.
 
 ## Notifications
 
 Click the bell for unread conversations and message requests. Click a row to open it or use **Mark read**. Accepting a request lets that person alert you normally. Unknown senders are people outside the available social lists without a favorite, prior reply or acceptance. With **Message requests** enabled, new requests wait in Notifications without opening tabs automatically.
+
+**Follow-ups.** Click **Follow-ups** in the bell view or type `/it followups`. A conversation that ends with an incoming whisper stays in **Unanswered** even after you read it. A confirmed reply clears it. Use **Done** to dismiss it without changing the unread count. Right-click a conversation to flag it for later, even if you sent the last message.
+
+**Snooze** moves a chat out of **Unanswered** until its reminder comes due. The **Follow-ups** list also shows scheduled reminders. Simultaneous reminders share one alert. Enable **Notifications → Schedule → Remind me if unanswered** to get a reminder 5, 15, 30 or 60 minutes after an incoming whisper. This is off by default. Flags, dismissals and timers last for this login. After reload, the unanswered list uses retained messages.
 
 By default the first incoming whisper can open a minimized window outside combat. **Notifications → Toasts → Show compact notifications** replaces automatic opening with clickable alerts. More whispers from one person update the count. Multiple senders share a notification that opens the bell view. Set the position, size, duration, previews and combat visibility separately.
 
@@ -145,6 +180,14 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 | `/it switch` or `/it last` | Search for a conversation or return to the previous open one |
 | `/it saved` or `/it drafts` | Find starred messages or session drafts |
 | `/it profile` or `/it ignored` | View the current contact or contacts ignored in iTell |
+| `/it folders` | Manage conversation folders, filter the sidebar or browse a folder’s history |
+| `/it popout` or `/it compact` | Detach the active conversation or toggle the compact messenger |
+| `/it links` | Browse shared links across conversations |
+| `/it followups` or `/it unanswered` | Review follow-ups or see chats waiting for your reply |
+| `/it outbox` | Review and restore individual unconfirmed whispers |
+| `/it replies` or `/it quick <number or name>` | Manage quick replies or insert one into the current draft |
+| `/it icon` | Choose or clear a local launcher texture |
+| `/it undelete` | Restore the most recently deleted message within 30 seconds |
 | `/it storage` | Review storage and clean up messages |
 | `/it undo` | Undo the last manual bulk tab closure |
 | `/it next` or `/it previous` | Switch tabs |
@@ -173,20 +216,24 @@ Click the curved arrow beside a changed setting to restore its default. **Reset 
 | Section | Topics and controls |
 | --- | --- |
 | Appearance | **General** has quick theme, bubble, font, size, opacity and sender choices. **Bubbles**, **Fonts**, **Colors** and **Background** fine-tune spacing, text roles, the palette, patterns, contrast and motion. |
-| Window & layout | **Layout** controls the sidebar, tabs, window scale and locking. **Behavior** covers snapping, idle tabs, the unread strip, fade and borders. **Launcher** includes the floating button and minimap icon. |
+| Window & layout | **Layout** controls the sidebar, tabs, window scale and locking. **Behavior** covers snapping, idle tabs, the unread strip, fade and borders. **Launcher** includes the floating button and minimap icon. **Badge** customizes the button and unread count. **Sidebar** covers compact rows, time, bulk closing and separate windows. |
 | Chat & replies | **Messages** controls compact chat, grouping, item tips and opening at the first unread message. **Replies** covers Enter, typing focus, draft expansion, navigation and zoom. **Time** covers timestamps and day labels. |
-| Notifications | **Alerts** controls opening, sounds and frequency. **Focus** covers Do Not Disturb, combat and favorites. **Schedule** sets quiet hours. **Toasts** and **Stacking** control compact notifications and favorite login alerts. |
+| Notifications | **Alerts** controls opening, sounds and frequency. **Focus** covers Do Not Disturb, combat and favorites. **Schedule** sets quiet hours and unanswered reminders. **Toasts** and **Stacking** control compact notifications and favorite login alerts. |
 | Contacts | **Display** includes avatars, status and class colors. **Actions** covers name suggestions, group invites, friends and ignoring players. **Details** controls which roster information appears. |
 | Privacy & history | **Privacy** includes streamer mode and unknown senders. **History** sets retention, restoring tabs and message previews. |
 | WoW integration | **Whispers** handles chat filtering, starting and following whispers, typing indicators and reactions. **Links & menus** covers inserting links, modifier-clicking player names and social actions. |
 
-Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle. Choose iMessage Blue, Lagoon, Ember, Orchid, iMessage Dark, iMessage Light, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic, Class Color or Custom.
+Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle. Choose from 27 presets or build a Custom theme. The default is iMessage Blue. Other choices include iMessage Dark, iMessage Light, Lagoon, Ember, Orchid, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic and Class Color. Try Discord, WhatsApp, Telegram, OLED Black, Frost, Alliance, Horde, Arcane, Fel, Holy, Blood, Nord, Solarized or Catppuccin from the gallery.
 
 In **Appearance → General**, click a color swatch or open **…** for the full gallery. Use **−** and **+** to change message size. The landscape shows your choices with fictional whispers. Click it or select **Profiles & tools → Live preview** to try more settings. **Appearance → Colors** accepts a six-digit hex value or a native picker where available. Click **Apply custom** to use the selected color. **Notifications → Alerts → Listen** previews sounds without changing the selection.
 
-Open **Appearance → General → Font & size** to choose Open Sans (the default), Open Sans SemiBold, Liberation Sans, Game UI or Game chat. Scroll down for fonts available through WoW and any enabled add-ons that share fonts through LibSharedMedia. The list refreshes each time you open it. Changing the font keeps your message size. If the chosen font is missing at login, iTell uses Open Sans. Bundled font licenses are in `media/fonts/`.
+Open **Appearance → General → Font & size** to choose Open Sans (the default), Open Sans SemiBold, Liberation Sans, Game UI or Game chat. Scroll down for fonts available through WoW and any enabled add-ons that share fonts through LibSharedMedia. The list refreshes each time you open it. Changing the font keeps your message size. If the chosen font is missing at login, iTell uses Open Sans and shows **Saved font unavailable** in the font settings. Bundled font licenses are in `media/fonts/`.
 
 **Window & layout → Launcher → Floating button** defaults to **Always**, so the speech bubble stays visible while iTell is open. Right-click the bubble or its unread count for settings. You can also choose **When minimized**, **Only with unread** or **Hidden**. The minimap’s AddOn Compartment entry is independent. **Behavior** can show an unread strip while minimized. With snapping enabled, drag the window or launcher close to an edge or corner to align it. iTell checks saved positions after a display or scale change. If you hide both, type `/it`.
+
+Middle-click the floating button for History or scroll over it to cycle through unread conversations. Hover for totals and up to three unread chats. Under **Window & layout → Badge**, turn off previews, choose a corner, count messages or conversations, highlight unread favorites, change idle opacity or lock the button independently.
+
+**Window & layout → Launcher → Floating button icon** includes the iTell logo and several symbols. For a local texture, type `/it icon` and enter an existing path such as `Interface/AddOns/iTell/media/textures/Chat.tga`. Use a .tga or .blp file under Interface. Clear the path to reset the icon. The path stays out of exported settings.
 
 **WoW integration → Whispers → Hide captured whispers in chat** is on by default. Turn it off to show whispers in both places. iTell hides only whispers it can capture with a usable line ID. Requests, ignored contacts, restricted messages and unverified recipients stay with WoW. Choosing a sound previews it. **Game sound only** keeps the usual whisper cue for eligible hidden messages, subject to the game cooldown and iTell’s alert settings.
 
@@ -199,7 +246,7 @@ Run `/it storage` to inspect how many conversations, message bytes, stars and co
 **History is local and unencrypted.** At logout or UI reload, WoW saves up to 60 eligible conversations with up to 150 lines each in this character's SavedVariables. Names, BattleTags, message text and timestamps can be included. The age limit applies on save and load. The default is 30 days. Other choices include 1, 7 and 90 days and no age limit.
 
 - **Temporary private mode** (`/it private` or **Tabs and privacy → Start private session**) keeps new messages out of saved history without deleting existing saved messages. End it manually or leave it to end on reload or logout.
-- **This session** under **Privacy & history → History** keeps new messages private. Leaving this option selected at logout or reload also clears previously saved message history for the character.
+- **This session** under **Privacy & history → History** keeps new messages private. Leaving this option selected at logout or reload also clears previously saved message history for the character. When saved messages are at risk, iTell shows the count and asks you to confirm. Choose **Private session** to keep existing history.
 - **History and privacy** on a conversation offers the global setting, one day or **Never save**. Confirming Never save excludes its existing and new messages from the next save. You can also suppress previews for that person.
 - **Contact preferences are separate.** Pinning, favoriting, setting a nickname, muting, accepting a request or saving a per-person preference can store that contact's name or BattleTag even when messages are excluded. Contact notes, local groups, ignored identities, custom quick replies, saved profiles and keyword phrases can also persist independently of history. Drafts and numeric Battle.net routing IDs are never saved.
 - **Streamer mode** masks names and BattleTags in iTell, suppresses automatic window opening and hides previews. By default it also hides conversation text and drafts until **Reveal conversation**. Switching away or minimizing hides them again. This is a display preference. It does not change history retention or mask Blizzard chat, other add-ons, chat logs or text you enter yourself.

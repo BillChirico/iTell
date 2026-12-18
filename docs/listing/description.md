@@ -6,7 +6,7 @@
 
 Mira needs a tank for the Deadmines. Pipfin saved you a spot. Rowan’s offering a portal. Watch the three dots beside Rowan’s message in the sidebar. He’s typing again, and you can keep writing your reply to Mira.
 
-![Mira Vale’s Typing… bubble above the reply box in the Midnight theme. Sidebar dots show Mira and Rowan typing alongside two unread counts.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+![Midnight theme with All and Folders above the sidebar. Mira’s pinned chat shows a draft pencil. Typing dots appear for Mira and Rowan, and two chats have unread messages.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Shared reactions and typing indicators
 
@@ -53,7 +53,11 @@ You can also choose **Whisper** from a player or Battle.net friend’s menu, use
 
 ## Switch chats without losing your place
 
-The **sidebar** is the default for new characters. It groups open chats under Pinned, Favorites and Recent. Drag the divider to resize it. Search by name or nickname, or type `/it switch`, enter a few letters and press **Enter**. Use `/it last` to jump back.
+The **sidebar** is the default for new characters. Click Pinned, Favorites or Recent to collapse a section. Drag the divider to resize it. Search by name or nickname, or type `/it switch`, enter a few letters and press **Enter**. Use `/it last` to jump back.
+
+Choose **All** to filter by unread chats, drafts, favorites or conversations that need a reply. Under **Folders**, create a folder for your guild or trading partners. Drag a conversation onto the folder or right-click it and choose **Move to folder**. Open `/it folders` to check unread counts, mute a folder or find closed chats in its history.
+
+Keep a chat open with `/it popout` or switch to a small, movable messenger with `/it compact`. Both share the draft with your main window. Click the overlapping squares in the detached window to dock the conversation.
 
 Prefer **tabs**? Click the overlapping squares beside the bell and choose **Tabs and privacy → Show tabs**. Display two to six at a time and drag to reorder them across pages. Choose **Show sidebar** to switch back. Below 700 UI units wide, iTell temporarily switches to tabs.
 
@@ -68,9 +72,10 @@ Prefer **tabs**? Click the overlapping squares beside the bell and choose **Tabs
 
 | Action | How to do it |
 | --- | --- |
-| Answer a specific question | Right-click a line and choose **Reply to message**. Click the quote to jump back to the original. |
-| Reuse directions | Click **+** to insert a quick reply. Start with six and customize up to eight under **Edit replies**. |
+| Answer a specific question | Double-click a line to start a quoted reply. Change the action under **Chat & replies → Messages**. |
+| Reuse directions | Click **+** to insert a quick reply. Use **Manage replies** to name, group and reorder up to 24 replies. Try `Meet at {zone} {coords}`. |
 | Show your gear | Choose **+ → Link equipped gear**, or focus the reply box and Shift-click an item in your bags or on your character sheet. |
+| Find a link again | Use `/it links` to search items, websites and other links. Jump to the message or insert the link in a draft. |
 | Copy one link | Click a web address, or right-click a whisper and choose **Copy link** to pick a web or WoW link. Press **Ctrl+C**, then **Esc**. iTell keeps your draft intact and never opens a website. |
 | Copy a conversation excerpt | Right-click and choose **Select messages**. Copy the lines in order or confirm their local deletion. |
 | Send a long whisper | Expand the editor above **+**. Over 255 bytes, use **Split** to keep links and accented characters together. Review and send each part yourself. **Join** recombines unsent parts. |
@@ -81,12 +86,13 @@ The reply box stays focused after sending. Turn off **Chat & replies → Replies
 
 Right-click a conversation and choose **Remind me later → After combat** or pick 5, 15, 30 or 60 minutes. Reminders expire at logout or reload. Click the **bell** to see who’s waiting.
 
-![Emerald notifications with a pending request and three alerts offering Reply, Mark read and Mute.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/notifications.png)
+![Emerald notifications with a Follow-ups button, a pending request and three alerts offering Reply, Mark read and Mute.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/notifications.png)
 
 By default, a whisper can open iTell outside combat. In `/it options`, turn on **Notifications → Toasts → Show compact notifications** to keep the window minimized. These alerts hide in combat unless you choose to show them.
 
 See Rowan’s “Room for one more?” Click **Reply** on that alert to answer in a separate box. Your draft for Mira stays put. You can also **Mark read** or **Mute** right there.
 
+- **Find whispers you still owe a reply** with `/it unanswered`. Open **Follow-ups** from the bell to snooze one until after combat or mark it done.
 - **Stack or combine alerts** under **Notifications → Stacking**. Show up to four senders, drag the stack into place and hover to pause dismissal.
 - **Get one recap** with **Notifications → Focus → Combat alerts → Summary afterward**. Choose how often alerts repeat or limit them to the first unread whisper.
 - **Set quiet hours** under **Notifications → Schedule**, or silence alerts automatically in raids, dungeons and battlegrounds. Use `/it dnd` to toggle Do Not Disturb anytime.
@@ -117,7 +123,8 @@ Right-click the speech bubble or its unread count, type `/it options` or open **
 
 ![iMessage Blue settings with seven sections, theme swatches and a sample conversation over a moonlit valley.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
 
-- **Choose a theme** from 13 presets, including the default iMessage Blue, or build a custom palette with hex colors. Try bubbles or plain text, portraits or initials, gradients, patterns and relative timestamps.
+- **Choose a theme** from 27 presets, including the default iMessage Blue, or build a custom palette with hex colors. Try bubbles or plain text, portraits or initials, gradients, patterns and relative timestamps.
+- **Customize the floating button** under **Window & layout → Badge**. Count unread chats or messages, choose a corner or highlight favorites. Scroll over the button to cycle through unread chats and middle-click for history.
 - **Recognize friends by class** with **Contacts → Display → Class colors** for the sidebar, tabs and contact picker. **Contacts → Display → Class-colored headers** also colors sidebar names and adds a stripe to incoming messages. Battle.net friends use their current WoW character’s class when available.
 - **Make text easier to read** with game and shared add-on fonts for messages, names, tabs and timestamps. Try high contrast, reduce motion or use **Ctrl + mouse wheel** to resize message text.
 - **Move the window** by dragging anywhere on the toolbar, including its buttons. Resize from the lower right, snap to an edge or lock the window. Turn on **Window & layout → Behavior → Minimized unread strip** to see who’s waiting. Hide the floating button and minimap entry independently.
@@ -154,7 +161,7 @@ Enable shortcuts on player names and menus under **WoW integration → Links & m
 
 The reply box shows a warning only when a send fails or takes longer than usual. **Send failed** leaves your draft editable. **No echo yet** appears after ten seconds and clears if WoW reports the send later. iTell can’t confirm delivery to the recipient.
 
-Check WoW chat before resending. With an empty reply box, right-click the conversation and choose **Restore unconfirmed draft**. iTell never retries automatically.
+Check WoW chat before resending. Use `/it outbox` to review each unconfirmed send. With an empty reply box, right-click the conversation and choose **Restore unconfirmed draft**. iTell never retries automatically.
 
 ### Where did the update notes go?
 

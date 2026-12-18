@@ -156,14 +156,18 @@ end
 function ns.RestoreFonts(ui)
     if not next(pending) then return end
     local function restore()
+        ui.missingFonts={}
         ns.RefreshFonts()
         for key, value in pairs(pending) do
             local field = ns.fields[key]
             if ui.opts[key] == field.default and ns.Choice(field, value) then
                 ui:SetOption(field, value, true)
+            elseif ui.opts[key] == field.default then
+                ui.missingFonts[key]=true
             end
         end
         pending = {}
+        ui:RefreshOptions()
     end
     if C_Timer and C_Timer.After then C_Timer.After(0, restore) else restore() end
 end
@@ -203,6 +207,20 @@ local themes = {
     Crimson = {accent="b81e43", ink="ff879d", base="171012", panel="382127", active="561831"},
     Rose = {accent="bd2d71", ink="ffb5da", base="1a131e", panel="392639", active="531b40"},
     Graphite = {accent="505764", ink="eeeeef", base="151518", panel="292b30", active="44464c"},
+    ["Discord"] = {accent="505bd2", ink="b4baff", base="1e1f22", panel="313338", active="383f70"},
+    ["WhatsApp"] = {accent="00694f", ink="61e3b4", base="0b141a", panel="202c33", active="174239"},
+    ["Telegram"] = {accent="176da4", ink="78caff", base="101c29", panel="213449", active="1d4967"},
+    ["OLED Black"] = {accent="245ad6", ink="80bfff", base="000000", panel="181818", active="102c4b"},
+    ["Frost"] = {accent="276c98", ink="a5edff", base="0b1a26", panel="213747", active="214e68"},
+    ["Alliance"] = {accent="1946a0", ink="ffc95e", base="081632", panel="182c4c", active="273f77"},
+    ["Horde"] = {accent="9b181a", ink="ffc37c", base="170e0c", panel="32201b", active="53211d"},
+    ["Arcane"] = {accent="7528bb", ink="e2b1ff", base="140c28", panel="302042", active="49266b"},
+    ["Fel"] = {accent="286213", ink="b3ff56", base="0d1506", panel="212c17", active="324a16"},
+    ["Holy"] = {accent="88580f", ink="ffe3a5", base="211b11", panel="40341f", active="57401e"},
+    ["Blood"] = {accent="890936", ink="ffabb9", base="110c13", panel="30222a", active="59162c"},
+    ["Nord"] = {accent="45648c", ink="8fdded", base="242b39", panel="364055", active="40516a"},
+    ["Solarized"] = {accent="006f79", ink="b6d849", base="002b36", panel="073642", active="10505b"},
+    ["Catppuccin"] = {accent="7348a0", ink="cba6f7", base="1e1e2e", panel="313244", active="48375a"},
     ["WoW Classic"] = {accent="8b571c", ink="ffd271", base="1f160e", panel="3b2c20", active="50351a"},
 }
 local neutrals = {white="ffffff", text="f2f4fa", soft="a4adbe", edge="343841", red="ff9292",
@@ -408,7 +426,9 @@ function UI:Movable(frame, key, ...)
     frame:SetFrameStrata("DIALOG")
     local moving
     local function start()
-        if self.opts.lock then return end
+        if key=="launcher" and self.opts.launchLock~="inherit" then
+            if self.opts.launchLock=="locked" then return end
+        elseif self.opts.lock then return end
         moving = true
         frame:StartMoving()
     end

@@ -33,6 +33,7 @@ function UI:SettingsChanged(changed, visual)
             self.nameBox:SetText("")
             self:ResetHistorySearch()
             self:ConcealWorkspace()
+            if self.library:IsVisible() then self:ShowNotifications() end
             if GameTooltip then GameTooltip:Hide() end
         end
     end
@@ -52,6 +53,7 @@ end
 function UI:SetOption(field, value, silent)
     if not field or not ns.Choice(field, value) then return end
     local key, group = field[1], ns.groups[field.page]
+    if self.missingFonts then self.missingFonts[key]=nil end
     local refit = (key=="sidebarWidth" or key=="layout") and self.opts.layout=="sidebar"
         and self.frame:GetWidth()<520+self.opts.sidebarWidth
     if not self.settingBatch and not silent and group.visual and (value ~= self.opts[key] or refit) then
@@ -370,6 +372,7 @@ local function searchHeader(p,found,x,width,y)
 end
 
 function UI:RenderSettings(p)
+    p.confirmRetention:Hide()
     if not p.section then p.section,p.topic = ns.LastSettingsTopic(self.store.db,p.pageKey) end
     p.lastTopic[p.section] = p.topic
     local w,h = p:GetWidth(),p:GetHeight()
@@ -459,6 +462,32 @@ function UI:RefreshOptions()
     end
 end
 
+-- Keep the confirmation on the panel that opened it, including game settings
+-- when the messenger is minimized. Never switch retention on the first click.
+local function buildConfirmation(ui,p)
+    local box=ui:Frame(p,0,0,456,140)
+    p.confirmRetention=box
+    box:ClearAllPoints()
+    box:SetPoint("CENTER",p,"CENTER")
+    box:SetFrameLevel((p.GetFrameLevel and p:GetFrameLevel() or 0)+50)
+    box:EnableMouse(true)
+    ui:Round(box,0,0,456,140,14,"panel")
+    ui:Text(box,10,8,436,27,"Clear saved history at logout or reload?",15,"red","CENTER",true)
+    box.summary=ui:Text(box,10,37,436,23,"",13,"text","CENTER")
+    ui:Text(box,10,61,436,22,"A private session preserves your saved history.",12,"soft","CENTER")
+    box.cancel=ui:Button(box,15,95,110,31,"Cancel",function() box:Hide() end)
+    box.private=ui:Button(box,133,95,161,31,"Private session",function()
+        box:Hide()
+        if not ui.store.private then ui:TogglePrivate() end
+    end)
+    box.confirm=ui:Button(box,302,95,139,31,"This session",function()
+        box:Hide()
+        ui:SetOption(ns.fields.retention,0)
+    end)
+    ui:Style(box.confirm,"base","red")
+    box:Hide()
+end
+
 function UI:BuildOptions(p)
     p.pageKey = p == self.settings and "window" or "game"
     p.controls = {}
@@ -466,8 +495,10 @@ function UI:BuildOptions(p)
     buildSearch(self,p)
     self:BuildSettingsPreview(p)
     self:BuildColorEditor(p)
+    buildConfirmation(self,p)
     for i=1,6 do p.controls[i] = self:BuildPreference(p,0) end
     p:SetScript("OnHide",function()
+        p.confirmRetention:Hide()
         p.lookup:ClearFocus()
         p.custom.hex:ClearFocus()
         if p.browser then p.browser:Hide() end

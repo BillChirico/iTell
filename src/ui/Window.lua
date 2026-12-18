@@ -13,7 +13,25 @@ function UI:Badges()
     local minimized = not self.frame:IsShown()
     self.launcher:SetShown(mode == "always" or (minimized and (mode == "minimized" or mode == "unread" and n > 0)))
     self.launchBadge:SetShown(n > 0)
-    self.launchBadge.caption:SetText(count(n))
+    if GameTooltip and GameTooltip.IsShown and GameTooltip:IsShown() and GameTooltip.IsOwned then
+        for _,button in ipairs({self.launcher,self.launchBadge}) do
+            if GameTooltip:IsOwned(button) then
+                button.hint=self:LauncherHint(self.launchHint)
+                GameTooltip:SetText(button.hint,1,1,1,1,true)
+            end
+        end
+    end
+    local chats, favorite=0,false
+    if self.opts.badgeMode=="chats" or self.opts.launchFavorite then
+        for _,t in pairs(self.store.threads) do
+            if t.unread>0 then
+                chats=chats+1
+                if t.favorite and not t.request then favorite=true end
+            end
+        end
+    end
+    self.launchStar:SetShown(self.opts.launchFavorite and favorite and not self.opts.streamer)
+    self.launchBadge.caption:SetText(count(self.opts.badgeMode=="chats" and chats or n))
     self.unread:SetShown(n > 0)
     self.unread.caption:SetText(count(n))
     local back = not self.chat:IsShown() and self.store.active ~= nil
@@ -68,6 +86,9 @@ function UI:UpdateTabs(reveal)
             b.caption:SetWidth(math.max(12,right-6))
         end
     end
+    self:RefreshPopouts()
+    self:RefreshSharedLinks()
+    self:RefreshFollowups()
     self:Badges()
     self:AccentFrame()
     self:RefreshLatest()
@@ -81,7 +102,7 @@ function UI:Panel(panel)
     if panel ~= self.chat then ns.StopTyping() end
     if panel~=self.chat and self.chat:IsVisible() then self:SaveScroll() end
     if panel~=self.chat then self.revealed=nil end
-    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage}) do
+    for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library}) do
         item:SetShown(item == panel)
     end
     self.frame:Show()
@@ -109,6 +130,7 @@ function UI:UpdateComposer()
         object:SetShown(visible)
     end
     self:RefreshComposer()
+    self:SyncPopouts()
     if not visible then self.error:Hide() return end
     local state = self:Delivery(t)
     local hint = (state == "Send failed" or state == "No echo yet") and ns.L(state)
@@ -147,8 +169,9 @@ function UI:ShowThread(thread, focus, match, query, latest)
     if focus and self:Reveal(thread) then self.input:SetFocus() else self.input:ClearFocus() end
 end
 
-function UI:Open()
-    local nextUnread = self.store:NextUnread()
+function UI:Open(reverse)
+    local current = self.chat:IsVisible() and self.store.active
+    local nextUnread = self.store:NextUnread(current, reverse)
     if not nextUnread and self.store:Unread()>0 then self:ShowNotifications() return end
     self:ShowThread(nextUnread or self.store.active or self.store.tabs[1],false,nil,nil,nextUnread and "unread" or nil)
 end
@@ -303,6 +326,35 @@ function UI:BuildChat()
     end)
 end
 
+function UI:ClearLauncherHint()
+    for _,button in ipairs({self.launcher,self.launchBadge}) do
+        if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+        button.hint=self.launchHint
+    end
+end
+
+function UI:LauncherHint(hint)
+    local drafts, reminders, previews=0,0,{}
+    local canPreview=self.opts.launchPreview and not self.opts.streamer and not ns.Locked()
+    for _,t in pairs(self.store.threads) do
+        if self.store:HasDraft(t) then drafts=drafts+1 end
+        if self.reminders[t.key] or t.due or self.autoReminders[t.key] then reminders=reminders+1 end
+        if t.unread>0 and not t.request and canPreview then previews[#previews+1]=t end
+    end
+    local result={hint,ns.L("Middle-click for history • Scroll for unread"),
+        ns.L("%d unread • %d drafts • %d reminders"):format(self.store:Unread(),drafts,reminders)}
+    table.sort(previews,function(a,b) return a.serial>b.serial end)
+    for i=1,math.min(3,#previews) do
+        local t=previews[i]
+        local line
+        for j=#t.lines,1,-1 do if not t.lines[j].out then line=t.lines[j] break end end
+        local text=line and self.store:HistoryPreview(t,line)
+        local label=self:Label(t).." ("..t.unread..")"
+        result[#result+1]=text and label.."  "..ns.PlainText(text) or label
+    end
+    return table.concat(result,"\n")
+end
+
 function UI:BuildHeader()
     local f = self.frame
     local bar = self:Frame(f, 0, 0, f:GetWidth(), 44)
@@ -322,12 +374,15 @@ function UI:BuildHeader()
     self:Color(self.newButton.icon, "ink")
     local function launch(button, mouse)
         if mouse == "RightButton" then self:ShowOptions()
+        elseif mouse == "MiddleButton" then self:ShowHistory()
         elseif button == self.launchBadge or not self.frame:IsShown() then self:Open()
         else self.frame:Hide() end
     end
     local hint = addon .. "   •   Created by Bill Chirico\n" .. ns.L("Left-click to toggle • Drag to move\nRight-click for settings")
+    self.launchHint=hint
     self.launcher = self:Button(UIParent, 0, 0, 44, 44, "", launch, hint, "Chat")
-    self.launcher:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    self.launcher:SetScript("OnHide",function() self:ClearLauncherHint() end)
+    self.launcher:RegisterForClicks("LeftButtonUp", "MiddleButtonUp", "RightButtonUp")
     self.launchBorder = self:Icon(self.launcher,-2,-2,48,"Round","text")
     self.launchBorder:SetDrawLayer("BACKGROUND",-2)
     local bg = self:Icon(self.launcher, 0, 0, 44, "Round", "accent")
@@ -337,8 +392,27 @@ function UI:BuildHeader()
     self:Color(self.launcher.icon, "white")
     self:Movable(self.launcher, "launcher", self.launcher)
     self.launchBadge = self:Button(self.launcher, 27, -5, 29, 20, "", launch)
-    self.launchBadge:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    self.launchBadge:RegisterForClicks("LeftButtonUp", "MiddleButtonUp", "RightButtonUp")
     self:Style(self.launchBadge, "panel", "text")
+    self.launchStar=self:Icon(self.launcher,0,0,16,"Sparkles","ink")
+    self.launchStar:SetDrawLayer("OVERLAY")
+    for _,button in ipairs({self.launcher,self.launchBadge}) do
+        local enter,leave=button:GetScript("OnEnter"),button:GetScript("OnLeave")
+        button:SetScript("OnEnter",function(b)
+            self.launcher:SetAlpha(1)
+            b.hint=self:LauncherHint(hint)
+            enter(b)
+        end)
+        button:SetScript("OnLeave",function(b)
+            self.launcher:SetAlpha(self.opts.launchOpacity/100)
+            b.hint=hint
+            leave(b)
+        end)
+        button:EnableMouseWheel(true)
+        button:SetScript("OnMouseWheel",function(_,delta)
+            if self.store:Unread()>0 then self:Open(delta>0) end
+        end)
+    end
 end
 
 function ns.CreateWindow(store)
@@ -363,6 +437,9 @@ function ns.CreateWindow(store)
     self:BuildEditor()
     self:BuildAlerts()
     self:BuildWorkspace()
+    self:BuildSharedLinks()
+    self:BuildFollowups()
+    self:BuildReplies()
     self:EnableSizing()
     self:ApplyLook()
     f:SetScript("OnShow", function()
