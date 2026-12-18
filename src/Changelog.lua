@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.19.0", date="2026-12-18", changes={
+        "Eight built-in quick replies now fill in names, location, level, class and group size. Click + or type /loc, /invite or /group in the iTell reply box and press Tab. Your custom replies and cleared slots stay as you left them.",
+    }},
     {version="1.18.0", date="2026-12-18", changes={
         "Restart WoW after updating. Use /it popout to keep a conversation in its own window or /it compact for a smaller messenger. Drafts follow you between windows.",
         "Search shared websites and WoW links with /it links. Open the original message, copy a link or insert it into a draft.",
