@@ -370,12 +370,15 @@ function UI:Edit(parent, x, y, w, h, placeholder, limit, size)
     box:SetAltArrowKeyMode(false)
     self:Color(box, "text")
     box:SetScript("OnEditFocusGained", function() self:Color(border, "accent") end)
-    box:SetScript("OnEditFocusLost", function() self:Color(border, "edge") end)
+    box:SetScript("OnEditFocusLost", function(edit)
+        self:Color(border, "edge")
+        if edit.focusLost then edit.focusLost() end
+    end)
     box:SetScript("OnEscapePressed", function(edit) edit:ClearFocus() end)
-    box:SetScript("OnTextChanged", function(edit)
+    box:SetScript("OnTextChanged", function(edit, userInput)
         local text = edit:GetText()
         prompt:SetShown(text == "")
-        if edit.changed then edit.changed(text) end
+        if edit.changed then edit.changed(text, userInput) end
     end)
     return box
 end

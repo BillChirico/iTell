@@ -189,6 +189,16 @@ local integration = second.fields.startWhispers.page
 local contacts = second.fields.showGroupInvite.page
 second.ui:Category(second.ui.settings, integration)
 second.ui:Category(second.ui.menuSettings, integration)
+local show = second.ui.settings.controls[3]
+local share = second.ui.menuSettings.controls[4]
+assert(show.field[1]=="showTyping" and show.state:GetText()=="On")
+assert(share.field[1]=="shareTyping" and share.state:GetText()=="On")
+late.click(show.switch)
+assert(second.ui.menuSettings.controls[3].state:GetText()=="Off" and share.state:GetText()=="On")
+late.click(share.switch)
+assert(second.ui.settings.controls[4].state:GetText()=="Off")
+assert(second.fields.nameClick.page==second.fields.navigation.page)
+assert(second.fields.socialMenus.page==second.fields.navigation.page)
 local reactions = second.ui.settings.controls[6]
 assert(reactions.field[1]=="reactions" and reactions.state:GetText()=="On")
 late.click(reactions.switch)
@@ -200,4 +210,5 @@ late.click(social.switch)
 late.event("PLAYER_LOGOUT")
 local after = second.NewStore(iTellDB).options
 assert(after.reactions==false and after.socialActions==true)
+assert(after.showTyping==false and after.shareTyping==false)
 print("settings: AddOns registration, shared pages, shared values and independent navigation passed")

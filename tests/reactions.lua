@@ -251,4 +251,16 @@ battlePacket(d,c,1)
 assert(cx.lines[1].theirs==2, "the first reaction can arrive before acceptance over Battle.net")
 battlePacket(c,d)
 assert(dy.lines[1].mine==2 and #d.packets==0 and #c.packets==0)
+-- Both features share the verified game account, even with different
+-- account IDs on the two clients.
+c.ui:ShowThread(cx,true)
+d.ui.input._text = "On my way"
+d.client.fire(d.ui.input,"OnTextChanged",true)
+battlePacket(d,c)
+battlePacket(c,d)
+battlePacket(d,c)
+assert(c.ns.IsTyping(cx) and c.ui.typingIndicator:IsVisible())
+d.ui.input:ClearFocus()
+battlePacket(d,c)
+assert(not c.ns.IsTyping(cx) and cx.lines[1].theirs==2 and #c.packets==0)
 print("reactions: two clients, identity, repeated whispers, ordering, opt-out, delivery and retention passed")

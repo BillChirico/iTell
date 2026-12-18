@@ -226,7 +226,7 @@ local function scene(name, theme, setup)
         thread.unread = 0
         return thread
     end
-    setup(ui,s,client,add)
+    setup(ui,s,client,add,ns)
     render(client,ui,name,name=="notifications")
 end
 
@@ -274,7 +274,7 @@ scene("history", "Ember", function(ui,s,c,add)
     ui:ShowHistory()
     ui.search:SetText("boat")
 end)
-scene("sidebar", "Midnight", function(ui,s,c,add)
+scene("sidebar", "Midnight", function(ui,s,c,add,ns)
     local friends = {
         {name="Mira Vale", connected=true, className="Druid", classTag="DRUID", level=19, area="Westfall"},
         {name="Rowan Moss", connected=true, className="Mage", area="Ironforge"},
@@ -297,7 +297,7 @@ scene("sidebar", "Midnight", function(ui,s,c,add)
         PRIEST={r=1,g=1,b=1}, ROGUE={r=1,g=.96,b=.41},
     }
     c.event("PLAYER_LOGIN")
-    s.db.size = {w=760,h=458}
+    s.db.size = {w=760,h=496}
     s:Set("layout","sidebar")
     s:Set("sidebarWidth",240)
     s:Set("avatarMode","initials")
@@ -316,7 +316,9 @@ scene("sidebar", "Midnight", function(ui,s,c,add)
     local favorite = add(account.battleTag,"We saved you a spot.")
     s:Favorite(favorite,true)
     favorite.unread = 1
-    add("Rowan Moss","Need a portal?").unread = 1
+    local other = add("Rowan Moss","Need a portal?")
+    other.unread = 1
+    ns.IsTyping = function(thread) return thread == t or thread == other end
     ui:ShowThread(t,true)
     ui.input:SetText("On my way now.")
 end)

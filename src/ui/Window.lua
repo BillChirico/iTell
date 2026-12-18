@@ -77,6 +77,7 @@ function UI:UpdateTabs(reveal)
 end
 
 function UI:Panel(panel)
+    if panel ~= self.chat then ns.StopTyping() end
     if panel~=self.chat and self.chat:IsVisible() then self:SaveScroll() end
     if panel~=self.chat then self.revealed=nil end
     for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage}) do
@@ -117,6 +118,7 @@ function UI:UpdateComposer()
 end
 
 function UI:ShowThread(thread, focus, match, query, latest)
+    ns.StopTyping()
     if not thread then self:NewChat(false) return end
     if self.chat:IsVisible() then self:SaveScroll() end
     if thread~=self.store.active then
@@ -268,11 +270,14 @@ function UI:BuildChat()
     self:Round(self.error,0,0,360,34,12,"panel")
     self.error.label = self:Text(self.error,6,0,348,34,"",12,"red","CENTER")
     self.input = self:Edit(chat,49,306,413,38,"Whisper",1024,"message")
-    self.input.changed = function(text)
+    self.input.focusLost = ns.StopTyping
+    self.input.changed = function(text, userInput)
         if self.loadingDraft then return end
         self.error:Hide()
         local t = self.store.active
         if t then
+            if not text:find("%S") then ns.StopTyping()
+            elseif userInput == true and not self.insertingDraft then ns.TypingEdit(t) end
             if text=="" then t.draftPrivate=nil end
             local hadDraft = self.store.drafts[t.key]~=nil
             self.store.drafts[t.key] = text ~= "" and text or nil
@@ -365,6 +370,7 @@ function ns.CreateWindow(store)
         if self.retryFont then self:ApplyLook() end
     end)
     f:SetScript("OnHide", function()
+        ns.StopTyping()
         if self.chat:IsShown() then self:SaveScroll() end
         self.editor.cancel()
         self.revealed=nil

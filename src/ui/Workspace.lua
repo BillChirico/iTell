@@ -8,6 +8,57 @@ local function place(o,x,y)
     o:SetPoint("TOPLEFT",o:GetParent(),"TOPLEFT",x,-y)
 end
 
+-- The transcript and sidebar share the same staggered bounce. Hidden frames
+-- receive no OnUpdate, and disabling motion returns all three dots to rest.
+function UI:TypingDots(parent, x, y, compact)
+    local w, h = compact and 22 or 36, compact and 12 or 18
+    local size, step = compact and 4 or 8, compact and 7 or 12
+    local frame = self:Frame(parent, x, y, w, h)
+    local left, top = (w-size)/2, (h-size)/2
+    frame.dots = {}
+    for i = 1, 3 do
+        frame.dots[i] = self:Icon(frame, left+(i-2)*step, top, size, "Round", "ink")
+    end
+    local phase, elapsed = nil, 0
+    frame:SetScript("OnUpdate", function(_, dt)
+        if not self.opts.motion and not phase then return end
+        elapsed = elapsed + dt
+        if self.opts.motion and elapsed < 1/30 then return end
+        phase = self.opts.motion and ((phase or 0)+elapsed)%1
+        elapsed = 0
+        for i, dot in ipairs(frame.dots) do
+            local t = ((phase or 0) - (i-1)*.13 - .18)/.18
+            local lift = math.max(0, 1-t*t)
+            place(dot, left+(i-2)*step, top-lift*(top-1))
+            dot:SetAlpha(self.opts.motion and .65+.35*lift or 1)
+        end
+    end)
+    return frame
+end
+
+-- A typing update only touches the bound rows. Preserve search, unread
+-- counts and the preview or draft on the second line.
+function UI:RefreshTypingSidebar()
+    local side = self.side
+    if not side or not side:IsVisible() then return end
+    for _, row in ipairs(side.rows) do
+        if row.thread and not self.opts.streamer and ns.IsTyping(row.thread) then
+            local x = row:GetWidth()-33
+            if not row.typing then
+                row.typing = self:TypingDots(row, x, 25, true)
+                self:Round(row.typing, -3, -2, 28, 16, 7, "base")
+            else
+                place(row.typing, x, 25)
+                row.typing:Show()
+            end
+            row.detail:SetWidth(row:GetWidth()-50)
+        elseif row.typing and row.typing:IsShown() then
+            row.typing:Hide()
+            row.detail:SetWidth(row:GetWidth()-16)
+        end
+    end
+end
+
 local function rank(t)
     return t.pinned and 1 or t.favorite and 2 or 3
 end
@@ -89,6 +140,7 @@ function UI:RefreshSidebar(reveal)
             b.hint=nil
         end
     end
+    self:RefreshTypingSidebar()
 end
 
 function UI:LayoutSidebar(w,h)

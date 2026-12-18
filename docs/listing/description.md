@@ -6,7 +6,7 @@
 
 Mira needs a tank for the Deadmines. Pipfin saved you a spot. Rowan’s offering a portal. **Keep typing your reply to Mira.** The other two whispers wait in the sidebar, and you can invite Rowan without leaving the conversation.
 
-![Midnight theme with Mira Vale pinned, a draft ready to send and two unread chats in the sidebar.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+![Mira Vale’s Typing… bubble above the reply box in the Midnight theme. Sidebar dots show Mira and Rowan typing alongside two unread counts.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Send your first whisper
 
@@ -37,6 +37,12 @@ Prefer **tabs**? Click the overlapping squares beside the bell and choose **Tabs
 - **Save a spot** with **Mark unread from here** on an incoming message. Right-click a conversation to **Open without marking read**.
 - **Middle-click** a sidebar row or tab to close it. This clears its unread count and keeps the history and draft. Use `/it reopen` for the last chat or `/it undo` after closing several at once.
 - **Find unfinished replies** with `/it drafts`, even in closed chats. Drafts, quotes and unsent parts last until logout or UI reload.
+
+### See who’s typing
+
+After the first whisper, look for **Typing…** above your reply box and three dots beside the chat in the sidebar. Both players need compatible versions of iTell and the chat open in their lists. The dots disappear when the other player sends, leaves the reply box, clears the draft or pauses for four seconds.
+
+Under **Integration**, **Show typing indicators** and **Share my typing status** are on by default. You can switch either off separately. iTell keeps draft text and keystrokes private. Streamer mode hides the dots and stops sharing. Private drafts also pause sharing.
 
 ### React to a whisper
 
@@ -124,7 +130,7 @@ Click **×** beside a setting to reset just that choice. **Tools → Undo appear
 
 Yes. Under **Integration**, **Start whispers in iTell** and **Hide captured whispers in chat** are independent and both default to on. Turn off the first to type in WoW chat or the second to see whispers in both places. Under **Shortcuts → Follow WoW chat sends**, choose **Always**, **When open** or **Never**. Streamer mode pauses all three behaviors.
 
-You can also enable shortcuts on player names and menus, plus WoW’s **Add friend** and **Ignore player** actions. If another messenger opens a second window, turn off the overlapping options in one add-on.
+Enable shortcuts on player names and menus under **Shortcuts**. WoW’s **Add friend** and **Ignore player** actions are under **Contacts**. If another messenger opens a second window, turn off the overlapping options in one add-on.
 
 ### What if a message doesn’t appear?
 

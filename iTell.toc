@@ -20,6 +20,7 @@ src\PreferenceOptions.lua
 src\Store.lua
 src\Transport.lua
 src\Reactions.lua
+src\Typing.lua
 src\ui\Widgets.lua
 src\ui\Changelog.lua
 src\ui\Transcript.lua

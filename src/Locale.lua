@@ -32,6 +32,8 @@ if locale == "esES" or locale == "esMX" then
         ["Invite to group"]="Invitar al grupo", ["Show group invite option"]="Mostrar «Invitar al grupo»",
         ["Friend and ignore actions"]="Añadir amigos e ignorar jugadores",
         ["Message reactions"]="Reacciones a mensajes", ["React"]="Reaccionar", ["You"]="Tú",
+        ["Show typing indicators"]="Mostrar quién escribe",
+        ["Share my typing status"]="Mostrar cuando escribo", ["Typing…"]="Escribiendo…",
         ["Remove %s"]="Quitar %s", ["Love"]="Me encanta", ["Like"]="Me gusta",
         ["Dislike"]="No me gusta", ["Laugh"]="Me divierte", ["Wow"]="Me asombra",
         ["Sad"]="Me entristece", ["Fire"]="Fuego",

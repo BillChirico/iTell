@@ -63,6 +63,7 @@ function ns.UI:SendDraft(t, text, private)
         return nil, reason
     end
     stats.submitted = stats.submitted + 1
+    ns.StopTyping(t)
     local item = {text=text, private=private, at=time()}
     local queue = pending[t.key] or {}
     pending[t.key], status[t.key] = queue, item
@@ -87,6 +88,7 @@ function ns.UI:SendDraft(t, text, private)
 end
 
 local function clearPending(_, t)
+    ns.ClearTyping(t)
     ns.ClearReactionOffers(t)
     status[t.key] = nil
     if overflow[t.key] then overflow[t.key] = "discard" end
@@ -135,6 +137,7 @@ local function received(peer, text, sent, senderGUID)
         item = {keepClosed=true}
     end
     local thread = store:Add(peer, text, sent, item)
+    if not sent then ns.TypingMessage(thread) end
     local reading = ui.chat:IsVisible() and store.active == thread
     local gameCue
     if sent then
@@ -294,7 +297,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if AddonCompartmentFrame then ns.ui:UpdateMinimapIcon() end
         frame:RegisterEvent("PLAYER_LOGIN")
         registerChat(frame)
-        ns.RegisterReactions(frame)
+        ns.RegisterPeerMessages(frame)
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
         frame:RegisterEvent("PLAYER_REGEN_DISABLED")
         frame:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -311,6 +314,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         ns.ui:UpdateMinimapIcon()
         ns.ui:RefreshContacts(event)
     elseif event == "PLAYER_LOGOUT" then
+        ns.StopTyping()
         ns.store:Save()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if ns.ui.changelogPending then ns.ui.changelogPending:Show() end
@@ -322,7 +326,10 @@ events:SetScript("OnEvent", function(frame, event, ...)
     elseif event == "PLAYER_REGEN_DISABLED" then
         ns.ui:ApplyAlerts()
     elseif event == "CHAT_MSG_ADDON" or event == "BN_CHAT_MSG_ADDON" then
-        ns.ReceiveReaction(event, ...)
+        local peer, data = ns.PeerPacket(event, ...)
+        if not peer then return end
+        if data:sub(1,3) == "T1:" then ns.ReceiveTyping(peer, data)
+        else ns.ReceiveReaction(peer, data) end
     elseif event:find("^CHAT_MSG_") then
         capture(false, event, ...)
     else

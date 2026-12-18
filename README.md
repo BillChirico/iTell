@@ -85,6 +85,12 @@ To link an item from your bags or character sheet, click the reply box and Shift
 
 **Message actions.** Right-click a message and choose **Reply to message** for a short, plain-text quote above the draft. Click the preview to jump to the original or × to cancel. The quote counts toward the byte limit. **Quote message** inserts the text directly. Choose **Select messages**, click the lines you want, then copy them in order or confirm their local deletion.
 
+**Typing indicators.** After your first whisper, a **Typing…** bubble appears above the reply box while the other player types in iTell. Smaller dots in the sidebar show who’s typing in other open conversations. The dots clear when the player sends, erases the draft, leaves the reply box or pauses for four seconds. Turn off **Styling → Animate changes** for stationary dots.
+
+Both players need compatible versions of iTell and the conversation open in their chat lists. Battle.net requires one identifiable online WoW Forever session for the friend. Under **Integration**, **Show typing indicators** and **Share my typing status** are both on by default. You can turn off either one independently of the other and of message reactions.
+
+iTell checks for support with a direct add-on message when you start typing. This can tell the recipient you use iTell. Status updates contain no draft text, length or keystrokes. They stay out of history, unread counts and alerts. Typing in regular WoW chat, restoring a draft and inserting a link through iTell do not start an indicator. Streamer mode, pending requests, ignored contacts and restricted chat block typing indicators. Private drafts, including **Never save**, **This session** and `/it private`, also pause outgoing status.
+
 **Shared reactions.** Right-click a message and choose **React**. Pick Love, Like, Dislike, Laugh, Wow, Sad or Fire. Each person can leave one reaction per message. Choose a different icon to change yours or the same icon to remove it. Hover over a badge to see who reacted.
 
 **React** appears on messages that both copies of iTell have matched. Both players need compatible versions running in WoW Forever with **Integration → Message reactions** on (the default). For Battle.net, iTell needs to identify a single online WoW Forever session for the friend. Older unmatched history, pending requests and restricted chat do not offer reactions. Streamer mode pauses sharing and hides the badges.
@@ -169,9 +175,9 @@ Type a keyword into **Search settings**. Choose **Changed** to limit results to 
 | Time | Always visible, hover, after a pause or relative timestamps, day labels and item link tooltips |
 | Notifications and Toasts | Alert frequency, combat summary, favorites, requests, Do Not Disturb and compact alerts |
 | Contacts and Details | Group invite, friend and ignore actions, name suggestions, availability, class icons and colors, level, class, zone, guild and Battle.net game where available |
-| Integration | Hide captured whispers in chat, start whispers in iTell, modifier-click player links, player and friend menus, Shift-click link insertion, message reactions |
+| Integration | Hide captured whispers in chat, start whispers in iTell, show typing indicators, share my typing status, Shift-click link insertion, message reactions |
 | Layout | Sidebar or tabs, sidebar width, edge snapping, minimized unread strip, launcher icon and border |
-| Shortcuts | Follow ordinary chat sends, pulse on new whispers, keyboard list navigation |
+| Shortcuts | Follow ordinary chat sends, pulse on new whispers, keyboard list navigation, modifier-click player links, player and friend menus |
 | Focus and Toast layout | Automatic DND, quiet hours, stacking, dragging, hover pause and favorite login alerts |
 | Replies | First unread message, expandable drafts and Ctrl + mouse wheel to resize message text |
 | Fonts and Text size | Separate faces and sizes for tabs, timestamps, contact names and messages |

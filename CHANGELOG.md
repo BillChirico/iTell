@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- See when another iTell user is typing in your chat or sidebar. Show typing indicators and Share my typing status are on by default under Integration. Player link and menu options moved to Shortcuts.
+
 ## v1.14.1 - 2026-12-18
 
 - Removed the trailing B from the counters in the reply box and notification quick replies.

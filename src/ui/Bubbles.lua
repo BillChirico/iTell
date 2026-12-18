@@ -395,6 +395,9 @@ end
 local function paint(ui)
     local rows, pool, n = ui.layoutRows, ui.bubbles, ui.lineCount
     local scroll, height = ui.log:GetVerticalScroll(), ui.log:GetHeight()
+    if ui.typingIndicator then
+        ui.typingIndicator:SetShown(ui.typingY and ui.typingY < scroll+height)
+    end
     local first, last = 1, n
     while first < last do
         local mid = math.floor((first+last)/2)
@@ -440,6 +443,51 @@ function UI:Scroll(to, preserveUnread)
     self:RefreshLatest()
 end
 
+-- Typing only adds space after the last bubble. Keep endY at the last
+-- message so an incremental append never leaves a gap in the transcript.
+local function typing(ui)
+    local thread = ui.renderedThread
+    return thread and not ui.opts.streamer and ui:Reveal(thread) and ns.IsTyping(thread) or false
+end
+
+local function fitContent(ui, show)
+    local height, y = ui.log:GetHeight(), ui.endY
+    ui.typingY = nil
+    if show then
+        local bubble = ui.typingIndicator
+        if not bubble then
+            bubble = ui:Frame(ui.content, 0, 0, 120, 28)
+            bubble.fill = ui:Round(bubble, 0, 0, 120, 28, 13, "panel")
+            bubble.dots = ui:TypingDots(bubble, 8, 5, false)
+            bubble.caption = ui:Text(bubble, 50, 0, 120, 28, "Typing…", 12, "incoming")
+            ui.typingIndicator = bubble
+        end
+        local labelWidth = math.ceil(bubble.caption:GetUnboundedStringWidth()) + 2
+        local width, inset = 50 + labelWidth + 12, bubble:GetHeight() + 4
+        ui.typingY = math.max(y+5, height-inset)
+        bubble:ClearAllPoints()
+        bubble:SetPoint("TOPLEFT", ui.content, "TOPLEFT", ui.opts.avatarMode == "off" and 0 or 32, -ui.typingY)
+        bubble:SetWidth(width)
+        bubble.caption:SetWidth(labelWidth)
+        ui:StyleBubble(bubble.fill, bubble.caption, false, width, bubble:GetHeight())
+        y = ui.typingY + inset
+    end
+    ui.empty:SetShown(ui.lineCount == 0 and not show and ui.renderedThread and ui:Reveal(ui.renderedThread))
+    ui.bottom = math.max(0, y - height)
+    ui.content:SetHeight(height + ui.bottom)
+    ui.log:UpdateScrollChildRect()
+end
+
+function UI:RefreshTyping()
+    self:RefreshTypingSidebar()
+    if not self.chat:IsVisible() or self.renderedThread ~= self.store.active then return end
+    local show = typing(self)
+    if show == (self.typingY ~= nil) then return end
+    local position = not self:AtEnd() and self.log:GetVerticalScroll()
+    fitContent(self, show)
+    self:Scroll(position or self.bottom, true)
+end
+
 local function firstUnread(thread)
     local remaining = thread.unread
     for i = #thread.lines, 1, -1 do
@@ -468,11 +516,8 @@ local function layout(ui, thread, visible, append)
     for i = count+1, ui.lineCount do ui.layoutRows[i] = nil end
     ui.unreadLine:SetShown(ui.unreadY ~= nil)
     if ui.unreadY then ui.unreadLine:SetPoint("TOPLEFT",ui.content,"TOPLEFT",0,-ui.unreadY) end
-    ui.empty:SetShown(count == 0 and visible)
     ui.lineCount, ui.endY = count, y
-    ui.bottom = math.max(0, y - ui.log:GetHeight())
-    ui.content:SetHeight(ui.log:GetHeight() + ui.bottom)
-    ui.log:UpdateScrollChildRect()
+    fitContent(ui, typing(ui))
 end
 
 -- Clear hidden text as well as visible controls on deletion.

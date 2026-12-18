@@ -164,10 +164,12 @@ function ns.Send(peer, text)
     return submit((C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage, text, "WHISPER", nil, target.name)
 end
 
-local reactionPrefix = "iTellReact1"
+-- Keep the existing prefix so reactions still work with older clients.
+-- Typing has its own versioned messages on the same verified routes.
+local peerPrefix = "iTellReact1"
 local channels = {}
-function ns.RegisterReactions(frame)
-    local result = read(C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix, reactionPrefix)
+function ns.RegisterPeerMessages(frame)
+    local result = read(C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix, peerPrefix)
     -- Success and DuplicatePrefix both allow us to receive packets.
     if result ~= 0 and result ~= 1 and result ~= true then return end
     for _, event in ipairs({"CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON"}) do
@@ -180,7 +182,7 @@ local function packet(data)
     return not secret(data) and type(data) == "string" and #data > 0 and #data <= 255 and not data:find("%c")
 end
 
-function ns.ReactionChannel(peer)
+function ns.PeerChannel(peer)
     if peer.tag then return channels.BN_CHAT_MSG_ADDON and C_BattleNet and C_BattleNet.SendGameData end
     return channels.CHAT_MSG_ADDON and C_ChatInfo and C_ChatInfo.SendAddonMessage
 end
@@ -225,8 +227,8 @@ local function battleRoute(tag, sender)
     end
 end
 
-function ns.ReactionPacket(event, prefix, data, channel, sender)
-    if secret(prefix) or prefix ~= reactionPrefix or not channels[event] or secret(channel)
+function ns.PeerPacket(event, prefix, data, channel, sender)
+    if secret(prefix) or prefix ~= peerPrefix or not channels[event] or secret(channel)
         or channel ~= "WHISPER" or not packet(data) or ns.Locked() then return end
     local peer
     if event == "CHAT_MSG_ADDON" then peer = ns.Character(sender)
@@ -234,19 +236,19 @@ function ns.ReactionPacket(event, prefix, data, channel, sender)
     if peer then return peer, data end
 end
 
-function ns.SendReactionPacket(peer, data)
+function ns.SendPeerPacket(peer, data)
     if not packet(data) or ns.Locked() or secret(peer) or type(peer) ~= "table"
         or secret(peer.key) or secret(peer.tag) then return end
-    local send, result = ns.ReactionChannel(peer)
+    local send, result = ns.PeerChannel(peer)
     if not send then return end
     if peer.tag then
         local target, id = battleRoute(peer.tag)
         if not target or target.key ~= peer.key then return end
-        result = read(send, id, reactionPrefix, data)
+        result = read(send, id, peerPrefix, data)
     else
         local target = ns.Character(peer.name)
         if not target or target.key ~= peer.key then return end
-        result = read(send, reactionPrefix, data, "WHISPER", target.name)
+        result = read(send, peerPrefix, data, "WHISPER", target.name)
     end
     -- Success means queued for submission. A send failure is never retried as chat.
     if result == 0 or result == true then return true end

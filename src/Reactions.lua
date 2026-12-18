@@ -29,7 +29,7 @@ local function findLine(t, id)
 end
 
 function ns.CanReact(t, line)
-    return enabled() and allowed(t) and line and line.reactionID and ns.ReactionChannel(t)
+    return enabled() and allowed(t) and line and line.reactionID and ns.PeerChannel(t)
         and findLine(t, line.reactionID) == line
 end
 
@@ -54,7 +54,7 @@ function ns.React(t, line, index)
     local current = line.pendingReaction or line.mine
     local value = current == index and 0 or index
     local revision = (line.myRevision or 0) + 1
-    if revision >= 1e9 or not ns.SendReactionPacket(t, "R:"..line.reactionID..":"..revision..":"..value) then
+    if revision >= 1e9 or not ns.SendPeerPacket(t, "R:"..line.reactionID..":"..revision..":"..value) then
         failure(t, "Couldn't send reaction.")
         return
     end
@@ -98,7 +98,7 @@ function ns.ClearReactionOffers(t)
 end
 
 local function pair(t, line, match, id)
-    if ns.SendReactionPacket(t, "A:"..id) then
+    if ns.SendPeerPacket(t, "A:"..id) then
         line.reactionID, match.id = id, id
     end
 end
@@ -120,7 +120,7 @@ function ns.ReactionLine(t, line)
     if not enabled() or not allowed(t) then return end
     if line.out then
         local id = now .. "-" .. math.random(100000,999999) .. math.random(100000,999999)
-        if not findLine(t, id) and ns.SendReactionPacket(t, "M:"..id..":"..n..":"..hash) then
+        if not findLine(t, id) and ns.SendPeerPacket(t, "M:"..id..":"..n..":"..hash) then
             line.offer = id
         end
     else
@@ -161,10 +161,9 @@ local function offered(key, t, id, n, hash)
     remember(early, {key=key, id=id, hash=hash, n=n})
 end
 
-function ns.ReceiveReaction(event, ...)
+function ns.ReceiveReaction(peer, data)
     if not ns.store.options.reactions or ns.store.options.streamer then return end
-    local peer, data = ns.ReactionPacket(event, ...)
-    if not peer or #data > 80 then return end
+    if #data > 80 then return end
     local t = ns.store.threads[peer.key]
     if t and not allowed(t) then return end
     local id, n, hash = data:match("^M:(%d+%-%d+):(%d+):(%d+%-%d+%-%d+)$")
@@ -193,7 +192,7 @@ function ns.ReceiveReaction(event, ...)
         end
         if not line.reactionID then return end
         if revision <= (line.theirRevision or 0) then return end
-        if not ns.SendReactionPacket(t, "K:"..token..":"..revision..":"..value) then return end
+        if not ns.SendPeerPacket(t, "K:"..token..":"..revision..":"..value) then return end
         line.theirRevision, line.theirs = revision, value > 0 and value or nil
     else
         if revision ~= line.myRevision or value ~= line.pendingReaction then return end

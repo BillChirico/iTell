@@ -12,5 +12,8 @@ ns.RegisterGroup({ "Shortcuts",
     { "followChat", "Follow WoW chat sends", {"always","open","never"}, {"Always","When open","Never"} },
     { "pulse", "Pulse on new whispers", {false,true} },
     { "navigation", "Arrow key navigation", {true,false} },
+    { "nameClick", "Open from player links", { "off", "alt", "ctrl", "shift" },
+        { "Off", "Alt-click", "Ctrl-click", "Shift-click" } },
+    { "socialMenus", "Add iTell to player menus", { false, true } },
     tip="Use /it switch to find a conversation or /it last to switch back.",
 })

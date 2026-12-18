@@ -159,6 +159,7 @@ function UI:ResetAppearance()
 end
 
 function UI:SettingsChanged(changed, visual)
+    if changed.streamer or changed.showTyping or changed.shareTyping then ns.CheckTyping() end
     if changed.showMinimapIcon then self:UpdateMinimapIcon() end
     if changed.streamer or changed.conceal then
         self.revealed = nil

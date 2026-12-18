@@ -33,6 +33,7 @@ end
 
 function ns.UI:TogglePrivate()
     self.store:SetPrivate(not self.store.private)
+    ns.CheckTyping()
     self:UpdateComposer()
     self:RefreshSidebar()
     self:ApplyAlerts()

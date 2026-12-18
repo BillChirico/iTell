@@ -82,7 +82,10 @@ function UI:InsertDraft(text)
         self.error:Show()
         return false
     end
+    -- Insert can report user input even when invoked by a quick reply or link.
+    self.insertingDraft = true
     if input.Insert then input:Insert(text) else input:SetText(input:GetText() .. text) end
+    self.insertingDraft = nil
     input:SetFocus()
     return true
 end
