@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The add-on listing now explains how to use /it groups to start character and Battle.net group chats, invite friends and share reactions.
+
 ## v1.23.2 - 2026-12-19
 
 - Fixed missing Battle.net group invitations when the inviter has multiple game sessions, the friend list is refreshing or an older invite is still open. Use /it debug to check delivery.

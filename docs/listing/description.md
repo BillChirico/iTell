@@ -2,11 +2,30 @@
 
 **WoW Forever** · `/it` or `/itell` · [Player guide](https://github.com/BillChirico/iTell#readme) · [What's new](https://github.com/BillChirico/iTell/blob/main/CHANGELOG.md) · [GitHub](https://github.com/BillChirico/iTell)
 
-**iTell brings character and Battle.net whispers into one searchable window.** Each chat remembers your draft, unread count and reading position. Friends can whisper you as usual. When you both use iTell, you can also **react to messages** and **see who’s typing**.
+**iTell brings character and Battle.net whispers together with permanent group chats in one searchable window.** Each chat remembers your draft, unread count and reading position. Friends can whisper you as usual. When you both use iTell, you can **react to messages** and **see who’s typing** in one-on-one chats.
 
 Mira needs a tank for the Deadmines. Pipfin saved you a spot. Rowan’s offering a portal. Watch the three dots beside Rowan’s message in the sidebar. He’s typing again, and you can keep writing your reply to Mira.
 
 ![Midnight theme with All and Folders above the sidebar. Mira’s pinned chat shows a draft pencil. Typing dots appear for Mira and Rowan, and two chats have unread messages.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+
+## Group chats
+
+The Deadmines run is over. Your party disbands and **Friday Night Crew** stays in your sidebar. Mira asks, “Same time next week?” Right-click her message and choose **React → Like**. Online members can see the reactions. Hover over the badge to see who’s in.
+
+Each chat holds up to **10 players**, including you. Everyone needs a compatible version of iTell. You can log out, change parties or leave a raid and keep your membership. The conversation can continue while the owner is offline.
+
+### Start a group chat
+
+Type `/it groups` or click the **pencil** and choose **Group chats**. Pick one type of membership for the group.
+
+- Choose **Characters** to keep membership and history on the character who joined.
+- Choose **Battle.net** to take your groups, saved messages, reactions and unread counts with you when you switch characters on the same WoW account and installation. Members see each other’s full BattleTags. Everyone should be Battle.net friends with one another so messages can travel directly between members.
+
+1. Name the chat and click **Create group**. Pick a contact or type a full character name or BattleTag, including the digits after `#`. Click **Invite**.
+2. Friends can click the invitation alert or open the **bell** and choose **Review** to **Accept** or **Decline**. Stay online together until the new member appears.
+3. Choose **Open chat** to send messages and item links. Click the chat header to see the members. The owner can invite more friends or choose **Rename** to change the name for everyone.
+
+**Close, mute or leave.** Close the tab and reopen it anytime with `/it groups`. Use **Mute** for quiet time. Choose **Group info → Leave group chat** to leave and remove your local history. If the owner leaves, another member takes over.
 
 ## Shared reactions and typing indicators
 
@@ -48,7 +67,7 @@ You can also choose **Whisper** from a player or Battle.net friend’s menu, use
 
 - Browse recent contacts, favorites, friends, Battle.net, guildmates or your group. Type a few letters and press **Tab** to open the first suggestion.
 - Know the name? Try `/it Mira Vale` or a friend’s full BattleTag like `/it Pipfin#2481`. Character and Battle.net chats stay separate. iTell checks the full BattleTag again when you send.
-- Right-click a character in the sidebar or on a tab and choose **Invite to group**. Their whispers stay unread and your current chat stays open. Hide this action under **Contacts → Actions → Show group invite option**.
+- To invite someone to your **WoW party**, right-click a character in the sidebar or on a tab and choose **Invite to group**. Their whispers stay unread and your current chat stays open. Hide this action under **Contacts → Actions → Show group invite option**.
 - Right-click a chat to pin it, add a favorite or set a nickname. Open **View contact** for personal notes, groups, name colors and alert preferences. Favorites can have their own whisper sounds and login alerts.
 
 ## Switch chats without losing your place
@@ -138,9 +157,9 @@ Click the curved arrow beside a setting to reset just that choice. **Profiles & 
 
 By default, iTell keeps 30 days of history, up to 60 conversations per file and 150 messages each. Change the age limit under **Privacy & history → History → Keep history for**. Contact names, BattleTags, notes, preferences and keyword phrases can persist separately.
 
-**What your friend receives.** Typing indicators and reactions use direct add-on messages that can reveal you use iTell. Typing updates never include draft text, length or keystrokes. Reactions match whispers by ID, short fingerprint, time, direction and occurrence. The add-on messages contain no whisper text. Each player’s history settings determine how long they keep the badges.
+**What your friends receive.** iTell sends group messages directly to online members. Ordinary whispers stay separate. Typing indicators and whisper reactions use direct add-on messages that can reveal you use iTell. Typing updates never include draft text, length or keystrokes. Reactions match whispers by ID, short fingerprint, time, direction and occurrence without sending whisper text. Each player’s history settings determine how long they keep the badges.
 
-**Streamer mode** hides both features and pauses sharing. Private drafts also pause outgoing typing status. You can still react to a private whisper, and your copy of the badge lasts only for the session.
+**Streamer mode** pauses group communication, typing indicators and reaction sharing. Private drafts also pause outgoing typing status. You can still react to a private whisper, and your copy of the badge lasts only for the session.
 
 | Privacy choice | How it works |
 | --- | --- |
@@ -149,7 +168,7 @@ By default, iTell keeps 30 days of history, up to 60 conversations per file and 
 | Change one conversation | Right-click it and open **History and privacy**. Hide previews, keep one day or choose **Never save** to exclude existing and future messages from the next save. |
 | Review or clean up | `/it storage` previews what will be saved. Check counts before deleting by age or direction, or use **View contact → Clean up** for one person. |
 
-> **Want a private conversation without losing your history?** Use `/it private`. Leaving **This session** selected under **Privacy & history → History → Keep history for** at logout or reload **clears previously saved message history** for that character.
+> **Want a private conversation without losing your history?** Use `/it private`. Leaving **This session** selected under **Privacy & history → History → Keep history for** at logout or reload **clears previously saved message history** for that character. Previously saved Battle.net group messages stay on the account.
 
 ## Quick answers
 
@@ -159,7 +178,13 @@ Yes. Under **WoW integration → Whispers**, **Start whispers in iTell** and **H
 
 Enable shortcuts on player names and menus under **WoW integration → Links & menus**. WoW’s **Add friend** and **Ignore player** actions are under **Contacts**. If another messenger opens a second window, turn off the overlapping options in one add-on.
 
-### What if a message doesn’t appear?
+### What if a group invitation or message doesn’t appear?
+
+Check `/it groups` for pending invitations. **Invitation received** means the invite reached the other player’s iTell. They still need to accept. If there’s no receipt, iTell retries once automatically. If **Invitation unconfirmed** appears, the owner can choose **Retry** or **Remove** beside the player’s name in **Group info**.
+
+Group messages are delivered live. Members who were offline won’t receive missed messages when they log in. **Unconfirmed** means at least one member hasn’t confirmed delivery after ten seconds. Sending again can create duplicates.
+
+### What if a whisper doesn’t appear?
 
 The reply box shows a warning only when a send fails or takes longer than usual. **Send failed** leaves your draft editable. **No echo yet** appears after ten seconds and clears if WoW reports the send later. iTell can’t confirm delivery to the recipient.
 
@@ -177,6 +202,7 @@ Use `/it` or `/itell` for every command. Assign your own shortcuts under **Key B
 | --- | --- |
 | `/it` · `/it toggle` | Open or minimize iTell |
 | `/it new` · `/it Mira Vale` | Pick a recipient or start by name |
+| `/it groups` | Create or reopen a group chat, review invitations or manage members |
 | `/it reply` · `/it unread` | Reply to the last eligible sender or jump to unread whispers |
 | `/it switch` · `/it last` | Find a chat or jump back |
 | `/it next` · `/it previous` | Move between conversations |
