@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.23.1 - 2026-12-19
+
 - Group owners can now choose Retry or Remove beside an unconfirmed invitation in Group info for character and Battle.net chats.
 
 ## v1.23.0 - 2026-12-19

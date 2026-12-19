@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.23.1", date="2026-12-19", changes={
+        "Group owners can now choose Retry or Remove beside an unconfirmed invitation in Group info for character and Battle.net chats.",
+    }},
     {version="1.23.0", date="2026-12-19", changes={
         "Battle.net groups and saved messages now follow you across characters. Restart WoW, log in and out once on each character with existing groups, then use /it groups on any character.",
     }},
