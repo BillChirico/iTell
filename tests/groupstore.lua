@@ -64,6 +64,79 @@ roster.members["wow:"..long:lower()] = long
 assert(not s:OpenGroup(key, "Watch", roster))
 assert(not next(s.threads))
 
+-- A Battle.net group uses full BattleTags throughout. Equal display names
+-- and message IDs must still identify separate authors and voters.
+do
+    local saved = {}
+    local store = ns.NewStore(saved)
+    local members = {["bn:finch#1234"]="Finch#1234", ["bn:finch#4321"]="Finch#4321"}
+    local group = {battle=true, owner="Finch#1234", members=members, revision=2,
+        pending={["bn:oak#1111"]="Oak#1111", ["wow:oak"]="Oak"}}
+    local chat = assert(store:OpenGroup(key, "Camp", group), "open a Battle.net group")
+    assert(chat.room.battle and not chat.tag and chat.room.owner=="Finch#1234")
+    assert(not store:OpenGroup(key,"Other",room()), "a character room cannot reopen a Battle.net group by ID")
+    assert(chat.room.pending["bn:oak#1111"]=="Oak#1111" and not chat.room.pending["wow:oak"])
+    assert(#store:Find("", {source="wow"})==0 and #store:Find("", {source="bn"})==0)
+    for _, author in ipairs({"Finch", "Finch#1111", "Finch#4321 ", "Finch#4321:2"}) do
+        assert(not store:Add(chat,"No",false,{author=author,messageID="7-4"}))
+    end
+    assert(store:Add(chat,"Here",false,{author="Finch#4321",messageID="7-4"}))
+    assert(store:Add(chat,"Here too",true,{author="Finch#1234",messageID="7-4"}))
+    assert(not store:Add(chat,"Replay",false,{author="FINCH#4321",messageID="7-4"}))
+    chat.lines[1].votes = {
+        ["bn:finch#1234"]={name="Finch#1234",revision=2,value=0},
+        ["bn:finch#4321"]={name="Finch#4321",revision=1,value=3,gameAccountID=314},
+        ["wow:finch"]={name="Finch",revision=1,value=4},
+    }
+    chat.lines[1].bnetAccountID,chat.room.gameAccountID = 172,314
+    chat.room.members["bn:finch#4321"] = nil
+    chat.room.departed["bn:finch#4321"],chat.room.departed["wow:finch"] = 3,3
+    chat.room.revision = 3
+    assert(not store:Add(chat,"After leave",false,{author="Finch#4321",messageID="7-5"}))
+    assert(store:Add(chat,"Secret",true,{author="Finch#1234",messageID="7-6",private=true}))
+    store:Save()
+    local roomData, history = saved.groupChats[key].room, saved.history[1].lines
+    assert(roomData.battle and not roomData.pending and not roomData.gameAccountID)
+    assert(roomData.departed["bn:finch#4321"]==3 and not roomData.departed["wow:finch"])
+    assert(#history==2 and not history[1].bnetAccountID and not history[1].votes["wow:finch"])
+    assert(history[1].votes["bn:finch#4321"].value==3 and not history[1].votes["bn:finch#4321"].gameAccountID)
+    history[1].votes["bn:finch#4321"].name = "Finch#1234"
+    history[3] = {at=now,text="Bad author",author="Finch",messageID="7-7"}
+    store = ns.NewStore(saved)
+    chat = assert(store.threads[key])
+    assert(chat.room.battle and chat.room.members["bn:finch#1234"]=="Finch#1234")
+    assert(#chat.lines==2 and chat.lines[1].author=="Finch#4321" and chat.lines[2].author=="Finch#1234")
+    assert(not chat.lines[1].votes["bn:finch#4321"] and chat.lines[1].votes["bn:finch#1234"].value==0)
+    store:Set("retention",0)
+    store:Save()
+    assert(not saved.history and ns.NewStore(saved).threads[key].room.battle)
+end
+
+-- Don't infer the delivery route from the contents of an untrusted roster.
+do
+    local peer = assert(ns.GroupPeer("Écho4#1234",true))
+    assert(peer.key=="bn:Écho4#1234" and peer.name=="Écho4#1234" and peer.tag=="Écho4#1234")
+    assert(not ns.GroupPeer("Oak#1234",false) and ns.GroupPeer("Fen Ash-Stone").key=="wow:fen ash-stone")
+    for _, bad in ipairs({"Mira", "#1234", "Ash#", "Ash#123a", "Ash#1#2", "Ash Oak#1234", "Ash,oak#42",
+        "Ash:oak#42", "Ash|oak#42", "Ash\nOak#42", "Ash\255#42", string.rep("A",60).."#1234", 42, {}}) do
+        assert(not ns.GroupPeer(bad,true))
+    end
+    local members = {["bn:oak#1234"]="Oak#1234"}
+    local group = {owner="Oak#1234",members=members,revision=1}
+    assert(not s:OpenGroup(key,"Missing mode",group))
+    group.battle = "true"
+    assert(not s:OpenGroup(key,"Invalid mode",group))
+    group.battle = true
+    members["wow:oak"] = "Oak"
+    assert(not s:OpenGroup(key,"Mixed members",group))
+    members["wow:oak"] = nil
+    members["bn:oak#1234"] = "Oak#4321"
+    assert(not s:OpenGroup(key,"Mismatched tag",group))
+    local other = room()
+    other.battle = true
+    assert(not s:OpenGroup(key,"Character members",other))
+end
+
 -- A group message bypasses native chat markup checks. Only complete ordinary
 -- item links may contain pipes, including inside localized link labels.
 local item = "|Hitem:45:17::-7|h[Épée]|h"
@@ -158,7 +231,10 @@ assert(not t.tab and #t.lines == 0 and #s.tabs == 0)
 
 -- A past departure can answer delayed membership checks for at most 90 days.
 db = {groupDepartures={[key]=now-10, ["group:1-2"]=now+1, ["group:2-3"]=true, ["wow:oak"]=now}}
+db.groupDepartures["battle:1234-5678"] = now-5
+db.groupDepartures["battle:Finch#1234"] = now-5
 s = ns.NewStore(db)
+assert(db.groupDepartures["battle:1234-5678"] == now-5 and not db.groupDepartures["battle:Finch#1234"])
 assert(db.groupDepartures[key] == now-10 and not db.groupDepartures["wow:oak"])
 assert(not db.groupDepartures["group:1-2"] and not db.groupDepartures["group:2-3"])
 now = now + 90*86400

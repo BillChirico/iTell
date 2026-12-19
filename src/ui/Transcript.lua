@@ -209,7 +209,7 @@ end
 function UI:DrawGroupReactions(row, thread, height, right)
     local used = 0
     if thread and self:GroupReactionHeight(row.line) > 0 then
-        local me, buckets = ns.groupChats:Me(), {}
+        local me, buckets = ns.groupChats:Me(thread.room.battle), {}
         for key, vote in pairs(row.line.votes) do
             if ns.reactions[vote.value] then
                 local names = buckets[vote.value] or {}
@@ -254,7 +254,7 @@ local function reactionChoices(ui, list, thread, line)
     end
     local current = line.sync and line.sync.choice or line.pendingReaction or line.mine
     if thread.room and line.votes then
-        local me = ns.groupChats:Me()
+        local me = ns.groupChats:Me(thread.room.battle)
         local vote = me and line.votes[me.key]
         current = vote and vote.value
     end

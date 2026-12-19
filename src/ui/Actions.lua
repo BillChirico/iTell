@@ -16,10 +16,15 @@ function UI:Reveal(t)
     return not self.opts.streamer or not self.opts.conceal or self.revealed == t
 end
 
+function UI:GroupLabel(t, name)
+    if not t.room or self.opts.streamer then return name end
+    return ns.L(t.room.battle and "Battle.net group" or "Group") .. " • " .. name
+end
+
 function UI:UpdateRecipient(t)
     local name = self:Label(t)
     if t.alias and not self.opts.streamer then name = (t.tag or t.name) .. " (" .. name .. ")" end
-    if t.room and not self.opts.streamer then name = ns.L("Group") .. " • " .. name end
+    name = self:GroupLabel(t, name)
     self.input.prompt:SetText(ns.L(t.room and "Group message" or "Whisper"))
     self.send.hint = ns.L(t.room and "Send group message" or "Send whisper")
     self.recipient:SetText(name)

@@ -263,7 +263,7 @@ function UI:OpenAlertReply(t)
         return
     end
     box.thread = t
-    box.title:SetText(t.room and ns.L("Group") .. " • " .. t.name or t.tag or t.name)
+    box.title:SetText(self:GroupLabel(t, t.tag or t.name))
     box.input.prompt:SetText(ns.L(t.room and "Group message" or "Whisper"))
     box.info:SetText(ns.L("Quick reply"))
     box:Show()

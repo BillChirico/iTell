@@ -128,15 +128,22 @@ local function groupKey(key)
     return type(key) == "string" and ns.ValidGroupID(key:match("^group:(.+)$"))
 end
 
-local function groupCharacter(name)
-    if type(name) == "string" and #name <= 64 and validUTF8(name) then return ns.Character(name) end
+-- Group rosters, authors and votes all use the complete public identity.
+-- Validate its shape here. The transport verifies live Battle.net sessions.
+function ns.GroupPeer(name, battle)
+    if type(ns.Public(name)) ~= "string" or #name > 64 or not validUTF8(name) then return end
+    if not battle then return ns.Character(name) end
+    if battle == true and name:match("^[%w\128-\255]+#%d+$") then
+        return {key="bn:"..name:lower(), name=name, tag=name}
+    end
 end
 
 -- Retain only an opaque ID and leave time to answer a former member's check.
 local function pruneDepartures(db, now)
     local recent = {}
     for key, at in pairs(tableOrEmpty(db.groupDepartures)) do
-        if groupKey(key) and number(at) == at and at > now - 90*86400 and at <= now then
+        local battle = type(key)=="string" and ns.ValidGroupID(key:match("^battle:(.+)$"))
+        if (groupKey(key) or battle) and number(at) == at and at > now - 90*86400 and at <= now then
             recent[key] = at
         end
     end
@@ -147,21 +154,22 @@ end
 -- outstanding invitations or transient delivery state from saved variables.
 local function copyRoom(room)
     if type(room) ~= "table" or not revision(room.revision) then return end
-    local owner = groupCharacter(room.owner)
+    local battle = room.battle or nil
+    local owner = ns.GroupPeer(room.owner, battle)
     if not owner then return end
     local members, departed, count = {}, {}, 0
     for key, name in pairs(tableOrEmpty(room.members)) do
-        local peer = groupCharacter(name)
+        local peer = ns.GroupPeer(name, battle)
         count = count + 1
         if not peer or peer.key ~= key or count > 10 then return end
         members[key] = peer.name
     end
     if not members[owner.key] then return end
     for key, value in pairs(tableOrEmpty(room.departed)) do
-        local peer = type(key) == "string" and groupCharacter(key:match("^wow:(.+)$"))
+        local peer = type(key) == "string" and ns.GroupPeer(key:match(battle and "^bn:(.+)$" or "^wow:(.+)$"), battle)
         if peer and peer.key == key and revision(value) then departed[key] = value end
     end
-    return {owner=members[owner.key], members=members, departed=departed, revision=room.revision}
+    return {owner=members[owner.key], members=members, departed=departed, revision=room.revision, battle=battle}
 end
 
 local function groupThread(key, name, room)
@@ -177,7 +185,7 @@ end
 
 -- Leaving a room must not erase the sender or reaction on an older message.
 local function participant(room, name)
-    local peer = groupCharacter(name)
+    local peer = ns.GroupPeer(name, room.battle)
     if peer and (room.members[peer.key] or room.departed[peer.key]) then return peer end
 end
 
@@ -526,11 +534,14 @@ end
 
 function Store:OpenGroup(key, name, room)
     local t = self.threads[key]
-    if t then return t.room and self:Open(t) end
+    if t then
+        if not t.room or type(room) ~= "table" or t.room.battle ~= (room.battle or nil) then return end
+        return self:Open(t)
+    end
     t = groupThread(key, name, room)
     if not t then return end
     for id, name in pairs(tableOrEmpty(room.pending)) do
-        local peer = groupCharacter(name)
+        local peer = ns.GroupPeer(name, t.room.battle)
         if peer and peer.key == id and not t.room.members[id] then t.room.pending[id] = peer.name end
     end
     self.threads[key] = t
@@ -542,7 +553,7 @@ function Store:Add(peer, text, out, details)
     local t, author = self.threads[peer.key]
     if peer.key:sub(1, 6) == "group:" then
         if not t or not t.room or not ns.ValidGroupID(details.messageID) then return end
-        author = groupCharacter(details.author)
+        author = ns.GroupPeer(details.author, t.room.battle)
         if not author or not t.room.members[author.key] then return end
         for _, line in ipairs(t.lines) do
             if line.messageID == details.messageID and line.author:lower() == author.name:lower() then return end

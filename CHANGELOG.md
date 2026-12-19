@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open /it groups and choose Battle.net to create a permanent chat with up to ten iTell players. Members see full BattleTags. Everyone should be Battle.net friends with each other to exchange messages and reactions.
+
 ## v1.20.1 - 2026-12-19
 
 - Group chat invitations now show a clickable alert even when iTell is minimized. Open the bell or /it groups to review invitations. Group owners can check delivery in Group info.

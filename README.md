@@ -35,20 +35,26 @@ To read the notes again, click **What's New** on any iTell settings page. This w
 
 ## Group chats
 
-Keep a named conversation with up to ten characters, including yourself. Everyone needs a compatible version of iTell on WoW Forever. You can be in different parties, leave a raid or log out without losing your membership. Members can talk while the owner is offline.
+Keep a named conversation with up to ten players, including yourself. Everyone needs a compatible version of iTell on WoW Forever. You can be in different parties, leave a raid or log out without losing your membership. Members can talk while the owner is offline.
 
-1. Click the pencil and choose **Group chats**, or type `/it groups`. Enter a name of up to 48 bytes and click **Create group**.
-2. Enter a character's full name or pick someone from the contacts button. Check the name and click **Invite**. Repeat for each player. The **Invite to group** command in a character's whisper menu still sends a WoW party invitation.
+1. Click the pencil and choose **Group chats**, or type `/it groups`. Choose **Characters** (the default) or **Battle.net**, enter a name of up to 48 bytes and click **Create group**. Each group uses one type of membership.
+2. Pick a contact or type their full character name or BattleTag, including the digits after #. Check the recipient and click **Invite**. Repeat for each player. The **Invite to group** command in a character's whisper menu still sends a WoW party invitation.
 3. Click the invitation alert or open the bell and choose **Review**. You can also use the badge on the pencil or type `/it groups`. Check the group name and inviter, then choose **Accept** or **Decline**. Both players should stay online until the new member appears. Pending invites expire after two minutes or a reload.
-4. Choose **Open chat**. Look for **Group** in the header before sending. Incoming messages show the author's name. Click the header or right-click the sidebar row or tab and choose **Group info** to see the members. The owner can invite players and use **Rename** to change the shared name. **Nickname** only changes your own label.
+4. Choose **Open chat**. Look for **Group** or **Battle.net group** in the header before sending. Incoming messages show the author's name. Click the header or right-click the sidebar row or tab and choose **Group info** to see the members. The owner can invite players and use **Rename** to change the shared name. **Nickname** only changes your own label.
 
-**Check an invitation.** In **Group info**, **Invitation received** means the other player's iTell has the invite. The player still needs to accept. iTell retries once after three seconds without a receipt and shows **Invitation unconfirmed** after ten seconds. Older versions can still accept without sending a receipt. If the invite expires, check that both players are online with iTell updated and try again.
+**Battle.net groups.** Members see each other's full BattleTags. Everyone should be Battle.net friends with one another because iTell sends messages and reactions directly between each pair. Use the character you joined with. Membership and history stay on that character. These chats are available inside iTell only.
 
-**React together.** Right-click a message and choose **React**, or click an existing reaction badge. The number counts people who chose that icon. Hover to see their names. Choose a different icon to change your reaction or click yours again to remove it. Online members with the message and **WoW integration → Whispers → Message reactions** enabled can see changes even when the author is offline.
+**Unavailable** in a Battle.net roster means iTell couldn't identify one active WoW Forever session for that friend. Check the BattleTag, friendship and online status, and make sure the friend has just one Forever session open. A reachable session still needs a compatible copy of iTell to receive messages.
 
-**Delivery is live.** Send plain text and item links up to 255 bytes per message. iTell sends group messages directly to participating characters through the add-on channel. Your ordinary whispers stay separate. **Unconfirmed** means at least one member hasn't confirmed the latest message within ten seconds. Sending again can create duplicates. There is no offline delivery or history download. Streamer mode and chat restrictions pause group communication. Roster updates can take time when members are offline. Check again when the owner and affected players are online together.
+**Changing your BattleTag.** Leave your groups before changing your tag so the other members get the update and ownership can transfer. If you've already changed your tag, **Leave group chat** removes only your local copy. Ask the owner to invite your new tag.
 
-**Close, clear or leave.** Closing a tab hides it until a new message arrives or you reopen it from `/it groups`. Use **Mute** to silence alerts. **Clear** in History removes local messages and keeps membership. To leave, choose **Group info → Leave group chat** and confirm. This removes your local history and draft. Other players keep their own copies. The first remaining character in alphabetical order takes ownership if the owner leaves. Returning requires a fresh invitation.
+**Check an invitation.** In **Group info**, **Invitation received** means the other player's iTell has the invite. The player still needs to accept. iTell retries once after three seconds without a receipt and shows **Invitation unconfirmed** after ten seconds. Older versions can still accept character invitations without sending a receipt. If the invite expires, check that both players are online with iTell updated and try again.
+
+**React together.** Right-click a message and choose **React**, or click an existing reaction badge. The number counts people who chose that icon. Hover to see their names. Choose a different icon to change your reaction or click yours again to remove it. Online members with the message and **WoW integration → Whispers → Message reactions** enabled can see changes even when the author is offline. Once the author leaves a Battle.net group, reactions on their messages are read-only to protect their BattleTag.
+
+**Delivery is live.** Send plain text and item links up to 255 bytes per message. iTell sends group messages directly to participating players through the add-on channel. Your ordinary whispers stay separate. **Unconfirmed** means at least one member hasn't confirmed the latest message within ten seconds. Sending again can create duplicates. There is no offline delivery or history download. Streamer mode and chat restrictions pause group communication. Roster updates can take time when members are offline. Check again when the owner and affected players are online together.
+
+**Close, clear or leave.** Closing a tab hides it until a new message arrives or you reopen it from `/it groups`. Use **Mute** to silence alerts. **Clear** in History removes local messages and keeps membership. To leave, choose **Group info → Leave group chat** and confirm. This removes your local history and draft. Other players keep their own copies. If the owner leaves, ownership passes to the first remaining character name or BattleTag in alphabetical order. Returning requires a fresh invitation.
 
 ## Conversations
 
@@ -208,7 +214,7 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 | `/it` or `/it toggle` | Show or minimize the window |
 | `/it First Surname` or `/it Pipfin#2481` | Open a character or known Battle.net friend and focus the reply box |
 | `/it new` | Choose a recipient |
-| `/it groups` | Create or reopen a group chat, review invitations or manage members |
+| `/it groups` | Create or reopen a character or Battle.net group chat, review invitations or manage members |
 | `/it reply` or `/it unread` | Reply to the latest eligible sender or open unread whispers |
 | `/it switch` or `/it last` | Search for a conversation or return to the previous open one |
 | `/it saved` or `/it drafts` | Find starred messages or session drafts |

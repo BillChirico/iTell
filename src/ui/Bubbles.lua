@@ -327,7 +327,7 @@ local function draw(ui, row, r)
     local member = ui.groupAuthors and not line.out and line.author
     if member then
         if not ui.groupAuthors[member] then
-            local peer = ns.Character(member)
+            local peer = ns.GroupPeer(member, ui.renderedThread.room.battle)
             ui.groupAuthors[member] = peer and contact(ui, peer, false, true) or {}
         end
         info = ui.groupAuthors[member]

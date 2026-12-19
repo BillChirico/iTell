@@ -29,10 +29,11 @@ end
 -- offline player may have left, disabled iTell or enabled streamer mode.
 -- P -> Y -> M -> K. A Y releases one message once, a K confirms receipt.
 function G:Send(t, text, private)
-    if not self:Current(t) then return nil, "Group chat is unavailable right now." end
+    local me = self:Current(t)
+    if not me then return nil, "Group chat is unavailable right now." end
     if not ns.ValidGroupText(text) then return nil, "Send plain text or item links up to 255 bytes." end
     local id, waiting, queued = self:Token(), {}, false
-    local author = self:Me().name
+    local author = me.name
     if find(t,author,id) then return nil, "Send failed" end
     self:Others(t,function(peer)
         waiting[peer.key] = "probe"
@@ -64,8 +65,14 @@ local function refresh(t)
 end
 
 function G:CanReact(t,line)
-    return ns.store.options.reactions and self:Current(t) and line and line.messageID
-        and find(t,line.author,line.messageID)==line
+    if not ns.store.options.reactions or not self:Current(t) or not line or not line.messageID then return end
+    -- The vote carries the author's identity. Don't disclose a former
+    -- member's BattleTag to players who joined after their departure.
+    if t.room.battle then
+        local author = ns.GroupPeer(line.author,true)
+        if not author or not t.room.members[author.key] then return end
+    end
+    return find(t,line.author,line.messageID)==line
 end
 
 -- Each voter owns exactly one monotonically versioned value per message.
@@ -80,7 +87,8 @@ end
 
 function G:React(t, line, index)
     if not ns.reactions[index] or not self:CanReact(t,line) then return end
-    local ui, me = ns.ui, self:Me()
+    local ui, me = ns.ui, self:Me(t.room.battle)
+    if not me then return end
     if not (ui.chat:IsVisible() and ns.store.active==t or ui:HasPopout(t)) then return end
     local old = line.votes and line.votes[me.key]
     local revision = old and old.revision+1 or 1
@@ -114,7 +122,7 @@ end
 local function reaction(t, peer, id, data)
     if not ns.store.options.reactions then return end
     local author, rev, value = data:match("^([^:]+):(%d+):([0-7])$")
-    local member = ns.Character(author)
+    local member = ns.GroupPeer(author, t.room.battle)
     rev, value = tonumber(rev), tonumber(value)
     if not member or rev<1 or rev>=1e9 then return end
     local line = find(t,member.name,id)
@@ -129,7 +137,7 @@ local function reaction(t, peer, id, data)
     end
 end
 
-function G:ReceiveMessage(t, peer, op, id, data)
+function G:ReceiveMessage(t, peer, op, id, data, me)
     if op=="P" then
         -- Keep recent IDs separate from history so clearing or evicting a
         -- line cannot allow delayed duplicate fragments to restore it.
@@ -141,7 +149,7 @@ function G:ReceiveMessage(t, peer, op, id, data)
         recent[#recent+1], recent[key] = key, time()
         self:Packet(t.key,peer,"Y",id)
     elseif op=="Y" or op=="K" then
-        local line = find(t,self:Me().name,id)
+        local line = find(t,me.name,id)
         local waiting = line and line.waiting
         if not waiting then return end
         if op=="Y" and waiting[peer.key]=="probe" then

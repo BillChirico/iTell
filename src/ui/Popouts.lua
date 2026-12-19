@@ -196,7 +196,7 @@ local function sync(ui,win)
     local t = win.thread
     local name = t.tag or t.name
     if t.alias then name = name .. " (" .. t.alias .. ")" end
-    if t.room then name = ns.L("Group") .. " • " .. name end
+    name = ui:GroupLabel(t, name)
     local count = t.unread>0 and "(" .. t.unread .. ")  " or ""
     win.title.caption:SetText(count .. name)
     win.title.hint = name .. "\n" .. ns.L(win.compact and "Switch conversation" or "Conversation options")
@@ -376,7 +376,7 @@ local function switch(ui,win)
         for _,t in ipairs(ui.store.tabs) do
             if eligible(ui,t) then
                 local label = ui:Label(t) .. (t.unread>0 and " ("..t.unread..")" or "")
-                if t.room then label = ns.L("Group") .. " • " .. label end
+                label = ui:GroupLabel(t, label)
                 root:CreateButton(label,function()
                     if win:IsShown() and eligible(ui,t) and t.tab then ui:CompactChat(t) end
                 end)

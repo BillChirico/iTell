@@ -392,13 +392,19 @@ events:SetScript("OnEvent", function(frame, event, ...)
     elseif event == "CHAT_MSG_ADDON" or event == "BN_CHAT_MSG_ADDON" then
         local peer, data = ns.PeerPacket(event, ...)
         if not peer then return end
-        if data:sub(1,3) == "G1:" then ns.groupChats:Receive(peer, data)
-        elseif data:sub(1,3) == "T1:" then ns.ReceiveTyping(peer, data)
+        local kind = data:sub(1,3)
+        if kind == "G1:" or kind == "B1:" then ns.groupChats:Receive(peer, data)
+        elseif kind == "T1:" then ns.ReceiveTyping(peer, data)
         else ns.ReceiveReaction(peer, data) end
     elseif event:find("^CHAT_MSG_") then
         capture(false, event, ...)
     else
         if event == "GROUP_ROSTER_UPDATE" then ns.ui:CheckNotifications() end
         ns.ui:RefreshContacts(event)
+        if event == "BN_CONNECTED" then ns.groupChats:Login(true) end
+        local panel = ns.ui.groupPanel
+        if event:sub(1,3)=="BN_" and panel:IsVisible() and panel.battle then
+            ns.ui:RefreshGroupChats()
+        end
     end
 end)

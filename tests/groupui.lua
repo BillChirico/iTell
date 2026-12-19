@@ -142,3 +142,120 @@ c.click(p.confirmLeave)
 assert(not store.threads[room.key] and p:IsVisible() and not p.thread and not row:IsShown())
 assert(store.drafts[whisper.key]=="unfinished")
 print("groupui: group hub, invitations, private drafts, roster, rename and confirmed leave passed")
+
+-- Both networks share one group list. The switch applies only to creation.
+assert(p.characters and p.characters:IsVisible() and p.battleNet:IsVisible(), "missing group network choice")
+assert(not p.battle and p.characters.check:IsVisible() and not p.disclosure:IsVisible())
+p.box:SetText("Friends")
+c.click(p.battleNet)
+assert(p.battle and p.battleNet.check:IsVisible() and p.box:GetText()=="Friends" and p.disclosure:IsVisible())
+assert(p.status:GetText()=="Battle.net group chat is unavailable right now.")
+assert(not p.submit:IsEnabled() and p.characters:IsEnabled())
+c.fire(p.box,"OnEnterPressed")
+assert(not p.thread and p.box:GetText()=="Friends")
+assert(p.disclosure:GetText():find("full BattleTag") and p.disclosure:GetText():find("friends"))
+for _,label in ipairs({p.characters.caption,p.battleNet.caption,p.disclosure}) do
+    assert(label:GetUnboundedStringWidth() <= label:GetWidth(), "clipped label "..label:GetText())
+end
+for _,button in ipairs({p.characters,p.battleNet}) do
+    assert(select(4,button.caption:GetPoint()) >= select(4,button.check:GetPoint()) + button.check:GetWidth())
+end
+c.click(p.characters)
+assert(not p.battle and p.box:GetText()=="Friends" and not p.disclosure:IsVisible())
+
+local tags = {"Leaf#1234","Leaf#9876","Wren#5123"}
+local online, connected = true, true
+function BNGetInfo() if connected then return 100, "Finch#1111" end end
+function BNGetNumFriends() return #tags end
+local function account(i)
+    if tags[i] then return {battleTag=tags[i], bnetAccountID=i} end
+end
+C_BattleNet = {
+    GetAccountInfoByID=account,
+    GetFriendAccountInfo=account,
+    GetFriendNumGameAccounts=function() return 1 end,
+    GetFriendGameAccountInfo=function(i)
+        return {isOnline=online,clientProgram="WoW",wowProjectID=18,gameAccountID=i+10}
+    end,
+    SendGameData=function(id,_,data)
+        sent[#sent+1]={to=id,packet=data}
+        return 0
+    end,
+}
+store:Open(ns.BattlePeer(1,tags[1]))
+store:Open(ns.BattlePeer(3,tags[3])).ignored=true
+c.event("BN_FRIEND_INFO_CHANGED")
+c.click(p.battleNet)
+assert(p.submit:IsEnabled())
+p.box:SetFocus()
+connected=false
+c.event("BN_DISCONNECTED")
+assert(not p.submit:IsEnabled() and p.status:GetText():find("unavailable") and p.box:GetText()=="Friends")
+connected=true
+c.event("BN_CONNECTED")
+assert(p.submit:IsEnabled() and not p.status:GetText():find("unavailable") and p.box:HasFocus())
+c.click(p.submit)
+local battle = assert(p.thread)
+assert(battle.room.battle and battle.room.owner=="Finch#1111")
+assert(not p.characters:IsVisible() and not p.battleNet:IsVisible() and p.disclosure:IsVisible())
+assert(p.box.prompt:GetText()=="BattleTag#1234" and row.name:GetText()==battle.room.owner)
+p.box:SetText(invited)
+c.click(p.submit)
+assert(p.status:GetText()=="Enter a full BattleTag." and p.box:GetText()==invited)
+c.event("BN_FRIEND_INFO_CHANGED")
+assert(p.status:GetText()=="Enter a full BattleTag." and p.box:GetText()==invited)
+c.click(p.contacts)
+assert(actions[tags[1]] and actions[tags[2]] and not actions.Leaf and not actions[invited] and not actions[tags[3]])
+actions[tags[2]]()
+assert(p.box:GetText()==tags[2] and not next(battle.room.pending))
+c.click(p.submit)
+assert(sent[#sent].to==12 and sent[#sent].packet:match("^B1:") and p.rows[2].name:GetText()==tags[2])
+c.click(p.contacts)
+assert(actions[tags[1]] and not actions[tags[2]])
+battle.room.members["bn:leaf#1234"]=tags[1]
+ui:RefreshGroupChats()
+assert(row.detail:GetText()=="Owner" and p.rows[2].detail:GetText()=="Member")
+online = false
+ui:RefreshGroupChats()
+assert(row.detail:GetText()=="Owner" and p.rows[2].detail:GetText()=="Member • Unavailable")
+assert(p.rows[3].detail:GetText()=="Waiting for delivery…")
+online = true
+ui:RefreshGroupChats()
+assert(p.rows[2].detail:GetText()=="Member")
+c.click(p.all)
+assert(not p.battle and row.name:GetText()==battle.name and row.detail:GetText():find("Battle.net",1,true))
+actions[tags[1]]()
+assert(p.box:GetText()=="", "an old member picker must not write into the group name")
+p.box:SetText("Friends")
+c.click(p.submit)
+assert(p.thread and not p.thread.room.battle and p.thread~=battle)
+c.click(p.contacts)
+assert(actions[invited] and not actions[tags[1]])
+c.click(p.all)
+assert(p.rows[1].detail:GetText()~=p.rows[2].detail:GetText())
+
+-- An incoming Battle.net invitation must disclose tag sharing even while
+-- the creation selector still says Characters. Keep the owner's full tag.
+p.box:SetText("Later")
+p.box:SetFocus()
+g:Receive(ns.BattlePeer(1,tags[1]),"B1:88-9:I:7-6:11:Friends")
+assert(not p.battle and p.disclosure:IsVisible() and p.box:HasFocus() and p.box:GetText()=="Later")
+assert(row.item.invite.battle and row.detail:GetText():find("Battle.net",1,true) and row.detail:GetText():find(tags[1],1,true))
+c.click(row.primary)
+assert(sent[#sent].to==11 and sent[#sent].packet:match("^B1:.*:A:"))
+ui:SetOption(ns.fields.streamer,true)
+assert(not p:IsVisible() and row.detail:GetText()=="" and not row.primary.hint and p.box:GetText()=="")
+assert(store.drafts[whisper.key]=="unfinished")
+
+-- A renamed account can remove an obsolete record without impersonating
+-- the old tag or sending a leave from a different identity.
+ui:SetOption(ns.fields.streamer,false)
+function BNGetInfo() return 100, "Renamed#9090" end
+ui:GroupChats(battle)
+assert(not g:Current(battle) and p.leave:IsEnabled() and not p.submit:IsVisible())
+local before=#sent
+c.click(p.leave)
+assert(p.transfer:IsVisible() and p.transfer:GetText():find("local"))
+c.click(p.confirmLeave)
+assert(not store.threads[battle.key] and #sent==before)
+print("groupui: network choice, BattleTag disclosure, full-tag picker, invitations and local removal passed")

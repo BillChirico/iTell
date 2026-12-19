@@ -84,6 +84,14 @@ local function battleIdentity(tag)
     if name then return {key="bn:" .. tag:lower(), name=name, tag=tag} end
 end
 
+-- The second result is the signed-in account's public BattleTag. Don't
+-- cache identities across reconnects or use a character name in its place.
+function ns.PlayerBattleTag()
+    if ns.Locked() or not BNGetInfo then return end
+    local ok, _, tag = pcall(BNGetInfo)
+    if ok and not secret(tag) and type(tag)=="string" then return tag end
+end
+
 -- A friend list or a verified whisper can establish the full BattleTag.
 -- A menu label, character name or numeric ID alone cannot.
 function ns.BattlePeer(id, friendTag)
@@ -225,6 +233,13 @@ local function battleRoute(tag, sender)
             end
         end
     end
+end
+
+-- A roster indicator is only a snapshot. Every actual packet goes through
+-- the full friend and game-session lookup again in SendPeerPacket.
+function ns.BattleGroupOnline(tag)
+    if ns.Locked() or secret(tag) or not battleIdentity(tag) or not ns.PeerChannel({tag=tag}) then return false end
+    return battleRoute(tag) ~= nil
 end
 
 function ns.PeerPacket(event, prefix, data, channel, sender)
