@@ -99,6 +99,8 @@ if locale == "esES" or locale == "esMX" then
         ["Retry"]="Reintentar", ["Remove"]="Quitar", ["Invitation removed."]="Invitación retirada.",
         ["Check the member list for delivery."]="Consulta el estado de entrega en la lista de miembros.",
         ["Invitation unconfirmed."]="Invitación sin confirmar.", ["Waiting for the owner…"]="Esperando al propietario…",
+        ["New invitation. Review it before accepting."]="Nueva invitación. Revísala antes de aceptar.",
+        ["Battle.net invites • queued %d • seen %d • verified %d • stored %d • receipts sent %d • confirmed %d"]="Invitaciones de Battle.net • en cola %d • vistas %d • verificadas %d • guardadas %d • acuses enviados %d • confirmadas %d",
         ["Joined group chat."]="Te has unido al chat de grupo.",
         ["The owner can invite members and rename the chat."]="El propietario puede invitar y cambiar el nombre del chat.",
         ["No group chats or invitations yet."]="Aún no hay chats de grupo ni invitaciones.",

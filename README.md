@@ -48,7 +48,7 @@ Keep a named conversation with up to ten players, including yourself. Everyone n
 
 **Upgrading existing groups.** Restart WoW after updating. Log in and out once on each character that has Battle.net groups to import them. If two characters have old copies of the same group, log in first on the one whose history you want to keep. Once a group is shared, older copies cannot replace its history or undo changes.
 
-**Unavailable** in a Battle.net roster means iTell couldn't identify one active WoW Forever session for that friend. Check the BattleTag, friendship and online status, and make sure the friend has just one Forever session open. A reachable session still needs a compatible copy of iTell to receive messages.
+**Unavailable** in a Battle.net roster means iTell couldn't verify an active WoW Forever session for that friend. Check the BattleTag, friendship and online status. For a new invitation, the person you're inviting needs one identifiable Forever session. If the inviter has several sessions open, iTell can reply to the one that sent the invitation. Both players need compatible copies of iTell.
 
 **Changing your BattleTag.** Leave your groups before changing your tag so the other members get the update and ownership can transfer. If you've already changed your tag, **Leave group chat** removes only your local copy. Ask the owner to invite your new tag.
 
@@ -57,7 +57,9 @@ Keep a named conversation with up to ten players, including yourself. Everyone n
 If **Invitation unconfirmed** appears after ten seconds, the group owner has two choices beside the player's name.
 
 - **Retry** sends the same invitation again and restarts the delivery check. If the player already has the invitation, iTell keeps a single prompt.
-- **Remove** cancels the invitation and frees the spot immediately, even if the player is offline. You can invite them again from the contact picker. If their copy of iTell is older or misses the cancellation, they may need to decline the old prompt or let it expire first.
+- **Remove** cancels the invitation and frees the spot immediately, even if the player is offline. You can invite them again from the contact picker. A fresh Battle.net invitation from the same owner replaces an older prompt after a character switch or missed cancellation. The player must accept the new invitation.
+
+**If the invite is missing from `/it groups`**, check that both players are online, out of streamer mode and able to chat. Run `/it debug` on both clients before and after one attempt. The **Battle.net invites** counts reset on reload. **Queued** includes retries. On the recipient, **seen** counts incoming invitation packets, **verified** counts those matched to a friend and game session, **stored** counts new prompts and **receipts sent** counts replies. **Confirmed** on the inviter means a receipt or acceptance matched the active invitation. These counts contain no names, BattleTags, routing IDs or chat text.
 
 **React together.** Right-click a message and choose **React**, or click an existing reaction badge. The number counts people who chose that icon. Hover to see their names. Choose a different icon to change your reaction or click yours again to remove it. Online members with the message and **WoW integration → Whispers → Message reactions** enabled can see changes even when the author is offline. Once the author leaves a Battle.net group, reactions on their messages are read-only to protect their BattleTag.
 
@@ -247,7 +249,7 @@ Use `/it` or `/itell` interchangeably. The ten actions in **Key Bindings → iTe
 | `/it options` or `/it settings` | Open settings |
 | `/it changelog` | Review updates since your last version or browse older releases |
 | `/it reset` | Restore visual defaults and positions, preserving history and privacy choices |
-| `/it debug` | Print event and search counts, search timing where available, session flags and recent error categories without names or message text |
+| `/it debug` | Print Battle.net invitation delivery counts, event and search counts, search timing where available, session flags and recent error categories without names or message text |
 
 ## Settings
 

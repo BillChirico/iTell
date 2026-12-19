@@ -84,7 +84,37 @@ local function unavailable()
 end
 games[2][3] = {isOnline=true, gameAccountID=81, clientProgram="WoW", wowProjectID=18}
 unavailable()
+local invitation = "B1:1-2:I:3-4:11:Dawn"
+local origin, body, session = ns.PeerPacket(bn,prefix,invitation,"WHISPER",80)
+assert(origin and origin.key==hawk.key and body==invitation and session==80,
+    "a Battle.net group invitation has a specific, verifiable sending session")
+assert(not ns.PeerPacket(bn,prefix,invitation,"WHISPER",9))
+assert(not ns.PeerPacket(bn,prefix,invitation,"WHISPER",82))
+assert(not ns.BattleGroupOnline(hawk.tag) and ns.BattleGroupOnline(hawk.tag,80))
+assert(not ns.SendPeerPacket(hawk,invitation) and not ns.SendPeerPacket(hawk,"world",80))
+assert(not ns.SendPeerPacket(hawk,invitation,70) and not ns.SendPeerPacket(hawk,invitation,82))
+assert(ns.SendPeerPacket(hawk,invitation,80) and table.remove(calls)[1]==80)
+games[2][3].gameAccountID=80
+assert(ns.BattleGroupOnline(hawk.tag),"two roster entries for one session are unambiguous")
+games[2][3].gameAccountID=81
+games[2][3].isInCurrentRegion=false
+assert(ns.BattleGroupOnline(hawk.tag) and not ns.PeerPacket(bn,prefix,invitation,"WHISPER",81))
+assert(not ns.SendPeerPacket(hawk,invitation,81))
+game.gameAccountID=82
+assert(not ns.SendPeerPacket(hawk,invitation,80),"do not redirect a reply to a different game session")
+game.gameAccountID=80
 games[2][3] = nil
+-- A partially loaded friends list may contain a valid session on the
+-- account record before the separate game list is available.
+local numGames = C_BattleNet.GetFriendNumGameAccounts
+friends[2].gameAccountInfo=game
+function C_BattleNet.GetFriendNumGameAccounts() return 0 end
+assert(receive(80)==nil and not ns.BattleGroupOnline(hawk.tag))
+assert(ns.PeerPacket(bn,prefix,invitation,"WHISPER",80),"accept the verified sender during a roster refresh")
+assert(ns.SendPeerPacket(hawk,invitation,80) and table.remove(calls)[1]==80)
+assert(not ns.PeerPacket(bn,prefix,invitation,"WHISPER",81) and not ns.SendPeerPacket(hawk,invitation,81))
+friends[2].gameAccountInfo=nil
+C_BattleNet.GetFriendNumGameAccounts=numGames
 for key, value in pairs({isOnline=false, clientProgram="App", gameAccountID=secret, wowProjectID=1}) do
     local previous = game[key]
     game[key] = value

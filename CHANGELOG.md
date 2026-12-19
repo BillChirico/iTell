@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed missing Battle.net group invitations when the inviter has multiple game sessions, the friend list is refreshing or an older invite is still open. Use /it debug to check delivery.
+
 ## v1.23.1 - 2026-12-19
 
 - Group owners can now choose Retry or Remove beside an unconfirmed invitation in Group info for character and Battle.net chats.

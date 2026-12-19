@@ -92,6 +92,8 @@ b.client.event("CHAT_MSG_ADDON",b.prefix,"B"..bogus,"WHISPER",a.name)
 b.client.event("BN_CHAT_MSG_ADDON",b.prefix,"G"..bogus,"WHISPER",a.game)
 b.client.event("BN_CHAT_MSG_ADDON",b.prefix,"B"..bogus,"WHISPER",a.account)
 assert(not next(b.g.invites) and #queue==0)
+assert(b.ns.StatsText():find("seen 1 • verified 0 • stored 0",1,true),
+    "diagnostics must distinguish missing packets from rejected session IDs")
 
 local function invite(p, member)
     assert(a.g:Invite(t,p.tag))
@@ -100,6 +102,83 @@ local function invite(p, member)
     assert(invitation.battle and invitation.owner==a.tag)
     assert(t.room.offers[member].received and not t.room.members[member])
     return invitation
+end
+-- While the separate game list loads, the invite still reaches /it groups
+-- if the verified friend's public account record identifies this exact game.
+do
+    local api = b.env.C_BattleNet
+    local count, info = api.GetFriendNumGameAccounts, api.GetFriendAccountInfo
+    api.GetFriendNumGameAccounts = function() return 0 end
+    api.GetFriendAccountInfo = function(i)
+        local friend = info(i)
+        friend.gameAccountInfo = api.GetFriendGameAccountInfo(i,1)
+        return friend
+    end
+    local pending = invite(b,bk)
+    b.env.SlashCmdList.ITELL("groups")
+    assert(b.ui.groupPanel.rows[1].item.invite==pending)
+    assert(b.g:Decline(pending))
+    flush()
+    api.GetFriendNumGameAccounts, api.GetFriendAccountInfo = count, info
+end
+-- A new invitation after an account-wide switch must replace the old one.
+-- An earlier acceptance, a rival owner and delayed copies cannot confirm it.
+do
+    local old = invite(c,ck)
+    a.ambiguous=true
+    local header = "B1:"..key:sub(7)..":"
+    local cancelID = "9999999999-1"
+    c.client.event("BN_CHAT_MSG_ADDON",c.prefix,header.."X:"..cancelID..":11:","WHISPER",a.game+100)
+    c.client.event("BN_CHAT_MSG_ADDON",c.prefix,header.."I:"..cancelID..":11:Canceled","WHISPER",a.game+100)
+    assert(c.g.invites[key]==old and #queue==0,"a canceled invitation must stay canceled across sessions")
+    a.ambiguous=nil
+    local stats = c.ns.StatsText()
+    assert(stats:find("Battle.net invites",1,true) and stats:find("stored 1",1,true) and stats:find("receipts sent 1",1,true))
+    assert(not stats:find(t.name,1,true) and not stats:find(a.tag,1,true) and not stats:find(old.token,1,true))
+    assert(a.ns.StatsText():find("confirmed 2",1,true))
+    assert(c.g:Accept(old))
+    local accept = table.remove(queue,1)
+    local token = old.token
+    local first = "B1:"..key:sub(7)..":I:"..token..":11:"..t.name
+    c.client.event("BN_CHAT_MSG_ADDON",c.prefix,"B1:"..key:sub(7)..":I:12-345:11:Fake","WHISPER",b.game)
+    assert(c.g.invites[key]==old and #queue==0)
+    logout(a)
+    a.name = "Dusk Vale"
+    login(a,{b,c})
+    t = assert(a.store.threads[key])
+    assert(a.g:Invite(t,c.tag))
+    local pending = t.room.offers[ck]
+    pending.unconfirmed = true
+    c.ambiguous=true
+    table.remove(queue,1)
+    assert(a.g:RetryInvite(t,ck,pending),"manual retry must reach the original session")
+    c.ambiguous=nil
+    deliver(table.remove(queue,1))
+    local fresh = assert(c.g.invites[key])
+    local offer = t.room.offers[ck]
+    assert(fresh.token==offer.token and fresh~=old and not fresh.accepting,
+        "a pending invitation blocked the same owner's new offer after switching characters")
+    deliver(accept)
+    assert(not offer.received and not offer.joining and #queue==1)
+    -- A second session for the same tag did not receive this offer.
+    c.ambiguous=true
+    a.client.event("BN_CHAT_MSG_ADDON",a.prefix,queue[1].data,"WHISPER",c.game+100)
+    assert(not offer.received,"only the invited session can confirm receipt")
+    c.ambiguous=nil
+    c.client.event("BN_CHAT_MSG_ADDON",c.prefix,first,"WHISPER",a.game)
+    assert(c.g.invites[key]==fresh and not c.g:Accept(old) and #queue==1)
+    flush()
+    assert(offer.received and not t.room.members[ck] and not c.store.threads[key])
+    assert(c.g:Decline(fresh))
+    flush()
+end
+-- The recipient sees two Forever clients for the inviter. The incoming
+-- game ID identifies a specific session, even when it is listed second.
+-- A new outbound invitation still needs a unique target.
+a.ambiguous = true
+local lookup = b.env.C_BattleNet.GetFriendGameAccountInfo
+b.env.C_BattleNet.GetFriendGameAccountInfo = function(i,j)
+    return lookup(i,i==1 and 3-j or j)
 end
 assert(c.g:Decline(invite(c,ck)))
 flush()
@@ -115,6 +194,17 @@ for _, thread in ipairs({t,u,v}) do
     assert(thread.room.battle and thread.name=="Moonrise")
     assert(thread.room.members[bk]==b.tag and thread.room.members[ck]==c.tag)
 end
+b.ui:GroupChats(u)
+assert(b.ui.groupPanel.rows[1].detail:GetText()=="Owner","the verified owner session is reachable")
+b.client.event("BN_CHAT_MSG_ADDON",b.prefix,"B1:"..key:sub(7)..":Z:23-41:11:invalid","WHISPER",a.game+100)
+assert(u.room.sessions["bn:wren#1001"]==a.game,"unknown packets cannot redirect a group")
+b.ui:ShowThread(u,true)
+assert(b.ui:SendDraft(u,"Joined"))
+flush()
+assert(t.lines[1].text=="Joined" and not u.lines[1].waiting)
+for _,p in ipairs({a,b,c}) do p.store:Clear(p.store.threads[key]) end
+a.ambiguous = nil
+b.env.C_BattleNet.GetFriendGameAccountInfo = lookup
 
 -- Two rooms with the same title and overlapping participants stay separate.
 do

@@ -13,7 +13,10 @@ function ns.StatsText()
     local totals = ns.L("events %d • skipped %d • ignored %d • duplicates %d • incoming %d • echoes %d • submitted %d • failed %d • delayed %d • filter errors %d • alerts %d • reminders %d"):format(
         stats.events, stats.skipped, stats.ignored, stats.repeats, stats.received, stats.echoes,
         stats.submitted, stats.failed, stats.delayed, stats.filterErrors, stats.alerts, stats.reminders)
-    return totals .. (#errors > 0 and "\n" .. table.concat(errors, " • ") or "")
+    local invites = ns.battleInvites
+    local groups = ns.L("Battle.net invites • queued %d • seen %d • verified %d • stored %d • receipts sent %d • confirmed %d"):format(
+        invites.queued, invites.seen, invites.verified, invites.stored, invites.receipts, invites.confirmed)
+    return totals .. "\n" .. groups .. (#errors > 0 and "\n" .. table.concat(errors, " • ") or "")
 end
 
 -- Echo bookkeeping stays local to this login. Match exact text and identity
@@ -391,10 +394,10 @@ events:SetScript("OnEvent", function(frame, event, ...)
     elseif event == "PLAYER_REGEN_DISABLED" then
         ns.ui:ApplyAlerts()
     elseif event == "CHAT_MSG_ADDON" or event == "BN_CHAT_MSG_ADDON" then
-        local peer, data = ns.PeerPacket(event, ...)
+        local peer, data, session = ns.PeerPacket(event, ...)
         if not peer then return end
         local kind = data:sub(1,3)
-        if kind == "G1:" or kind == "B1:" then ns.groupChats:Receive(peer, data)
+        if kind == "G1:" or kind == "B1:" then ns.groupChats:Receive(peer, data, session)
         elseif kind == "T1:" then ns.ReceiveTyping(peer, data)
         else ns.ReceiveReaction(peer, data) end
     elseif event:find("^CHAT_MSG_") then

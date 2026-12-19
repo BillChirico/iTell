@@ -1,6 +1,7 @@
 local _, ns = ...
 local G = {invites={}}
 ns.groupChats = G
+local counters = ns.battleInvites
 
 -- Permanent rooms are independent of a party, a contact folder and the
 -- sender's open tabs. Only the current owner can add members or rename a room.
@@ -73,11 +74,17 @@ function G:Packet(key, peer, op, id, body)
     local header = (battle and "B1:" or "G1:") .. key:sub(7) .. ":" .. op .. ":" .. id .. ":"
     local parts = math.max(1, math.ceil(#body/chunk))
     if parts > 5 then return end
+    local preferred = t and t.room.sessions and t.room.sessions[peer.key]
+    local session = peer.session
     for i=1,parts do
         local data = header .. i .. parts .. ":" .. body:sub((i-1)*chunk+1,i*chunk)
-        if not ns.SendPeerPacket(peer, data) then return end
+        local sent, route = ns.SendPeerPacket(peer, data, session, preferred)
+        if not sent then return end
+        session = route
     end
-    return true
+    if battle and op=="I" then counters.queued = counters.queued + 1 end
+    if battle and op=="N" then counters.receipts = counters.receipts + 1 end
+    return true, session
 end
 
 function G:Others(t, fn)
@@ -148,14 +155,17 @@ end
 local inviteLifetime = 120
 local function sendInvitation(t, peer, previous)
     local room = t.room
-    if room.battle and not ns.BattleGroupOnline(peer.tag) then
+    peer.session = previous and previous.session
+    if room.battle and not ns.BattleGroupOnline(peer.tag,peer.session) then
         return nil, "Choose a Battle.net friend playing WoW Forever."
     end
     -- A recipient who already has the invitation recognizes its token and
     -- original title. Replace the local timers only after a successful send.
     local offer = {token=previous and previous.token or G:Token(), title=previous and previous.title or t.name}
     local sent = time()
-    if not G:Packet(t.key,peer,"I",offer.token,offer.title) then return nil, failed end
+    local ok, session = G:Packet(t.key,peer,"I",offer.token,offer.title)
+    if not ok then return nil, failed end
+    offer.session, peer.session = session, session
     room.offers = room.offers or {}
     room.offers[peer.key], room.pending[peer.key] = offer, peer.name
     -- A queued whisper is not a receipt. Retry just the original invitation,
@@ -214,6 +224,7 @@ function G:CancelInvite(t, key, offer)
     if not peer then return nil, unavailable end
     -- Free the seat even if the peer is offline. Late replies have no offer.
     t.room.offers[key], t.room.pending[key] = nil, nil
+    peer.session = offer.session
     self:Packet(t.key,peer,"X",offer.token)
     refresh()
     return true
@@ -224,6 +235,7 @@ local function respond(invite, accept)
         return nil, unavailable
     end
     local peer = ns.GroupPeer(invite.owner, invite.battle)
+    peer.session = invite.session
     local ok = G:Packet(invite.key, peer, accept and "A" or "D", invite.token)
     if accept then
         if not ok then return nil, failed end
@@ -250,7 +262,7 @@ function G:Decline(invite) return respond(invite,false) end
 -- A delayed copy after decline or cancellation must not reopen an invite.
 local recentInvites = {}
 local function rememberInvitation(key, peer, id)
-    local identity = key..":"..peer.key..":"..id
+    local identity = key..":"..peer.key..":"..id..":"..(peer.session or "")
     for _, seen in ipairs(recentInvites) do if seen == identity then return false end end
     if #recentInvites == 64 then table.remove(recentInvites,1) end
     recentInvites[#recentInvites+1] = identity
@@ -262,16 +274,23 @@ local function invitation(key, peer, id, name)
     if not name then return end
     local current = G.invites[key]
     if current then
-        if current.token == id and current.name == name and current.ownerKey == peer.key then
+        if current.ownerKey ~= peer.key then return end
+        if current.token == id then
+            if current.name ~= name or current.session ~= peer.session then return end
             -- Extend the same prompt without another notification or timer.
             current.extendedUntil = time() + inviteLifetime
             G:Packet(key,peer,"N",id)
+            return
         end
-        return
-    end
-    if count(G.invites) >= 20 or not rememberInvitation(key,peer,id) then return end
-    local invite = {key=key, owner=peer.name, ownerKey=peer.key, name=name, token=id, battle=peer.tag and true or nil}
+        -- Switching characters discards the owner's pending offers. A fresh
+        -- token replaces the prompt and requires a new explicit acceptance.
+        if not current.battle or tonumber(id:match("^%d+")) < tonumber(current.token:match("^%d+")) then return end
+    elseif count(G.invites) >= 20 then return end
+    if not rememberInvitation(key,peer,id) then return end
+    local invite = {key=key, owner=peer.name, ownerKey=peer.key, name=name, token=id,
+        battle=peer.tag and true or nil, session=peer.session}
     G.invites[key] = invite
+    if invite.battle then counters.stored = counters.stored + 1 end
     local function expire()
         if G.invites[key] ~= invite then return end
         local remaining = (invite.extendedUntil or 0) - time()
@@ -284,14 +303,25 @@ local function invitation(key, peer, id, name)
     refresh(nil,invite)
 end
 
+-- Keep routing hints on the live room only. They are never part of its
+-- saved roster and the transport rechecks the friend and session every time.
+local function rememberSession(t, peer)
+    if not peer.session then return end
+    t.room.sessions = t.room.sessions or {}
+    t.room.sessions[peer.key] = peer.session
+end
+
 -- Accepting asks the owner for a proposed roster. Commit the new member
 -- only on J, after that roster reached the intended player. An unanswered
 -- or interrupted invitation never permanently consumes a seat.
 local function response(t, peer, id, op)
     local room = t.room
     local offer = room.offers and room.offers[peer.key]
-    if not offer or offer.token ~= id or not G:IsOwner(t) then return end
+    if not offer or offer.token ~= id or offer.session ~= peer.session or not G:IsOwner(t) then return end
     -- N confirms storage only. A is also proof of receipt on older clients.
+    if room.battle and not offer.received and (op=="N" or op=="A") then
+        counters.confirmed = counters.confirmed + 1
+    end
     if op=="N" then
         if not offer.received then
             offer.received, offer.unconfirmed = true, nil
@@ -309,6 +339,7 @@ local function response(t, peer, id, op)
     room.offers[peer.key], room.pending[peer.key] = nil, nil
     if op=="J" and count(room.members) < 10 then
         room.members[peer.key], room.departed[peer.key] = peer.name, nil
+        rememberSession(t,peer)
         publish(t)
     else
         refresh()
@@ -337,7 +368,10 @@ local function applyRoster(t, key, peer, id, data, me)
     if not members[me.key] then return end
     if t then
         for k in pairs(t.room.members) do
-            if not members[k] then departed[k]=rev end
+            if not members[k] then
+                departed[k]=rev
+                if t.room.sessions then t.room.sessions[k]=nil end
+            end
         end
         for k in pairs(members) do departed[k]=nil end
         t.room.owner, t.room.members, t.room.revision, t.name = members[peer.key], members, rev, ns.ValidGroupName(title)
@@ -345,6 +379,7 @@ local function applyRoster(t, key, peer, id, data, me)
         if not G:Packet(key,peer,"J",id) then return end
         t = ns.store:OpenGroup(key,title,{members=members,owner=peer.name,revision=rev,battle=battle})
         if not t then return end
+        rememberSession(t,peer)
         G.invites[key] = nil
         ns.store:Departures(battle)[departureKey(key,battle)] = nil
         C_Timer.After(3,function()
@@ -360,6 +395,7 @@ local function remove(t, peer)
     local r = t.room
     local ownerLeft = r.members[peer.key] == r.owner
     r.departed[peer.key], r.members[peer.key] = r.revision, nil
+    if r.sessions then r.sessions[peer.key]=nil end
     for _,line in ipairs(t.lines) do
         if line.waiting then line.waiting[peer.key]=nil end
     end
@@ -414,7 +450,7 @@ local function assemble(key, peer, op, id, i, n, data)
     return table.concat(entry)
 end
 
-function G:Receive(peer, packet)
+function G:Receive(peer, packet, session)
     local battle = peer.tag and true or nil
     if packet:sub(1,3) ~= (battle and "B1:" or "G1:") then return end
     -- PeerPacket has verified the sender. Use the full BattleTag for group
@@ -422,6 +458,7 @@ function G:Receive(peer, packet)
     local me, sender = availablePlayer(battle), ns.GroupPeer(peer.tag or peer.name, battle)
     if not me or not sender or sender.key ~= peer.key or ignored(sender) or sender.key==me.key then return end
     peer = sender
+    peer.session = session
     local group, op, id, i, n, data = packet:match("^[BG]1:([%d%-]+):(%u):([%d%-]+):([1-5])([1-5]):(.*)$")
     if not ns.ValidGroupID(group) or not ns.ValidGroupID(id) or i>n or #data>chunk then return end
     local key = "group:"..group
@@ -433,7 +470,7 @@ function G:Receive(peer, packet)
         if op=="X" and n=="1" and data=="" then
             -- Cancellation can arrive before the original invitation.
             rememberInvitation(key,peer,id)
-            if invite and invite.ownerKey==peer.key and invite.token==id then
+            if invite and invite.ownerKey==peer.key and invite.token==id and invite.session==session then
                 self.invites[key] = nil
                 refresh()
             end
@@ -443,7 +480,7 @@ function G:Receive(peer, packet)
             return self:Packet(key,peer,"L",id,data)
         end
         if not (op=="S" and invite and invite.accepting and invite.token==id
-            and invite.ownerKey==peer.key) then return end
+            and invite.ownerKey==peer.key and invite.session==session) then return end
     elseif not t.room.members[me.key] then return
     elseif op=="N" or op=="A" or op=="D" or op=="J" then
         if n=="1" and data=="" then return response(t,peer,id,op) end
@@ -465,7 +502,8 @@ function G:Receive(peer, packet)
     end
     if op=="Q" or op=="P" then
         local rev = tonumber(data)
-        if not rev then return end
+        if not rev or rev < 1 or rev >= 1e9 or rev % 1 ~= 0 then return end
+        rememberSession(t,peer)
         if self:IsOwner(t) and rev<t.room.revision then roster(t,peer)
         elseif t.room.members[peer.key]==t.room.owner and rev>t.room.revision then
             self:Packet(key,peer,"Q",id,tostring(t.room.revision))

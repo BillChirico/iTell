@@ -56,7 +56,8 @@ local function entries(ui, t)
         for key, name in pairs(t.room.members) do
             local owner = name == t.room.owner
             local detail = ns.L(owner and "Owner" or "Member")
-            if t.room.battle and (not me or me.key~=key) and not ns.BattleGroupOnline(name) then
+            local session = t.room.sessions and t.room.sessions[key]
+            if t.room.battle and (not me or me.key~=key) and not ns.BattleGroupOnline(name,session) then
                 detail = detail .. " • " .. ns.L("Unavailable")
             end
             list[#list+1] = {key=key, name=name, rank=owner and 1 or 2, detail=detail}
@@ -208,6 +209,7 @@ function UI:RefreshGroupChats(newInvite)
             if p.waiting and (g.invites[p.waiting.key] ~= p.waiting or not p.waiting.accepting) then
                 local key = p.waiting.key
                 status(self,self.store.threads[key] and "Joined group chat."
+                    or g.invites[key] and g.invites[key] ~= p.waiting and "New invitation. Review it before accepting."
                     or g.invites[key] == p.waiting and "Invitation unconfirmed." or "Invitation removed.")
                 p.waiting = nil
             end

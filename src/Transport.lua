@@ -195,36 +195,47 @@ function ns.PeerChannel(peer)
     return channels.CHAT_MSG_ADDON and C_ChatInfo and C_ChatInfo.SendAddonMessage
 end
 
--- Battle.net add-on packets address a game session. A regular whisper
--- addresses an account, so we can't pick between two active WoW sessions.
-local function gameSession(index)
+-- A new conversation needs a unique session. A Battle.net group can also
+-- use the exact session that previously spoke for this member in this room.
+local function gameSession(index, preferred, primary)
     local count = read(C_BattleNet.GetFriendNumGameAccounts, index)
-    if not validID(count) then return end
-    local id
-    for slot = 1, count do
-        local game = read(C_BattleNet.GetFriendGameAccountInfo, index, slot)
-        if type(game) ~= "table" or secret(game.isOnline) or secret(game.clientProgram)
-            or secret(game.wowProjectID) then return end
-        if game.isOnline == true and game.clientProgram == (BNET_CLIENT_WOW or "WoW")
+    -- During a roster refresh the friend's primary game can be available
+    -- before the list. Only use it to verify a specific known game ID.
+    local listed = validID(count)
+    if not listed and not preferred then return end
+    local id, uncertain
+    for slot = 1, listed and count or 1 do
+        local game = primary
+        if listed then game = read(C_BattleNet.GetFriendGameAccountInfo, index, slot) end
+        if secret(game) or type(game) ~= "table" or secret(game.isOnline) or secret(game.clientProgram)
+            or secret(game.wowProjectID) or secret(game.isInCurrentRegion) then
+            uncertain = true
+        elseif game.isOnline == true and game.clientProgram == (BNET_CLIENT_WOW or "WoW")
+            and game.isInCurrentRegion ~= false
             and (not game.wowProjectID or game.wowProjectID == (WOW_PROJECT_CAMELOT or 18)) then
-            if id or not validID(game.gameAccountID) then return end
-            id = game.gameAccountID
+            if not validID(game.gameAccountID) then
+                uncertain = true
+            else
+                if game.gameAccountID == preferred then return preferred end
+                if id and id ~= game.gameAccountID then uncertain = true end
+                id = game.gameAccountID
+            end
         end
     end
-    return id
+    if listed and not uncertain then return id end
 end
 
 -- Try the last roster position first, rechecking both IDs on every use.
 -- Receiving an add-on packet never changes the route for ordinary whispers.
 local lastFriend = 1
-local function battleRoute(tag, sender)
+local function battleRoute(tag, sender, preferred)
     local count = read(BNGetNumFriends)
     if not C_BattleNet or not validID(count) then return end
     for offset = 0, count-1 do
         local index = (lastFriend-1 + offset) % count + 1
         local info = read(C_BattleNet.GetFriendAccountInfo, index)
         if type(info) == "table" and not secret(info.battleTag) and (not tag or info.battleTag == tag) then
-            local id = gameSession(index)
+            local id = gameSession(index, preferred, info.gameAccountInfo)
             if id and (not sender or id == sender) then
                 local peer = battleIdentity(info.battleTag)
                 if not peer or accountTag(info.bnetAccountID) ~= peer.tag then return end
@@ -237,28 +248,43 @@ end
 
 -- A roster indicator is only a snapshot. Every actual packet goes through
 -- the full friend and game-session lookup again in SendPeerPacket.
-function ns.BattleGroupOnline(tag)
-    if ns.Locked() or secret(tag) or not battleIdentity(tag) or not ns.PeerChannel({tag=tag}) then return false end
-    return battleRoute(tag) ~= nil
+function ns.BattleGroupOnline(tag, preferred)
+    if ns.Locked() or secret(tag) or secret(preferred) or not battleIdentity(tag) or not ns.PeerChannel({tag=tag}) then return false end
+    return battleRoute(tag, nil, preferred) ~= nil
 end
+
+-- Session diagnostics count only public invitation traffic, never identities.
+local invites = {queued=0, seen=0, verified=0, stored=0, receipts=0, confirmed=0}
+ns.battleInvites = invites
 
 function ns.PeerPacket(event, prefix, data, channel, sender)
     if secret(prefix) or prefix ~= peerPrefix or not channels[event] or secret(channel)
         or channel ~= "WHISPER" or not packet(data) or ns.Locked() then return end
-    local peer
+    local invitation = event=="BN_CHAT_MSG_ADDON" and data:match("^B1:[%d%-]+:I:")
+    if invitation then invites.seen = invites.seen + 1 end
+    local peer, session
     if event == "CHAT_MSG_ADDON" then peer = ns.Character(sender)
-    elseif validID(sender) then peer = battleRoute(nil, sender) end
-    if peer then return peer, data end
+    elseif validID(sender) then
+        if data:sub(1,3) == "B1:" then session = sender end
+        peer = battleRoute(nil, sender, session)
+    end
+    if peer and invitation then invites.verified = invites.verified + 1 end
+    if peer then return peer, data, session end
 end
 
-function ns.SendPeerPacket(peer, data)
+function ns.SendPeerPacket(peer, data, session, preferred)
     if not packet(data) or ns.Locked() or secret(peer) or type(peer) ~= "table"
         or secret(peer.key) or secret(peer.tag) then return end
-    local send, result = ns.PeerChannel(peer)
+    local send, result, route = ns.PeerChannel(peer)
     if not send then return end
     if peer.tag then
-        local target, id = battleRoute(peer.tag)
+        -- Direct replies must go back to the exact sender. For a new group
+        -- send, a room hint can disambiguate only currently verified sessions.
+        if secret(session) or secret(preferred) then return end
+        if (session or preferred) and data:sub(1,3) ~= "B1:" then return end
+        local target, id = battleRoute(peer.tag, session, session or preferred)
         if not target or target.key ~= peer.key then return end
+        if data:sub(1,3) == "B1:" then route = id end
         result = read(send, id, peerPrefix, data)
     else
         local target = ns.Character(peer.name)
@@ -266,5 +292,5 @@ function ns.SendPeerPacket(peer, data)
         result = read(send, peerPrefix, data, "WHISPER", target.name)
     end
     -- Success means queued for submission. A send failure is never retried as chat.
-    if result == 0 or result == true then return true end
+    if result == 0 or result == true then return true, route end
 end
