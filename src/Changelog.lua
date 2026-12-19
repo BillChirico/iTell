@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.23.4", date="2026-12-19", changes={
+        "Explore iTell’s redesigned listing with a feature table, a group chat screenshot and an animated sidebar conversation.",
+    }},
     {version="1.23.3", date="2026-12-19", changes={
         "The add-on listing now explains how to use /it groups to start character and Battle.net group chats, invite friends and share reactions.",
     }},

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.23.4 - 2026-12-19
+
 - Explore iTell’s redesigned listing with a feature table, a group chat screenshot and an animated sidebar conversation.
 
 ## v1.23.3 - 2026-12-19
