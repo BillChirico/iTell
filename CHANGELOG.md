@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.23.3 - 2026-12-19
+
 - The add-on listing now explains how to use /it groups to start character and Battle.net group chats, invite friends and share reactions.
 
 ## v1.23.2 - 2026-12-19

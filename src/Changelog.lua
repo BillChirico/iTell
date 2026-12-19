@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.23.3", date="2026-12-19", changes={
+        "The add-on listing now explains how to use /it groups to start character and Battle.net group chats, invite friends and share reactions.",
+    }},
     {version="1.23.2", date="2026-12-19", changes={
         "Fixed missing Battle.net group invitations when the inviter has multiple game sessions, the friend list is refreshing or an older invite is still open. Use /it debug to check delivery.",
     }},
