@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.23.0 - 2026-12-19
+
 - Battle.net groups and saved messages now follow you across characters. Restart WoW, log in and out once on each character with existing groups, then use /it groups on any character.
 
 ## v1.22.0 - 2026-12-19
