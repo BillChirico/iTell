@@ -12,18 +12,7 @@ Use `/it groups` to keep up to **10 players**, including you, chatting after the
 
 **Character groups** stay on one character. **Battle.net groups** and their saved history follow your alts on the same account and installation. Battle.net members see full BattleTags and should all be friends.
 
-## Features at a glance
-
-| Feature | What you can do |
-| --- | --- |
-| **Chats** | Pin favorites and organize chats in folders. |
-| **Layout** | Try the sidebar, tabs, pop-outs or compact mode. |
-| **Replies** | Quote text, link gear, split drafts and save up to 24 quick replies. |
-| **History** | Star messages, filter by date or find items with `/it links`. |
-| **Alerts** | Reply from a pop-up or set a reminder for after combat. |
-| **Focus** | Highlight keywords, set quiet hours and screen new senders. |
-| **Style** | Preview 27 themes, adjust fonts and save profiles in `/it options`. |
-| **Privacy** | Mask names in streamer mode or pause saving with `/it private`. |
+![Features at a glance. Group chats — Use /it groups to keep up to 10 players together after the party ends. Reactions — Choose from seven reactions in whispers and group chats. Typing indicators — See when a friend is typing a whisper. Drafts stay private. Chats — Pin favorites and organize chats in folders. Layout — Try the sidebar, tabs, pop-outs or compact mode. Replies — Quote text, link gear, split drafts and save up to 24 quick replies. History — Star messages, filter by date or find items with /it links. Alerts — Reply from a pop-up or set a reminder for after combat. Focus — Highlight keywords, set quiet hours and screen new senders. Style — Preview 27 themes, adjust fonts and save profiles in /it options. Privacy — Mask names in streamer mode or pause saving with /it private.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/features.png)
 
 ## Shared reactions and typing indicators
 
