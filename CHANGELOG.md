@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.20.1 - 2026-12-19
+
 - Group chat invitations now show a clickable alert even when iTell is minimized. Open the bell or /it groups to review invitations. Group owners can check delivery in Group info.
 
 ## v1.20.0 - 2026-12-18

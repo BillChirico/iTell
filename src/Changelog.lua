@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.20.1", date="2026-12-19", changes={
+        "Group chat invitations now show a clickable alert even when iTell is minimized. Open the bell or /it groups to review invitations. Group owners can check delivery in Group info.",
+    }},
     {version="1.20.0", date="2026-12-18", changes={
         "Restart WoW and open Group chats from the pencil or /it groups. Create a permanent chat for up to ten iTell characters, invite friends, see shared reactions and leave from Group info. Messages are live and independent of WoW parties.",
     }},
