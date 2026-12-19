@@ -4,15 +4,29 @@ local function count(n)
     return n > 99 and "99+" or tostring(n)
 end
 
+-- Fade only the halo so the number and the launcher's idle opacity stay steady.
+local function pulseBadge(badge, elapsed)
+    badge.phase = (badge.phase + elapsed / 1.6) % 1
+    badge.halo:SetAlpha(.45 + .4 * math.cos(2 * math.pi * badge.phase))
+end
+
 function UI:Badges()
     local n = self.store:Unread()
     self:UpdateStrip(n)
-    if n > (self.previousUnread or 0) and self.opts.pulse then self:Animate(self.launcher) end
-    self.previousUnread=n
     local mode = self.opts.launcher
     local minimized = not self.frame:IsShown()
     self.launcher:SetShown(mode == "always" or (minimized and (mode == "minimized" or mode == "unread" and n > 0)))
-    self.launchBadge:SetShown(n > 0)
+    local badge = self.launchBadge
+    badge:SetShown(n > 0)
+    local pulse = n > 0 and self.launcher:IsShown() and self.opts.pulse and self.opts.motion
+    if badge.halo:IsShown() ~= pulse then
+        badge.halo:SetShown(pulse)
+        badge:SetScript("OnUpdate", pulse and pulseBadge or nil)
+        if pulse then
+            badge.phase = 0
+            pulseBadge(badge, 0)
+        end
+    end
     if GameTooltip and GameTooltip.IsShown and GameTooltip:IsShown() and GameTooltip.IsOwned then
         for _,button in ipairs({self.launcher,self.launchBadge}) do
             if GameTooltip:IsOwned(button) then
@@ -400,7 +414,13 @@ function UI:BuildHeader()
     self:Movable(self.launcher, "launcher", self.launcher)
     self.launchBadge = self:Button(self.launcher, 27, -5, 29, 20, "", launch)
     self.launchBadge:RegisterForClicks("LeftButtonUp", "MiddleButtonUp", "RightButtonUp")
-    self:Style(self.launchBadge, "panel", "text")
+    local halo = self:Icon(self.launchBadge, -7, -7, 34, "Round", "launchBadge")
+    halo:SetWidth(43)
+    halo:SetDrawLayer("BACKGROUND", -2)
+    halo:Hide()
+    self.launchBadge.halo = halo
+    local rim = self:Round(self.launchBadge, -1, -1, 31, 22, 10, "white")
+    for _, part in ipairs(rim.parts) do part:SetDrawLayer("BACKGROUND", -1) end
     self.launchStar=self:Icon(self.launcher,0,0,16,"Sparkles","ink")
     self.launchStar:SetDrawLayer("OVERLAY")
     for _,button in ipairs({self.launcher,self.launchBadge}) do

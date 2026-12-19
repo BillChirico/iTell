@@ -40,6 +40,7 @@ if locale == "esES" or locale == "esMX" then
         ["A private session preserves your saved history."]="Una sesión privada conserva el historial guardado.",
         ["Undo message deletion"]="Restaurar mensaje borrado", ["Saved font unavailable"]="Fuente no disponible",
         ["Preview unread on hover"]="Vista previa al señalar", ["Badge corner"]="Esquina del contador",
+        ["Pulse unread badge"]="Animar contador de no leídos",
         ["Badge counts"]="Mostrar cantidad de", ["Idle button opacity"]="Opacidad del botón en reposo",
         ["Highlight unread favorites"]="Resaltar favoritos sin leer", ["Button movement"]="Movimiento del botón",
         ["Launcher"]="Botón flotante", ["Schedule"]="Horario", ["Stacking"]="Orden",

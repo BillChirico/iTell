@@ -4,12 +4,12 @@ local function load()
     ChatFontNormal:SetFont("Fonts/narrow.ttf", 13)
     local ns = c.load()
     c.event("ADDON_LOADED", addon)
-    return c, ns.ui, ns.store
+    return c, ns.ui, ns.store, ns.fields
 end
 
--- Load the options of a character from v1.0.0.
-iTellDB = {options={opacity=96, font=16, sound="bell", popup="always"}}
-local c, ui, store = load()
+-- Load a character with older saved defaults.
+iTellDB = {options={opacity=96, font=16, sound="bell", popup="always", pulse=false}}
+local c, ui, store, fields = load()
 local click = c.click
 assert(store.options.opacity == 95 and store.options.font == 16 and store.options.sound == "bell")
 assert(store.options.popup == "always")
@@ -34,11 +34,44 @@ assert(not ui.frame:IsShown() and ui.launcher:IsVisible())
 click(ui.launcher)
 assert(ui.frame:IsShown() and ui.launcher:IsVisible())
 c.event("CHAT_MSG_WHISPER", "Hey", "Mira Vale")
-assert(ui.launchBadge:IsVisible())
+local badge = ui.launchBadge
+assert(badge:IsVisible() and badge.caption:GetText() == "1")
+local r, g, b = unpack(badge.fill.parts[1]._color)
+assert(r > .8 and g < .3 and b < .3, "the floating unread count should stand out in red")
+assert(ui:Hex(badge.caption.iTellRole) == "ffffff" and ui:Hex(ui.unread.fill.iTellRole) == "007AFF",
+    "keep white digits on the floating badge and the theme accent in the toolbar")
+local halo = badge.halo
+assert(halo and halo:IsVisible(), "enable the unread pulse on upgrade from the old one-shot flash")
+local bright = halo:GetAlpha()
+c.update(.8)
+local dim = halo:GetAlpha()
+ui:UpdateTabs()
+c.update(.8)
+assert(dim < bright and halo:GetAlpha() > dim, "the halo should keep pulsing while unread")
+assert(badge:GetAlpha() == 1 and badge.caption:GetAlpha() == 1 and ui.launcher:GetAlpha() == 1,
+    "the number and button should stay steady")
+ui:SetOption(fields.badge, "Amber")
+assert(ui:Hex(badge.fill.iTellRole) == "ffc35b" and ui:Hex(badge.caption.iTellRole) == "111317")
+ui:SetOption(fields.badge, "Theme")
+ui:SetOption(fields.highContrast, true)
+assert(ui:Hex(badge.fill.iTellRole) == "ffeb68" and ui:Hex(badge.caption.iTellRole) == "000000")
+ui:SetOption(fields.highContrast, false)
+ui:SetOption(fields.motion, false)
+assert(badge:IsVisible() and not halo:IsVisible(), "disabling animations leaves a static count")
+ui:SetOption(fields.motion, true)
+ui:SetOption(fields.launcher, "off")
+assert(not halo:IsShown(), "stop the pulse while the launcher is hidden")
+ui:SetOption(fields.launcher, "always")
+assert(halo:IsVisible(), "resume an existing unread pulse when the launcher returns")
 click(ui.launchBadge, "RightButton")
 assert(ui.settings:IsVisible() and store:Unread() == 1, "right-clicking the unread count must not read a whisper")
+click(control("pulse").switch)
+assert(badge:IsVisible() and not halo:IsVisible(), "the launcher switch disables just the pulse")
+click(control("pulse").switch)
+assert(halo:IsVisible())
 click(ui.launchBadge)
 assert(ui.input:IsVisible() and not ui.launchBadge:IsVisible() and ui.launcher:IsVisible())
+assert(not halo:IsShown(), "stop the pulse after reading the last message")
 ui.input:SetText("unsent")
 click(ui.launcher, "RightButton")
 assert(ui.settings:IsVisible(), "right-click the launcher in chat to open settings")
@@ -76,8 +109,10 @@ for _, font in ipairs(fonts) do
     assert(select(2, ui.input:GetFont()) == 16, "changing the font must preserve text size")
 end
 c.choose(typeface, "Liberation Sans")
+ui:SetOption(fields.pulse, false)
 c.event("PLAYER_LOGOUT")
 c, ui, store = load()
+assert(not store.options.pulse, "keep an opt-out after reload")
 assert(ui.launcher:IsVisible() and store.options.opacity == 85)
 c.click(ui.launcher)
 assert(ui.input:GetFont() == liberation and ui.bubbles[1].body:GetFont() == liberation)
@@ -121,4 +156,4 @@ assert(ns.ui.title:GetFont() == STANDARD_TEXT_FONT)
 ready = true
 late.event("CHAT_MSG_WHISPER", "Hello", "Sky Ash")
 assert(ns.ui.frame:IsVisible() and ns.ui.input:GetFont() == regular and ns.ui.bubbles[1].body:GetText() == "Hello")
-print("appearance: migration, launcher modes, built-in fonts, message sizes, opacity, reload and reset passed")
+print("appearance: migration, launcher modes, unread badge and pulse, fonts, message sizes, opacity, reload and reset passed")

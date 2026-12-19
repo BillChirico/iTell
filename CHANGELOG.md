@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The floating button now shows a red unread count with a pulsing halo by default. Turn off Pulse unread badge under Window & layout → Launcher for a steady count.
+
 ## v1.21.0 - 2026-12-19
 
 - Open /it groups and choose Battle.net to create a permanent chat with up to ten iTell players. Members see full BattleTags. Everyone should be Battle.net friends with each other to exchange messages and reactions.

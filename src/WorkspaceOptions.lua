@@ -11,7 +11,7 @@ ns.RegisterGroup({ "Layout",
 })
 ns.RegisterGroup({ "Shortcuts",
     { "followChat", "Follow WoW chat sends", {"always","open","never"}, {"Always","When open","Never"} },
-    { "pulse", "Pulse on new whispers", {false,true} },
+    { "pulse", "Pulse unread badge", {true,false} },
     { "navigation", "Arrow key navigation", {true,false} },
     { "nameClick", "Open from player links", { "off", "alt", "ctrl", "shift" },
         { "Off", "Alt-click", "Ctrl-click", "Shift-click" } },

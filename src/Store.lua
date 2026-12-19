@@ -291,6 +291,10 @@ function ns.NewStore(db)
         db.options.focus = nil
         db.focusMigrated = true
     end
+    if db.pulseMigrated ~= true then
+        db.options.pulse = nil
+        db.pulseMigrated = true
+    end
     db.launcher, db.window = position(db.launcher), position(db.window)
     for i=0,4 do db["popout"..i] = position(db["popout"..i]) end
     local self = setmetatable({

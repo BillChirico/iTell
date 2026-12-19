@@ -683,6 +683,10 @@ end
 function UI:LauncherLook()
     self:LauncherTexture(self.launcher.icon)
     self.launchBorder:SetShown(self.opts.launchRing)
+    local red = self.opts.badge == "Theme" and not self.opts.highContrast
+    local fill = red and "launchBadge" or "badge"
+    self:Style(self.launchBadge, fill, red and "white" or "badgeText")
+    self:Color(self.launchBadge.halo, fill)
     local corner=self.opts.badgeCorner
     local left=corner:find("LEFT",1,true)
     local top=corner:find("TOP",1,true)

@@ -223,7 +223,7 @@ local themes = {
     ["Catppuccin"] = {accent="7348a0", ink="cba6f7", base="1e1e2e", panel="313244", active="48375a"},
     ["WoW Classic"] = {accent="8b571c", ink="ffd271", base="1f160e", panel="3b2c20", active="50351a"},
 }
-local neutrals = {white="ffffff", text="f2f4fa", soft="a4adbe", edge="343841", red="ff9292",
+local neutrals = {white="ffffff", text="f2f4fa", soft="a4adbe", edge="343841", red="ff9292", launchBadge="df2439",
     incoming="ffffff", outgoing="ffffff", shadow="000000"}
 local palette = {White="ffffff", Charcoal="25282f", Blue="007aff", Sky="62c1ff", Teal="008580",
     Green="128552", Amber="ffc35b", Rose="d4517d", Purple="9a42cf", Black="000000"}
