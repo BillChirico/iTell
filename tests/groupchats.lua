@@ -6,9 +6,7 @@ local function player(name, db)
     p._G = p
     function p.loadfile(path) return setfenv(assert(loadfile(path)), p) end
     p.c = p.loadfile("tests/client.lua")()
-    p.print = function(title, message)
-        assert(title=="iTell" and message=="Group chat invitation. Type /it groups to review.")
-    end
+    p.print = function() end
     p.time = function() return now end
     p.GetServerTime, p.GetTime = p.time, p.time
     p.UnitIsPlayer = function(unit) return unit=="player" end
@@ -63,6 +61,107 @@ local function flush(reverse)
     end
     return sent
 end
+
+-- Delivery of the invitation and accepting it are separate. The queue can
+-- lose the first invitation or its receipt before either player clicks.
+do
+    local owner, guest = player("Aspen Lake"), player("Piper West")
+    local t = assert(owner.g:Create("The watch"))
+    local key, who = t.key, "wow:piper west"
+    local notices, render = {}, guest.ui.RefreshGroupChats
+    function guest.ui:RefreshGroupChats(invite)
+        if invite then notices[#notices+1] = invite end
+        return render(self,invite)
+    end
+    local function take(op)
+        local packet = assert(table.remove(network,1),"missing "..op)
+        assert(packet.data:find(":"..op..":",1,true) and #network==0)
+        return packet
+    end
+    assert(owner.g:Invite(t,guest.name))
+    local first = take("I")
+    advance(3)
+    local retry = take("I")
+    assert(retry.to==first.to and retry.data==first.data)
+    deliver(retry)
+    local receipt = take("N")
+    local invite = assert(guest.g.invites[key])
+    assert(notices[1]==invite and not guest.store.threads[key])
+    local offer = t.room.offers[who]
+    assert(offer.token==invite.token and not offer.received)
+    deliver(receipt,"Other Player")
+    for _,bad in ipairs({"1-2:N:"..invite.token..":11:", key:sub(7)..":N:1-2:11:",
+            key:sub(7)..":N:"..invite.token..":12:", key:sub(7)..":N:"..invite.token..":11:body"}) do
+        owner.c.event("CHAT_MSG_ADDON",owner.prefix,"G1:"..bad,"WHISPER",guest.name)
+    end
+    assert(not offer.received and not offer.joining and not t.room.members[who])
+    advance(7)
+    assert(#network==0 and offer.unconfirmed and t.room.pending[who]==guest.name)
+    deliver(receipt)
+    assert(offer.received and not offer.unconfirmed and not offer.joining and not t.room.members[who])
+    assert(guest.g:Decline(invite))
+    deliver(take("D"))
+    deliver(first)
+    assert(not guest.g.invites[key] and #notices==1 and not t.room.pending[who])
+
+    -- A lost receipt prompts one duplicate packet, never another notice.
+    assert(owner.g:Invite(t,guest.name))
+    deliver(take("I"))
+    take("N")
+    offer = t.room.offers[who]
+    deliver(receipt)
+    assert(not offer.received, "a stale receipt must not confirm a new offer")
+    advance(3)
+    deliver(take("I"))
+    deliver(take("N"))
+    assert(offer.received and #notices==2 and guest.g.invites[key]==notices[2])
+    advance(7)
+    assert(not offer.unconfirmed and #network==0)
+    assert(guest.g:Decline(notices[2]))
+    deliver(take("D"))
+
+    -- A 1.20 client can accept even without sending the new receipt.
+    assert(owner.g:Invite(t,guest.name))
+    deliver(take("I"))
+    take("N")
+    offer = t.room.offers[who]
+    assert(guest.g:Accept(guest.g.invites[key]))
+    deliver(take("A"))
+    assert(offer.joining and not t.room.members[who])
+    flush()
+    advance(3)
+    assert(t.room.members[who] and not t.room.offers[who] and #network==0)
+    assert(guest.g:Leave(guest.store.threads[key]))
+    flush()
+
+    -- A receipt stops the retry without adding a member. No late receipt can
+    -- restore an expired offer, and privacy changes cancel scheduled retries.
+    assert(owner.g:Invite(t,guest.name))
+    deliver(take("I"))
+    receipt = take("N")
+    deliver(receipt)
+    advance(3)
+    assert(#network==0 and t.room.offers[who].received)
+    advance(117)
+    deliver(receipt)
+    assert(not t.room.pending[who] and not t.room.offers[who] and not guest.g.invites[key])
+    local contact = owner.store:Open(owner.ns.Character(guest.name))
+    for _,mode in ipairs({"ignored","streamer","left"}) do
+        assert(owner.g:Invite(t,guest.name))
+        take("I")
+        if mode=="ignored" then contact.ignored=true
+        elseif mode=="streamer" then owner.store:Set("streamer",true)
+        else assert(owner.g:Leave(t)) end
+        advance(3)
+        assert(#network==0, mode)
+        contact.ignored=nil
+        owner.store:Set("streamer",false)
+        advance(117)
+    end
+    logout(owner)
+    logout(guest)
+end
+print("group chats: invitation retry, receipt validation, duplicate suppression and expiry passed")
 
 local a,b,c,d=player("Finn Fire-Stone"),player("Mira Moon"),player("Elara"),player("Reed")
 assert(not a.g:Create(" ") and not a.g:Create("|c12345678") and not a.g:Create(string.rep("A",49)))

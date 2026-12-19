@@ -39,8 +39,10 @@ Keep a named conversation with up to ten characters, including yourself. Everyon
 
 1. Click the pencil and choose **Group chats**, or type `/it groups`. Enter a name of up to 48 bytes and click **Create group**.
 2. Enter a character's full name or pick someone from the contacts button. Check the name and click **Invite**. Repeat for each player. The **Invite to group** command in a character's whisper menu still sends a WoW party invitation.
-3. To join, open **Group chats** from the invitation alert or the badge on the pencil. Check the group name and inviter, then choose **Accept** or **Decline**. Both players should stay online until the new member appears. Pending invites expire after two minutes or a reload.
+3. Click the invitation alert or open the bell and choose **Review**. You can also use the badge on the pencil or type `/it groups`. Check the group name and inviter, then choose **Accept** or **Decline**. Both players should stay online until the new member appears. Pending invites expire after two minutes or a reload.
 4. Choose **Open chat**. Look for **Group** in the header before sending. Incoming messages show the author's name. Click the header or right-click the sidebar row or tab and choose **Group info** to see the members. The owner can invite players and use **Rename** to change the shared name. **Nickname** only changes your own label.
+
+**Check an invitation.** In **Group info**, **Invitation received** means the other player's iTell has the invite. The player still needs to accept. iTell retries once after three seconds without a receipt and shows **Invitation unconfirmed** after ten seconds. Older versions can still accept without sending a receipt. If the invite expires, check that both players are online with iTell updated and try again.
 
 **React together.** Right-click a message and choose **React**, or click an existing reaction badge. The number counts people who chose that icon. Hover to see their names. Choose a different icon to change your reaction or click yours again to remove it. Online members with the message and **WoW integration → Whispers → Message reactions** enabled can see changes even when the author is offline.
 
@@ -179,7 +181,9 @@ The clock opens **History**. Search by character name, BattleTag, nickname or me
 
 ## Notifications
 
-Click the bell for unread conversations and message requests. Click a row to open it or use **Mark read**. Accepting a request lets that person alert you normally. Unknown senders are people outside the available social lists without a favorite, prior reply or acceptance. With **Message requests** enabled, new requests wait in Notifications without opening tabs automatically.
+Click the bell for pending group invitations, unread conversations and message requests. Group invitations have a clickable alert even when the messenger is minimized and compact whisper notifications are off. The alert hides names and leaves your draft alone. Do Not Disturb and hidden combat toasts delay the alert while the invite is valid. Silent combat mode leaves it in the bell without a pop-up.
+
+Click a conversation to open it or use **Mark read**. Accepting a request lets that person alert you normally. Unknown senders are people outside the available social lists without a favorite, prior reply or acceptance. With **Message requests** enabled, new requests wait in Notifications without opening tabs automatically.
 
 **Follow-ups.** Click **Follow-ups** in the bell view or type `/it followups`. A conversation that ends with an incoming whisper stays in **Unanswered** even after you read it. A confirmed reply clears it. Use **Done** to dismiss it without changing the unread count. Right-click a conversation to flag it for later, even if you sent the last message.
 

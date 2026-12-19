@@ -159,10 +159,13 @@ function UI:ShowToast(thread, summary, silent, kind)
             empty = empty or b
         else
             if not summary and b.members and b.members[thread] then existing = b end
+            if kind=="groups" and b.kind==kind then existing = b end
             if not oldest or b.serial < oldest.serial then oldest = b end
         end
     end
     if silent and not existing then return end
+    -- Leave existing alerts in place. Pending invitations can wait for a slot.
+    if kind=="groups" and not existing and not empty then return end
     local b = existing or empty or oldest
     if not existing and (summary or limit > 1 or not b.members) then dismiss(b) end
     if summary then
@@ -182,6 +185,7 @@ function UI:ShowToast(thread, summary, silent, kind)
     b:Show()
     refresh(self, b)
     self:PlaceAlerts()
+    return true
 end
 
 function UI:MissedCount(map)
@@ -255,6 +259,7 @@ function UI:AcceptRequest(t)
     self:UpdateTabs()
 end
 
+local invitationRow = {}
 function UI:RefreshNotifications(page)
     self.notifications.selectedRow = nil
     local query=self.noticeSearch:GetText():lower()
@@ -263,6 +268,8 @@ function UI:RefreshNotifications(page)
         if (t.unread > 0 or t.request) and self:Label(t):lower():find(query,1,true) then list[#list+1]=t end
     end
     table.sort(list, function(a,b) return a.serial > b.serial end)
+    local invitations = self:GroupInvitationCount()
+    if invitations>0 and query=="" then table.insert(list,1,invitationRow) end
     local last = math.max(0, math.ceil(#list/5)-1)
     self.noticePage = math.max(0, math.min(last, page or self.noticePage or 0))
     self.prevNotice:SetShown(self.noticePage > 0)
@@ -272,12 +279,19 @@ function UI:RefreshNotifications(page)
     for i, row in ipairs(self.notices) do
         local t = list[self.noticePage*5+i]
         self:Style(row, "panel", "text")
-        row.thread = t
+        row.invitations = t==invitationRow
+        row.thread = not row.invitations and t or nil
         row:SetShown(t ~= nil)
         row.action:SetShown(t ~= nil)
-        row.caption:SetText(t and self:Label(t) .. "   (" .. t.unread .. ")" or "")
-        row.detail:SetText(t and (t.request and ns.L("Message request") or preview(self, t)) or "")
-        row.action.caption:SetText(ns.L(t and t.request and "Accept" or "Mark read"))
+        if row.invitations then
+            row.caption:SetText(ns.L("Group chats") .. "   (" .. invitations .. ")")
+            row.detail:SetText(ns.L("Review invitations"))
+            row.action.caption:SetText(ns.L("Review"))
+        else
+            row.caption:SetText(t and self:Label(t) .. "   (" .. t.unread .. ")" or "")
+            row.detail:SetText(t and (t.request and ns.L("Message request") or preview(self, t)) or "")
+            row.action.caption:SetText(ns.L(t and t.request and "Accept" or "Mark read"))
+        end
     end
 end
 
@@ -309,8 +323,19 @@ function UI:BuildAlerts()
     end)
     for i=1,5 do
         local y = 47+(i-1)*52
+        -- Expiry can move an unrelated message request under a Review click.
+        local function remember(button)
+            button.pressed = button.thread or button.invitations
+        end
+        local function changed(button)
+            local pressed = button.pressed
+            button.pressed = nil
+            return pressed and pressed ~= (button.thread or button.invitations)
+        end
         local row = self:Button(p, 16, y, 386, 47, "", function(button)
-            if button.thread then self:ShowThread(button.thread) end
+            if changed(button) then return end
+            if button.invitations then self:GroupChats()
+            elseif button.thread then self:ShowThread(button.thread) end
         end)
         row.caption:ClearAllPoints()
         row.caption:SetPoint("TOPLEFT", row, "TOPLEFT", 12, -4)
@@ -319,6 +344,8 @@ function UI:BuildAlerts()
         self:Font(row.caption, 13, true, "contact")
         row.detail = self:Text(row, 12, 24, 362, 19, "", 12, "soft")
         row.action = self:Button(p, 410, y, 94, 47, "", function()
+            if changed(row) then return end
+            if row.invitations then self:GroupChats() return end
             local t = row.thread
             if not t then return end
             if t.request then self:AcceptRequest(t) else
@@ -327,6 +354,8 @@ function UI:BuildAlerts()
                 self:RefreshNotifications()
             end
         end)
+        row:SetScript("OnMouseDown",remember)
+        row.action:SetScript("OnMouseDown",function() remember(row) end)
         self.notices[i] = row
     end
     self.noticeSearch=self:Edit(p,58,309,148,32,"Find contact",80)
@@ -338,7 +367,7 @@ function UI:BuildAlerts()
     self.nextNotice = self:Button(p, 470, 309, 34, 30, "", function() turn(1) end, "Next", "Right")
     p:SetScript("OnHide", function()
         for _, row in ipairs(self.notices) do
-            row.thread = nil
+            row.thread, row.invitations, row.pressed = nil,nil,nil
             row.caption:SetText("")
             row.detail:SetText("")
         end

@@ -123,15 +123,29 @@ function G:Invite(t, name)
     local room = t.room
     if room.members[peer.key] or room.pending[peer.key] then return nil, "Already a member or invited." end
     if count(room.members) + count(room.pending) >= 10 then return nil, "Group chats hold up to 10 players." end
-    local token = self:Token()
-    if not self:Packet(t.key,peer,"I",token,t.name) then return nil, failed end
+    local offer, title, sent = {token=self:Token()}, t.name, time()
+    if not self:Packet(t.key,peer,"I",offer.token,title) then return nil, failed end
     room.offers = room.offers or {}
-    room.offers[peer.key], room.pending[peer.key] = token, peer.name
-    C_Timer.After(120,function()
-        if room.offers[peer.key] == token then
-            room.offers[peer.key],room.pending[peer.key] = nil,nil
-            if room.joining then room.joining[peer.key] = nil end
+    room.offers[peer.key], room.pending[peer.key] = offer, peer.name
+    -- A queued whisper is not a receipt. Retry just the original invitation,
+    -- and keep the seat available for older clients that never send N.
+    local function waiting()
+        return t.room == room and room.offers[peer.key] == offer and not offer.received
+            and self:Current(t) and self:IsOwner(t) and not ignored(peer)
+    end
+    C_Timer.After(3,function()
+        if waiting() and time()-sent < 10 then self:Packet(t.key,peer,"I",offer.token,title) end
+    end)
+    C_Timer.After(10,function()
+        if waiting() then
+            offer.unconfirmed = true
             refresh()
+        end
+    end)
+    C_Timer.After(120,function()
+        if room.offers[peer.key] == offer then
+            room.offers[peer.key],room.pending[peer.key] = nil,nil
+            if ns.store.threads[t.key] == t then refresh() end
         end
     end)
     refresh()
@@ -166,14 +180,31 @@ end
 function G:Accept(invite) return respond(invite,true) end
 function G:Decline(invite) return respond(invite,false) end
 
+-- Re-acknowledge the same offer without restarting its timer or raising a
+-- second notification. A delayed copy after decline must not reopen it.
+local recentInvites = {}
 local function invitation(key, peer, id, name)
-    if G.invites[key] or count(G.invites) >= 20 or not ns.ValidGroupName(name) then return end
-    local invite = {key=key, owner=peer.name, name=ns.ValidGroupName(name), token=id}
+    name = ns.ValidGroupName(name)
+    if not name then return end
+    local current = G.invites[key]
+    if current then
+        if current.token == id and current.name == name and ns.Character(current.owner).key == peer.key then
+            G:Packet(key,peer,"N",id)
+        end
+        return
+    end
+    if count(G.invites) >= 20 then return end
+    local identity = key..":"..peer.key..":"..id
+    for _, seen in ipairs(recentInvites) do if seen == identity then return end end
+    if #recentInvites == 64 then table.remove(recentInvites,1) end
+    recentInvites[#recentInvites+1] = identity
+    local invite = {key=key, owner=peer.name, name=name, token=id}
     G.invites[key] = invite
     C_Timer.After(120,function()
         if G.invites[key] == invite then G.invites[key]=nil refresh() end
     end)
-    refresh(nil,true)
+    G:Packet(key,peer,"N",id)
+    refresh(nil,invite)
 end
 
 -- Accepting asks the owner for a proposed roster. Commit the new member
@@ -181,16 +212,24 @@ end
 -- or interrupted invitation never permanently consumes a seat.
 local function response(t, peer, id, op)
     local room = t.room
-    if not G:IsOwner(t) or not room.offers or room.offers[peer.key] ~= id then return end
-    if op=="A" then
-        room.joining = room.joining or {}
-        room.joining[peer.key] = id
-        roster(t,peer,id,true)
+    local offer = room.offers and room.offers[peer.key]
+    if not offer or offer.token ~= id or not G:IsOwner(t) then return end
+    -- N confirms storage only. A is also proof of receipt on older clients.
+    if op=="N" then
+        if not offer.received then
+            offer.received, offer.unconfirmed = true, nil
+            refresh()
+        end
         return
     end
-    if op=="J" and (not room.joining or room.joining[peer.key]~=id) then return end
+    if op=="A" then
+        offer.received, offer.unconfirmed, offer.joining = true, nil, true
+        roster(t,peer,id,true)
+        refresh()
+        return
+    end
+    if op=="J" and not offer.joining then return end
     room.offers[peer.key], room.pending[peer.key] = nil, nil
-    if room.joining then room.joining[peer.key] = nil end
     if op=="J" and count(room.members) < 10 then
         room.members[peer.key], room.departed[peer.key] = peer.name, nil
         publish(t)
@@ -312,7 +351,9 @@ function G:Receive(peer, packet)
         if not (op=="S" and invite and invite.accepting and invite.token==id
             and ns.Character(invite.owner).key==peer.key) then return end
     elseif not self:Current(t) then return
-    elseif op=="A" or op=="D" or op=="J" then return response(t,peer,id,op)
+    elseif op=="N" or op=="A" or op=="D" or op=="J" then
+        if n=="1" and data=="" then return response(t,peer,id,op) end
+        return
     elseif not t.room.members[peer.key] then return end
 
     if op=="M" or op=="S" then

@@ -105,6 +105,7 @@ function UI:CheckNotifications(combatEnded)
         else self:ShowToast(nil, ns.L("%d reminders due"):format(count), false, "reminders") end
     end
     if count>0 then self:RefreshSidebar() end
+    self:CheckGroupInvitations()
     self:RefreshFollowups()
 end
 

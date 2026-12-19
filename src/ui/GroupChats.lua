@@ -30,7 +30,10 @@ local function entries(ui, t)
                 detail=ns.L(owner and "Owner" or "Member")}
         end
         for key, name in pairs(t.room.pending or {}) do
-            list[#list+1] = {key=key, name=name, rank=3, detail=ns.L("Invited")}
+            local offer = t.room.offers and t.room.offers[key]
+            local detail = offer and (offer.joining and "Joining…" or offer.received and "Invitation received"
+                or offer.unconfirmed and "Invitation unconfirmed.")
+            list[#list+1] = {key=key, name=name, rank=3, detail=ns.L(detail or "Waiting for delivery…")}
         end
     else
         for key, invite in pairs(ns.groupChats.invites) do
@@ -85,6 +88,7 @@ local function render(ui)
         row.primary:SetShown(not t)
         row.secondary:SetShown(not t)
         if item and not t then
+            if item.invite then item.invite.alertPending = nil end
             local accepting = item.invite and item.invite.accepting
             row.primary.caption:SetText(ns.L(accepting and "Joining…" or item.invite and "Accept" or "Open chat"))
             row.secondary.caption:SetText(ns.L(item.invite and "Decline" or "Group info"))
@@ -97,21 +101,45 @@ local function render(ui)
     end
 end
 
+function UI:GroupInvitationCount()
+    return allowed(self) and count(ns.groupChats.invites) or 0
+end
+
+-- Invitations have no unread thread. Use a standalone alert like reminders,
+-- even when ordinary whisper toasts are disabled. A deferred alert belongs
+-- to its invitation, so review, decline and expiry cancel it automatically.
+function UI:CheckGroupInvitations()
+    local invites = ns.groupChats.invites
+    local pending
+    for _, invite in pairs(invites) do
+        if invite.alertPending then pending = true break end
+    end
+    if not pending or not allowed(self) or self:DndLabel() then return end
+    local combat = InCombatLockdown()
+    if combat and (self.opts.combatAlerts~="normal" or self.opts.toastQuiet) then return end
+    if not self:ShowToast(nil,ns.L("Group chat invitation"),false,"groups") then return end
+    for _, invite in pairs(invites) do invite.alertPending = nil end
+    if not (combat and self.opts.quiet) then self:Sound() end
+    if self.opts.flash and FlashClientIcon then pcall(FlashClientIcon) end
+end
+
 -- Membership updates can arrive while an invite name is being typed. Refresh
 -- only the rows and buttons, without replacing input or opening a conversation.
 function UI:RefreshGroupChats(newInvite)
     local p, g = self.groupPanel, ns.groupChats
     if not p then return end
     local visible = allowed(self)
-    local n = visible and g and count(g.invites) or 0
-    local first = n > 0 and not self.groupBadge:IsShown()
+    local n = self:GroupInvitationCount()
+    if newInvite and visible and not (InCombatLockdown() and self.opts.combatAlerts=="silent") then
+        newInvite.alertPending = true
+    end
     self.groupButton:SetShown(visible)
     self.groupBadge:SetShown(n > 0)
     self.groupBadge.label:SetText(n > 9 and "9+" or n)
     self.groupButton.caption:SetText(ns.L("Group chats") .. (n > 0 and " (" .. n .. ")" or ""))
     self.newButton.hint = ns.L(n > 0 and "Group invitation • Open Group chats" or "New whisper")
     for _, toast in ipairs(self.toasts) do
-        if toast.kind=="groups" and (n==0 or p:IsVisible()) then self:ExpireAlert(toast) end
+        if toast.kind=="groups" and (n==0 or p:IsVisible() and not p.thread) then self:ExpireAlert(toast) end
     end
     if p:IsVisible() then
         if not visible then self:NewChat(false)
@@ -123,11 +151,9 @@ function UI:RefreshGroupChats(newInvite)
             end
             render(self)
         end
-    elseif newInvite and first and not self:DndLabel()
-        and (not InCombatLockdown() or self.opts.combatAlerts=="normal" and not self.opts.toastQuiet) then
-        if self.opts.toasts then self:ShowToast(nil,ns.L("Group chat invitation"),false,"groups")
-        else print("iTell",ns.L("Group chat invitation. Type /it groups to review.")) end
     end
+    if self.notifications:IsVisible() then self:RefreshNotifications() end
+    if newInvite then self:CheckGroupInvitations() end
 end
 
 function UI:GroupChats(t)
@@ -233,7 +259,7 @@ function UI:BuildGroupChats()
                 p.box:SetText("")
                 self:RefreshGroupChats()
             end
-            status(self,"Invitation sent.",reason)
+            status(self,"Check the member list for delivery.",reason)
         else
             local thread, reason = g:Create(value)
             if not thread then status(self,nil,reason) return end
