@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.23.2 - 2026-12-19
+
 - Fixed missing Battle.net group invitations when the inviter has multiple game sessions, the friend list is refreshing or an older invite is still open. Use /it debug to check delivery.
 
 ## v1.23.1 - 2026-12-19

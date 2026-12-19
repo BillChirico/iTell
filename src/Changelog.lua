@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.23.2", date="2026-12-19", changes={
+        "Fixed missing Battle.net group invitations when the inviter has multiple game sessions, the friend list is refreshing or an older invite is still open. Use /it debug to check delivery.",
+    }},
     {version="1.23.1", date="2026-12-19", changes={
         "Group owners can now choose Retry or Remove beside an unconfirmed invitation in Group info for character and Battle.net chats.",
     }},
