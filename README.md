@@ -8,7 +8,7 @@ Created by **Bill Chirico**.
 
 iTell is a messenger for World of Warcraft Forever (interface 16001). Find character whispers, Battle.net conversations and permanent [group chats](#group-chats) in the default sidebar or switch to tabs. Search by name or nickname, show class colors and return to each chat’s draft and reading position. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
-[See shared reactions and typing indicators on both players’ screens](https://github.com/BillChirico/iTell/blob/main/docs/listing/description.md#shared-reactions-and-typing-indicators). The illustrated tour also covers sidebar invites, notification replies and finding old whispers.
+[Watch typing indicators and reactions in the sidebar layout](https://github.com/BillChirico/iTell/blob/main/docs/listing/description.md#shared-reactions-and-typing-indicators). The illustrated tour also shows a group chat, notification replies, history search and appearance settings.
 
 ## Getting started
 

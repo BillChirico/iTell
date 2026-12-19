@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Explore iTell’s redesigned listing with a feature table, a group chat screenshot and an animated sidebar conversation.
+
 ## v1.23.3 - 2026-12-19
 
 - The add-on listing now explains how to use /it groups to start character and Battle.net group chats, invite friends and share reactions.
