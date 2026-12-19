@@ -65,7 +65,7 @@ local function entries(ui, t)
             local offer = t.room.offers and t.room.offers[key]
             local detail = offer and (offer.joining and "Joining…" or offer.received and "Invitation received"
                 or offer.unconfirmed and "Invitation unconfirmed.")
-            list[#list+1] = {key=key, name=name, rank=3, detail=ns.L(detail or "Waiting for delivery…")}
+            list[#list+1] = {key=key, name=name, rank=3, offer=offer, detail=ns.L(detail or "Waiting for delivery…")}
         end
     else
         for key, invite in pairs(ns.groupChats.invites) do
@@ -127,30 +127,34 @@ local function render(ui)
     local disclose = p.battle
     for i, row in ipairs(p.rows) do
         local item = list[p.page*#p.rows+i]
+        local manage = owner and item and item.offer and item.offer.unconfirmed
         row.item = item
         row:SetShown(item ~= nil)
-        row.name:SetWidth(t and 464 or 258)
+        row.name:SetWidth(t and not manage and 464 or 258)
         row.name:SetText(item and item.name or "")
         row.detail:SetText(item and item.detail or "")
-        row.primary:SetShown(not t)
-        row.secondary:SetShown(not t)
-        if item and not t then
+        row.primary:SetShown(not t or manage)
+        row.secondary:SetShown(not t or manage)
+        if item and (not t or manage) then
             if item.invite then
                 item.invite.alertPending = nil
                 if item.invite.battle then disclose = true end
             end
-            if row.detail:GetUnboundedStringWidth() > row.detail:GetWidth() then
+            if not t and row.detail:GetUnboundedStringWidth() > row.detail:GetWidth() then
                 local source = item.invite or item.thread.room
                 row.detail:SetText(network(source.battle) .. source.owner)
             end
             local accepting = item.invite and item.invite.accepting
-            row.primary.caption:SetText(ns.L(accepting and "Joining…" or item.invite and "Accept" or "Open chat"))
-            row.secondary.caption:SetText(ns.L(item.invite and "Decline" or "Group info"))
-            row.primary:SetEnabled(not accepting)
-            row.secondary:SetEnabled(not accepting)
+            row.primary.caption:SetText(ns.L(manage and "Retry" or accepting and "Joining…"
+                or item.invite and "Accept" or "Open chat"))
+            row.secondary.caption:SetText(ns.L(manage and "Remove" or item.invite and "Decline" or "Group info"))
+            local enabled = not accepting and (not manage or p.available)
+            row.primary:SetEnabled(enabled)
+            row.secondary:SetEnabled(enabled)
             row.primary.hint = item.name .. "\n" .. item.detail
             row.secondary.hint = row.primary.hint
             ui:Style(row.primary,item.invite and "accent" or "active",item.invite and "white" or "ink")
+            ui:Style(row.secondary,"active",manage and "red" or "text")
         end
     end
     -- Status changes (including validation errors) must not hide this notice.
@@ -202,7 +206,9 @@ function UI:RefreshGroupChats(newInvite)
         elseif p.thread and not current(self,p.thread) then self:GroupChats()
         else
             if p.waiting and (g.invites[p.waiting.key] ~= p.waiting or not p.waiting.accepting) then
-                status(self,self.store.threads[p.waiting.key] and "Joined group chat." or "Invitation unconfirmed.")
+                local key = p.waiting.key
+                status(self,self.store.threads[key] and "Joined group chat."
+                    or g.invites[key] == p.waiting and "Invitation unconfirmed." or "Invitation removed.")
                 p.waiting = nil
             end
             render(self)
@@ -228,9 +234,13 @@ local function choose(ui,row,primary)
     local pressed = row.pressed
     row.pressed = nil
     if not item or not row:IsVisible() or not allowed(ui) then return end
-    local t, invite = item.thread, item.invite
-    if pressed and pressed ~= (t or invite) then return end
-    if current(ui,t) then
+    local t, invite, offer = item.thread, item.invite, item.offer
+    if pressed and pressed ~= (t or invite or offer) then return end
+    if offer then
+        local action = primary and g.RetryInvite or g.CancelInvite
+        local _, reason = action(g,ui.groupPanel.thread,item.key,offer)
+        status(ui,primary and "Check the member list for delivery." or "Invitation removed.",reason)
+    elseif current(ui,t) then
         if primary then ui:ShowThread(t,true) else ui:GroupChats(t) end
     elseif invite and g.invites[item.key] == invite and not invite.accepting then
         local action = primary and g.Accept or g.Decline
@@ -357,13 +367,12 @@ function UI:BuildGroupChats()
         row.detail = self:Text(row,12,21,258,19,"",12,"soft")
         row.primary = self:Button(row,278,5,100,31,"",function() choose(self,row,true) end)
         row.secondary = self:Button(row,382,5,100,31,"",function() choose(self,row,false) end)
-        -- An invitation can push an Open chat row down during a click.
+        -- An invitation or decline can move another row under a click.
         local function remember()
-            row.pressed = row.item and (row.item.thread or row.item.invite)
+            row.pressed = row.item and (row.item.thread or row.item.invite or row.item.offer)
         end
         row.primary:SetScript("OnMouseDown",remember)
         row.secondary:SetScript("OnMouseDown",remember)
-        self:Style(row.secondary,"active","text")
         p.rows[i] = row
     end
 

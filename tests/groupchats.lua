@@ -120,6 +120,83 @@ do
     assert(guest.g:Decline(notices[2]))
     deliver(take("D"))
 
+    -- Recover a dropped receipt after a rename. Retry uses the same wire
+    -- invitation, but the first send's timers must not expire the new attempt.
+    assert(owner.g:Invite(t,guest.name))
+    first = take("I")
+    deliver(first)
+    take("N")
+    offer = t.room.offers[who]
+    advance(3)
+    take("I")
+    owner.locked = true
+    advance(7)
+    owner.locked = false
+    assert(offer.unconfirmed, "a temporary chat restriction must not leave delivery waiting forever")
+    assert(owner.g:Rename(t,"The late watch"))
+    owner.failed = true
+    assert(not owner.g:RetryInvite(t,who,offer))
+    assert(t.room.offers[who]==offer and offer.unconfirmed and #network==0)
+    owner.failed = false
+    assert(owner.g:RetryInvite(t,who,offer))
+    retry = take("I")
+    assert(retry.data==first.data and retry.to==first.to)
+    assert(not owner.g:CancelInvite(t,who,offer) and not owner.g:RetryInvite(t,who,offer))
+    deliver(retry)
+    deliver(take("N"))
+    assert(#notices==3 and guest.g.invites[key]==notices[3] and t.room.offers[who].received)
+    advance(110)
+    assert(t.room.pending[who] and guest.g.invites[key]==notices[3] and #network==0,
+        "the recipient must still be able to accept after the first attempt's timeout")
+    advance(10)
+    assert(not t.room.pending[who] and not guest.g.invites[key])
+
+    -- Lost receipts can leave a real invitation on the other client.
+    -- Only the owner can withdraw that exact invitation. Late responses
+    -- cannot join the group or consume a fresh invitation for the same peer.
+    assert(owner.g:Invite(t,guest.name))
+    first = take("I")
+    deliver(first)
+    receipt = take("N")
+    invite = guest.g.invites[key]
+    advance(10)
+    offer = t.room.offers[who]
+    assert(owner.g:CancelInvite(t,who,offer))
+    assert(not t.room.pending[who] and not t.room.offers[who])
+    local cancel = take("X")
+    deliver(cancel,"Other Player")
+    guest.c.event("CHAT_MSG_ADDON",owner.prefix,cancel.data.."body","WHISPER",owner.name)
+    assert(guest.g.invites[key]==invite)
+    assert(guest.g:Accept(invite))
+    local late = take("A")
+    deliver(cancel)
+    deliver(first)
+    assert(not guest.g.invites[key] and guest.ui:GroupInvitationCount()==0)
+    assert(owner.g:Invite(t,guest.name))
+    deliver(take("I"))
+    take("N")
+    deliver(cancel)
+    deliver(receipt)
+    deliver(late)
+    local fresh = t.room.offers[who]
+    assert(guest.g.invites[key].token==fresh.token and not fresh.received and #network==0)
+    advance(10)
+    assert(not owner.g:CancelInvite(t,who,offer) and not owner.g:RetryInvite(t,who,offer))
+    owner.failed = true
+    assert(owner.g:CancelInvite(t,who,fresh) and not t.room.pending[who])
+    owner.failed = false
+    assert(guest.g:Decline(guest.g.invites[key]))
+    deliver(take("D"))
+
+    -- A delayed invitation cannot reopen a prompt after cancellation.
+    assert(owner.g:Invite(t,guest.name))
+    first = take("I")
+    advance(10)
+    assert(owner.g:CancelInvite(t,who,t.room.offers[who]))
+    deliver(take("X"))
+    deliver(first)
+    assert(not guest.g.invites[key] and #network==0)
+
     -- A 1.20 client can accept even without sending the new receipt.
     assert(owner.g:Invite(t,guest.name))
     deliver(take("I"))

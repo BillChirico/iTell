@@ -52,7 +52,12 @@ Keep a named conversation with up to ten players, including yourself. Everyone n
 
 **Changing your BattleTag.** Leave your groups before changing your tag so the other members get the update and ownership can transfer. If you've already changed your tag, **Leave group chat** removes only your local copy. Ask the owner to invite your new tag.
 
-**Check an invitation.** In **Group info**, **Invitation received** means the other player's iTell has the invite. The player still needs to accept. iTell retries once after three seconds without a receipt and shows **Invitation unconfirmed** after ten seconds. Older versions can still accept character invitations without sending a receipt. If the invite expires, check that both players are online with iTell updated and try again.
+**Check an invitation.** In **Group info**, **Invitation received** means the other player's iTell has the invite. The player still needs to accept. iTell retries once after three seconds without a receipt. Older versions can still accept character invitations without sending a receipt.
+
+If **Invitation unconfirmed** appears after ten seconds, the group owner has two choices beside the player's name.
+
+- **Retry** sends the same invitation again and restarts the delivery check. If the player already has the invitation, iTell keeps a single prompt.
+- **Remove** cancels the invitation and frees the spot immediately, even if the player is offline. You can invite them again from the contact picker. If their copy of iTell is older or misses the cancellation, they may need to decline the old prompt or let it expire first.
 
 **React together.** Right-click a message and choose **React**, or click an existing reaction badge. The number counts people who chose that icon. Hover to see their names. Choose a different icon to change your reaction or click yours again to remove it. Online members with the message and **WoW integration → Whispers → Message reactions** enabled can see changes even when the author is offline. Once the author leaves a Battle.net group, reactions on their messages are read-only to protect their BattleTag.
 

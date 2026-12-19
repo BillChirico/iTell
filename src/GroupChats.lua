@@ -145,28 +145,28 @@ function G:Rename(t, name)
     return true
 end
 
-function G:Invite(t, name)
-    if not self:Current(t) or not self:IsOwner(t) then return nil, unavailable end
+local inviteLifetime = 120
+local function sendInvitation(t, peer, previous)
     local room = t.room
-    local peer = ns.GroupPeer(name, room.battle)
-    if not peer then return nil, room.battle and "Enter a full BattleTag." or "Enter a character name." end
-    if room.members[peer.key] or room.pending[peer.key] then return nil, "Already a member or invited." end
-    if count(room.members) + count(room.pending) >= 10 then return nil, "Group chats hold up to 10 players." end
     if room.battle and not ns.BattleGroupOnline(peer.tag) then
         return nil, "Choose a Battle.net friend playing WoW Forever."
     end
-    local offer, title, sent = {token=self:Token()}, t.name, time()
-    if not self:Packet(t.key,peer,"I",offer.token,title) then return nil, failed end
+    -- A recipient who already has the invitation recognizes its token and
+    -- original title. Replace the local timers only after a successful send.
+    local offer = {token=previous and previous.token or G:Token(), title=previous and previous.title or t.name}
+    local sent = time()
+    if not G:Packet(t.key,peer,"I",offer.token,offer.title) then return nil, failed end
     room.offers = room.offers or {}
     room.offers[peer.key], room.pending[peer.key] = offer, peer.name
     -- A queued whisper is not a receipt. Retry just the original invitation,
     -- and keep the seat available for older clients that never send N.
     local function waiting()
-        return t.room == room and room.offers[peer.key] == offer and not offer.received
-            and self:Current(t) and self:IsOwner(t) and not ignored(peer)
+        return ns.store.threads[t.key] == t and t.room == room and room.offers[peer.key] == offer and not offer.received
     end
     C_Timer.After(3,function()
-        if waiting() and time()-sent < 10 then self:Packet(t.key,peer,"I",offer.token,title) end
+        if waiting() and time()-sent < 10 and G:Current(t) and G:IsOwner(t) then
+            G:Packet(t.key,peer,"I",offer.token,offer.title)
+        end
     end)
     C_Timer.After(10,function()
         if waiting() then
@@ -174,12 +174,47 @@ function G:Invite(t, name)
             refresh()
         end
     end)
-    C_Timer.After(120,function()
+    C_Timer.After(inviteLifetime,function()
         if room.offers[peer.key] == offer then
             room.offers[peer.key],room.pending[peer.key] = nil,nil
             if ns.store.threads[t.key] == t then refresh() end
         end
     end)
+    refresh()
+    return true
+end
+
+function G:Invite(t, name)
+    if not self:Current(t) or not self:IsOwner(t) then return nil, unavailable end
+    local room = t.room
+    local peer = ns.GroupPeer(name, room.battle)
+    if not peer then return nil, room.battle and "Enter a full BattleTag." or "Enter a character name." end
+    if room.members[peer.key] or room.pending[peer.key] then return nil, "Already a member or invited." end
+    if count(room.members) + count(room.pending) >= 10 then return nil, "Group chats hold up to 10 players." end
+    return sendInvitation(t,peer)
+end
+
+local function unconfirmedPeer(t, key, offer)
+    if not G:Current(t) or not G:IsOwner(t) then return end
+    local room = t.room
+    if not offer or not offer.unconfirmed or not room.offers or room.offers[key] ~= offer
+        or room.members[key] then return end
+    local peer = ns.GroupPeer(room.pending[key], room.battle)
+    if peer and peer.key == key then return peer end
+end
+
+function G:RetryInvite(t, key, offer)
+    local peer = unconfirmedPeer(t,key,offer)
+    if not peer then return nil, unavailable end
+    return sendInvitation(t,peer,offer)
+end
+
+function G:CancelInvite(t, key, offer)
+    local peer = unconfirmedPeer(t,key,offer)
+    if not peer then return nil, unavailable end
+    -- Free the seat even if the peer is offline. Late replies have no offer.
+    t.room.offers[key], t.room.pending[key] = nil, nil
+    self:Packet(t.key,peer,"X",offer.token)
     refresh()
     return true
 end
@@ -212,29 +247,39 @@ end
 function G:Accept(invite) return respond(invite,true) end
 function G:Decline(invite) return respond(invite,false) end
 
--- Re-acknowledge the same offer without restarting its timer or raising a
--- second notification. A delayed copy after decline must not reopen it.
+-- A delayed copy after decline or cancellation must not reopen an invite.
 local recentInvites = {}
+local function rememberInvitation(key, peer, id)
+    local identity = key..":"..peer.key..":"..id
+    for _, seen in ipairs(recentInvites) do if seen == identity then return false end end
+    if #recentInvites == 64 then table.remove(recentInvites,1) end
+    recentInvites[#recentInvites+1] = identity
+    return true
+end
+
 local function invitation(key, peer, id, name)
     name = ns.ValidGroupName(name)
     if not name then return end
     local current = G.invites[key]
     if current then
         if current.token == id and current.name == name and current.ownerKey == peer.key then
+            -- Extend the same prompt without another notification or timer.
+            current.extendedUntil = time() + inviteLifetime
             G:Packet(key,peer,"N",id)
         end
         return
     end
-    if count(G.invites) >= 20 then return end
-    local identity = key..":"..peer.key..":"..id
-    for _, seen in ipairs(recentInvites) do if seen == identity then return end end
-    if #recentInvites == 64 then table.remove(recentInvites,1) end
-    recentInvites[#recentInvites+1] = identity
+    if count(G.invites) >= 20 or not rememberInvitation(key,peer,id) then return end
     local invite = {key=key, owner=peer.name, ownerKey=peer.key, name=name, token=id, battle=peer.tag and true or nil}
     G.invites[key] = invite
-    C_Timer.After(120,function()
-        if G.invites[key] == invite then G.invites[key]=nil refresh() end
-    end)
+    local function expire()
+        if G.invites[key] ~= invite then return end
+        local remaining = (invite.extendedUntil or 0) - time()
+        if remaining > 0 then return C_Timer.After(remaining,expire) end
+        G.invites[key] = nil
+        refresh()
+    end
+    C_Timer.After(inviteLifetime,expire)
     G:Packet(key,peer,"N",id)
     refresh(nil,invite)
 end
@@ -385,6 +430,15 @@ function G:Receive(peer, packet)
     if invite and invite.battle ~= battle then return end
     if not t then
         if op=="I" and n=="1" then return invitation(key,peer,id,data) end
+        if op=="X" and n=="1" and data=="" then
+            -- Cancellation can arrive before the original invitation.
+            rememberInvitation(key,peer,id)
+            if invite and invite.ownerKey==peer.key and invite.token==id then
+                self.invites[key] = nil
+                refresh()
+            end
+            return
+        end
         if (op=="Q" or op=="P") and ns.store:Departures(battle)[departureKey(key,battle)] then
             return self:Packet(key,peer,"L",id,data)
         end

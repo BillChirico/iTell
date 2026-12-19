@@ -96,6 +96,7 @@ if locale == "esES" or locale == "esMX" then
         ["Group invitation • Open Group chats"]="Invitación • Abre Chats de grupo",
         ["Review"]="Revisar", ["Waiting for delivery…"]="Esperando la entrega…",
         ["Invitation received"]="Invitación recibida", ["Invitation declined."]="Invitación rechazada.",
+        ["Retry"]="Reintentar", ["Remove"]="Quitar", ["Invitation removed."]="Invitación retirada.",
         ["Check the member list for delivery."]="Consulta el estado de entrega en la lista de miembros.",
         ["Invitation unconfirmed."]="Invitación sin confirmar.", ["Waiting for the owner…"]="Esperando al propietario…",
         ["Joined group chat."]="Te has unido al chat de grupo.",
