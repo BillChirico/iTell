@@ -6,16 +6,17 @@ iTell is a whisper manager with a searchable sidebar and optional tabs for World
 
 **Always commit and push after completing changes**, including documentation, tests and tooling. This is the default for every task unless the user explicitly asks otherwise.
 
-1. Append the change to `CHANGELOG.md` as described below. Run `sh tools/check.sh` and any checks specific to the change. Fix failures before publishing.
+1. Update `CHANGELOG.md` only for player-facing changes as described below. Run `sh tools/check.sh` and any checks specific to the change. Fix failures before publishing.
 2. Stage only the intended files. Review `git diff --cached` and run `git diff --cached --check`. Commit with a message describing the change.
 3. Push the current branch to its upstream. For a new branch, use `git push -u origin HEAD`. Preserve other contributors' work and avoid force pushes.
 4. Verify the remote commit and follow the GitHub Actions run for that commit. Fix failures caused by the change and push the correction. After a successful `main` release, fetch the tag and fast-forward the checkout to the bot's release commit with `git pull --ff-only`. Preserve any concurrent edits. Report the commit, CI result, release and outstanding live checks. If a push is blocked, explain the blocker and identify any local commits awaiting upload.
 
-## Keep the changelog current
+## Keep the changelog player-facing
 
-- **For every change, automatically append a concise bullet under `## Unreleased` in `CHANGELOG.md` before committing.** Include the file in the same commit. Preserve existing bullets and released sections. Group related edits and avoid duplicate entries. Summarize documentation, test or tooling changes when they ship independently.
-- Write one plain-text `- ` line per change. Tell players what changed and where to find a new command or setting. The same text appears in game, so avoid Markdown formatting, WoW markup, private data and internal references.
-- Leave the version and date to CI. `tools/prepare-release.sh` calls `tools/changelog.lua` with the final version, promotes the pending bullets to `## vX.Y.Z - YYYY-MM-DD` in UTC, restores an empty `## Unreleased` and regenerates `src/Changelog.lua` newest first. If a push omits notes, CI falls back to commit subjects since the previous release.
+- **Only include changes players can notice**, such as new features, behavior changes and bug fixes. Leave `CHANGELOG.md` untouched for documentation, tests, refactoring, tooling or workflow changes alone. For mixed changes, describe only the effect on players.
+- Append one concise, plain-text `- ` line per player-facing change under `## Unreleased` in `CHANGELOG.md` and include it in the same commit. Preserve existing bullets and released sections. Group related changes and avoid duplicates. Tell players where to find a new command or setting. The same text appears in game, so avoid Markdown formatting, WoW markup, private data and internal references.
+- A release with an empty `## Unreleased` copies commit subjects into What's New. For an internal-only push to `main` with no pending notes, put `[skip ci]` in the commit body and run `gh workflow run ci-cd.yml --ref main -f upload_curseforge=false` immediately after pushing. Verify the run tests the pushed commit without publishing a release.
+- Leave the version and date to CI. `tools/prepare-release.sh` calls `tools/changelog.lua` with the final version, promotes the pending bullets to `## vX.Y.Z - YYYY-MM-DD` in UTC, restores an empty `## Unreleased` and regenerates `src/Changelog.lua` newest first.
 - Never hand-edit `src/Changelog.lua`. Pending notes stay out of the installed build until release. For a correction to published history, edit the Markdown and run `lua5.1 tools/changelog.lua generate`. `sh tools/check.sh` checks the generated file against the changelog and TOC. Run `bash tests/release.sh` after changes to release tooling.
 
 ## How the add-on loads
@@ -147,7 +148,7 @@ sh tools/package.sh
 
 The script packages `HEAD`, verifies the licenses and versions, runs the tests against a temporary extraction and prints the ZIP path. Pass an output directory as the first argument to override the system temporary directory. Keep a single `iTell/` folder with the TOC directly inside. Exclude tests, tools, working notes, logs and player data.
 
-`.github/workflows/ci-cd.yml` tests branch pushes, pull requests and manual builds. Each successful push to `main` uses Git Semantic Version, then `tools/prepare-release.sh` prepares a release commit and annotated tag. The workflow tests the ZIP, pushes both refs atomically and publishes a GitHub Release with the notes from `lua5.1 tools/changelog.lua latest`. Follow the run on the original source commit. Verify the published asset and matching versions in the TOC, README and changelog.
+`.github/workflows/ci-cd.yml` tests branch pushes, pull requests and manual builds. When a push to `main` triggers CI, the workflow uses Git Semantic Version, then `tools/prepare-release.sh` prepares a release commit and annotated tag. The workflow tests the ZIP, pushes both refs atomically and publishes a GitHub Release with the notes from `lua5.1 tools/changelog.lua latest`. Follow the run on the original source commit. Verify the published asset and matching versions in the TOC, README and changelog.
 
 Versioning restarted at `v1.0.0` after `v2.2.2`. Keep all published tags. In the temporary build checkout, `tools/release-version.sh` gives Git Semantic Version a local `ci-v` tag for the nearest release on the first-parent history of `main`. Never publish this temporary tag. CI skips patch numbers taken by releases through `v2.2.2`. Run `bash tests/release.sh` to check the reset, subsequent releases, collisions and retries in a disposable Git repository.
 
