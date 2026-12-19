@@ -134,7 +134,9 @@ Click the curved arrow beside a setting to reset just that choice. **Profiles & 
 
 ## What stays on your computer?
 
-**History is local, per character and unencrypted.** By default, iTell keeps 30 days of whispers, up to 60 conversations and 150 messages each. Change the age limit under **Privacy & history → History → Keep history for**. Contact names, BattleTags, notes, preferences and keyword phrases can persist separately.
+**History is local and unencrypted.** Whispers and character groups stay on each character. Battle.net groups and their saved messages follow you across characters on the same WoW account and installation. Open them with `/it groups`. Clearing a Battle.net group or leaving it affects all your characters.
+
+By default, iTell keeps 30 days of history, up to 60 conversations per file and 150 messages each. Change the age limit under **Privacy & history → History → Keep history for**. Contact names, BattleTags, notes, preferences and keyword phrases can persist separately.
 
 **What your friend receives.** Typing indicators and reactions use direct add-on messages that can reveal you use iTell. Typing updates never include draft text, length or keystrokes. Reactions match whispers by ID, short fingerprint, time, direction and occurrence. The add-on messages contain no whisper text. Each player’s history settings determine how long they keep the badges.
 

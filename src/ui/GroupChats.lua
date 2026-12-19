@@ -40,7 +40,7 @@ local function availability(ui)
     elseif p.thread then
         status(ui,"Up to 10 members. Only online members receive new messages.")
     else
-        status(ui,p.battle and "Create a chat, then invite Battle.net friends who use iTell."
+        status(ui,p.battle and "Your characters share Battle.net groups and saved messages."
             or "Create a chat, then invite characters who use iTell.")
     end
 end
@@ -382,7 +382,7 @@ function UI:BuildGroupChats()
     box:EnableMouse(true)
     self:Round(box,16,4,488,292,14,"panel")
     self:Text(box,26,40,468,30,"Leave group chat?",16,"text","CENTER",true)
-    self:Text(box,26,86,468,24,"Leaving removes this chat, local history and draft.",13,"red","CENTER")
+    p.leaveNotice = self:Text(box,26,86,468,24,"",13,"red","CENTER")
     self:Text(box,26,114,468,24,"You will need a new invitation to rejoin.",13,"soft","CENTER")
     p.transfer = self:Text(box,26,142,468,24,"Ownership passes to another member.",13,"soft","CENTER")
     p.cancel = self:Button(box,101,202,150,32,"Cancel",function() box:Hide() end)
@@ -400,6 +400,8 @@ function UI:BuildGroupChats()
         if not current(self,t) then return end
         p.box:ClearFocus()
         local localOnly = ns.groupChats:LocalOnly(t)
+        p.leaveNotice:SetText(ns.L(t.room.battle and "Leaving removes this chat and history for all your characters."
+            or "Leaving removes this chat, local history and draft."))
         p.transfer:SetText(ns.L(localOnly and "Only your local copy will be removed." or "Ownership passes to another member."))
         p.transfer:SetShown(localOnly or ns.groupChats:IsOwner(t) and count(t.room.members)>1)
         box:Show()

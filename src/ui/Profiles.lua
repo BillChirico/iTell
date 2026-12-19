@@ -352,9 +352,9 @@ function UI:RefreshStorage()
     p.space:SetText(ns.L("%.1f KiB of message text   •   %d contact preferences"):format(info.bytes/1024,info.contacts))
     local field=ns.fields.retention
     local ttl=ns.L(field[4][ns.Choice(field,self.opts.retention)])
-    p.retention:SetText(ns.L("History").."   •   "..ttl.."   •   "..ns.L("60 chats, 150 messages each"))
+    p.retention:SetText(ns.L("History").."   •   "..ttl.."   •   "..ns.L("60 chats per file, 150 messages each"))
     p.scope:SetText(ns.L("Clean up").."   •   "..(t and self:Label(t) or ns.L("All conversations")))
-    p.privacy:SetText(ns.L("Saved locally without encryption. Contact names, notes, settings, custom replies and keywords can persist even when history is off. Drafts and private messages stay out of saved history."))
+    p.privacy:SetText(ns.L("Saved locally without encryption. Battle.net group history and cleanup apply to all your characters. Contacts, notes, settings, replies and keywords can persist with history off. Drafts and private messages are never saved."))
 end
 
 function UI:PlanCleanup(filter)

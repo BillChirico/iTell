@@ -214,19 +214,20 @@ function UI:ThreadOptions(t, root)
     end
     local privacy = root:CreateButton(ns.L("History and privacy"))
     if privacy then
+        local shared = t.room and t.room.battle
         for _, entry in ipairs({{"Use global history","default"},{"Keep one day","day"},{"Never save","never"}}) do
             local function choose() s:SetPrivacy(t,entry[2]) end
             local label = (t.privacy or "default")==entry[2] and "✓ "..ns.L(entry[1]) or entry[1]
             if entry[2]=="never" then
                 local confirm = privacy:CreateButton(label)
-                add(confirm,"Remove saved history and stop saving",choose)
+                add(confirm,shared and "Clear and stop saving for all your characters" or "Remove saved history and stop saving",choose)
             else
                 add(privacy,label,choose)
             end
         end
         add(privacy,t.hidePreviews and "Allow previews" or "Hide previews",function() t.hidePreviews=not t.hidePreviews end)
         local confirm = privacy:CreateButton(ns.L("Clear messages"))
-        add(confirm,"Confirm clear",function()
+        add(confirm,shared and "Clear for all your characters" or "Confirm clear",function()
             s:Clear(t)
             if s.active==t then self:UpdateComposer() self:RenderMessages() end
         end)

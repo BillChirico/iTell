@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Battle.net groups and saved messages now follow you across characters. Restart WoW, log in and out once on each character with existing groups, then use /it groups on any character.
+
 ## v1.22.0 - 2026-12-19
 
 - The floating button now shows a red unread count with a pulsing halo by default. Turn off Pulse unread badge under Window & layout → Launcher for a steady count.

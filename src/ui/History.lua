@@ -221,8 +221,10 @@ local function forget(ui, row)
         if row.thread ~= t or line and row.line ~= line then return end
         ui.confirm = line or t
         local warning
-        if line then warning="Delete this message? Undo for 30 seconds."
+        if line and t.room and t.room.battle then warning="Delete for all your characters? Undo for 30 seconds."
+        elseif line then warning="Delete this message? Undo for 30 seconds."
         elseif ui.historyFilters.drafts then warning="Discard this unsent reply and all remaining parts?"
+        elseif t.room and t.room.battle then warning="Clear history for all your characters and stay in this group?"
         elseif t.room then warning="Clear local history and stay in this group?"
         elseif ui.store:HasDraft(t) then warning="Delete this chat, its draft, history and contact settings?"
         else warning="Delete this conversation, history and contact settings?" end

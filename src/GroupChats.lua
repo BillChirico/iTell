@@ -301,7 +301,7 @@ local function applyRoster(t, key, peer, id, data, me)
         t = ns.store:OpenGroup(key,title,{members=members,owner=peer.name,revision=rev,battle=battle})
         if not t then return end
         G.invites[key] = nil
-        ns.store.db.groupDepartures[departureKey(key,battle)] = nil
+        ns.store:Departures(battle)[departureKey(key,battle)] = nil
         C_Timer.After(3,function()
             if G:Current(t) and t.room.revision==rev then G:Packet(key,peer,"J",id) end
         end)
@@ -332,7 +332,7 @@ function G:Leave(t)
         local id = self:Token()
         self:Others(t,function(peer) self:Packet(t.key,peer,"L",id,tostring(t.room.revision)) end)
         -- Only a check on the original network can discover this departure.
-        ns.store.db.groupDepartures[departureKey(t.key,t.room.battle)] = time()
+        ns.store:Departures(t.room.battle)[departureKey(t.key,t.room.battle)] = time()
     elseif not self:LocalOnly(t) then return nil, unavailable end
     ns.store:Delete(t)
     refresh(t)
@@ -385,7 +385,7 @@ function G:Receive(peer, packet)
     if invite and invite.battle ~= battle then return end
     if not t then
         if op=="I" and n=="1" then return invitation(key,peer,id,data) end
-        if (op=="Q" or op=="P") and ns.store.db.groupDepartures[departureKey(key,battle)] then
+        if (op=="Q" or op=="P") and ns.store:Departures(battle)[departureKey(key,battle)] then
             return self:Packet(key,peer,"L",id,data)
         end
         if not (op=="S" and invite and invite.accepting and invite.token==id

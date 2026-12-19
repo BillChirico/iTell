@@ -348,7 +348,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if ... ~= addon then return end
         iTellDB = type(iTellDB) == "table" and iTellDB or {}
         if ns.PrepareFonts then ns.PrepareFonts(iTellDB.options) end
-        ns.store = ns.NewStore(iTellDB)
+        ns.store = ns.NewStore(iTellDB, iTellBattleGroups)
+        iTellBattleGroups = ns.store.account
         ns.store.onClear = clearPending
         ns.store.onDeleteLine = function(_, t)
             ns.ui:ClearLauncherHint()

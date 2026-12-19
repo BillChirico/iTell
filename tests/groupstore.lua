@@ -68,7 +68,7 @@ assert(not next(s.threads))
 -- and message IDs must still identify separate authors and voters.
 do
     local saved = {}
-    local store = ns.NewStore(saved)
+    local store = ns.NewStore({},saved)
     local members = {["bn:finch#1234"]="Finch#1234", ["bn:finch#4321"]="Finch#4321"}
     local group = {battle=true, owner="Finch#1234", members=members, revision=2,
         pending={["bn:oak#1111"]="Oak#1111", ["wow:oak"]="Oak"}}
@@ -102,14 +102,14 @@ do
     assert(history[1].votes["bn:finch#4321"].value==3 and not history[1].votes["bn:finch#4321"].gameAccountID)
     history[1].votes["bn:finch#4321"].name = "Finch#1234"
     history[3] = {at=now,text="Bad author",author="Finch",messageID="7-7"}
-    store = ns.NewStore(saved)
+    store = ns.NewStore({},saved)
     chat = assert(store.threads[key])
     assert(chat.room.battle and chat.room.members["bn:finch#1234"]=="Finch#1234")
     assert(#chat.lines==2 and chat.lines[1].author=="Finch#4321" and chat.lines[2].author=="Finch#1234")
     assert(not chat.lines[1].votes["bn:finch#4321"] and chat.lines[1].votes["bn:finch#1234"].value==0)
-    store:Set("retention",0)
+    store:SetPrivacy(chat,"never")
     store:Save()
-    assert(not saved.history and ns.NewStore(saved).threads[key].room.battle)
+    assert(#saved.history==0 and ns.NewStore({},saved).threads[key].room.battle)
 end
 
 -- Don't infer the delivery route from the contents of an untrusted roster.
@@ -233,11 +233,14 @@ assert(not t.tab and #t.lines == 0 and #s.tabs == 0)
 db = {groupDepartures={[key]=now-10, ["group:1-2"]=now+1, ["group:2-3"]=true, ["wow:oak"]=now}}
 db.groupDepartures["battle:1234-5678"] = now-5
 db.groupDepartures["battle:Finch#1234"] = now-5
-s = ns.NewStore(db)
-assert(db.groupDepartures["battle:1234-5678"] == now-5 and not db.groupDepartures["battle:Finch#1234"])
+local account = {}
+s = ns.NewStore(db,account)
+assert(account.groupDepartures["battle:1234-5678"] == now-5 and not account.groupDepartures["battle:Finch#1234"])
+assert(not db.groupDepartures["battle:1234-5678"] and not account.groupDepartures[key])
 assert(db.groupDepartures[key] == now-10 and not db.groupDepartures["wow:oak"])
 assert(not db.groupDepartures["group:1-2"] and not db.groupDepartures["group:2-3"])
 now = now + 90*86400
 s:Save()
 assert(not next(db.groupDepartures) and not next(ns.NewStore({groupDepartures=1}).db.groupDepartures))
+assert(not next(account.groupDepartures))
 print("groupstore: roster, identity, votes, privacy, closing and leaving passed")

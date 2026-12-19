@@ -45,7 +45,7 @@ local function control(ui, frame)
         local function choose(value)
             if row.field ~= field or not dropdown:IsVisible() then return end
             if field==ns.fields.retention and value==0 and ui.opts.retention~=0 then
-                local info=ui.store:StorageInfo()
+                local info=ui.store:StorageInfo(true)
                 if info.messages>0 then
                     local box=row.frame:GetParent().confirmRetention
                     box.summary:SetText(ns.L("%d saved messages in %d conversations"):format(info.messages,info.threads))

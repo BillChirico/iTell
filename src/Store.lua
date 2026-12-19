@@ -138,16 +138,27 @@ function ns.GroupPeer(name, battle)
     end
 end
 
--- Retain only an opaque ID and leave time to answer a former member's check.
-local function pruneDepartures(db, now)
-    local recent = {}
-    for key, at in pairs(tableOrEmpty(db.groupDepartures)) do
-        local battle = type(key)=="string" and ns.ValidGroupID(key:match("^battle:(.+)$"))
-        if (groupKey(key) or battle) and number(at) == at and at > now - 90*86400 and at <= now then
-            recent[key] = at
+function Store:Departures(battle)
+    return (battle and self.account or self.db).groupDepartures
+end
+
+-- Older characters also have Battle.net departures. Keep the newest valid
+-- marker, so switching characters cannot revive a room that was left.
+local function pruneDepartures(self, now)
+    local character, shared = {}, {}
+    for _, source in ipairs({self.db, self.account}) do
+        for key, at in pairs(tableOrEmpty(source.groupDepartures)) do
+            local stamp = number(at)
+            if stamp and stamp == at and at > now - 90*86400 and at <= now then
+                if source == self.db and groupKey(key) then
+                    character[key] = at
+                elseif type(key)=="string" and ns.ValidGroupID(key:match("^battle:(.+)$")) then
+                    shared[key] = math.max(shared[key] or 0, at)
+                end
+            end
         end
     end
-    db.groupDepartures = recent
+    self.db.groupDepartures, self.account.groupDepartures = character, shared
 end
 
 -- Keep membership separate from contacts and message retention. Never restore
@@ -214,9 +225,12 @@ local function copyMetadata(t, from, to, seen)
     return true
 end
 
-local function cutoff(options, t, now)
-    local days = t.privacy == "day" and 1 or options.retention
-    return days > 0 and now - days * 86400 or 0
+-- A saved Battle.net line keeps its original lifetime. An alt's personal
+-- retention choice applies to new messages, never to an older shared copy.
+local function retainedDays(t, at, now, days)
+    if days == 0 then return end
+    if t.privacy == "day" then days = 1 end
+    if days < 0 or at >= now - days*86400 then return days end
 end
 
 local function preferences(t, now)
@@ -244,22 +258,32 @@ local function renumber(tabs)
     for i, t in ipairs(tabs) do t.tab = i end
 end
 
-local function restoreHistory(self, saved, now)
+local function restoreHistory(self, saved, now, shared)
     if type(saved) ~= "table" or type(saved.lines) ~= "table" then return end
     local t = self.threads[saved.key]
     if not (t and t.room) and not validContact(saved) then return end
     t = t or newThread(saved)
-    if t.privacy == "never" or #t.lines > 0 then return end
-    local minTime = cutoff(self.options, t, now)
+    if t.privacy == "never" or #t.eligible > 0 then return end
     local seen = t.room and {}
+    -- Shared messages can expire out of order when characters have different
+    -- retention periods. Match unread lines before filtering out expired ones.
+    local unseen = shared and self:UnreadLines(saved)
     for i = math.max(1, #saved.lines - LINE_LIMIT + 1), #saved.lines do
         local line = saved.lines[i]
         if type(line) == "table" and not line.private and type(line.text) == "string" and line.text:find("%S")
             and not line.text:find("|Hcensoredmessage:", 1, true)
-            and number(line.at) and line.at >= minTime and line.at <= 32503680000 then
+            and number(line.at) and line.at <= 32503680000 then
+            local days = self.options.retention
+            if shared then
+                local field = ns.fields.retention
+                days = ns.Choice(field,line.keepDays) and line.keepDays or field.default
+            end
+            days = retainedDays(t,line.at,now,days)
             local item = {star=line.star == true or nil, text=line.text, at=number(line.at), out=line.out == true,
                 serial=number(line.serial) or number(saved.serial) or 0}
-            if copyMetadata(t, line, item, seen) then
+            if days and copyMetadata(t, line, item, seen) then
+                if t.room and t.room.battle then item.keepDays = days end
+                if unseen and unseen[line] then t.unread = t.unread + 1 end
                 t.lines[#t.lines+1] = item
                 t.eligible[#t.eligible+1] = item
             end
@@ -268,18 +292,37 @@ local function restoreHistory(self, saved, now)
     local last = t.lines[#t.lines]
     if not last then return end
     t.activity, t.serial = last.at, last.serial
-    t.unread = math.min(number(saved.unread) or 0, countIncoming(t.lines))
-    if saved.muted == true then t.muted = true end -- v1.1 and earlier
+    if not shared then t.unread = math.min(number(saved.unread) or 0, countIncoming(t.lines)) end
+    if not t.room and saved.muted == true then t.muted = true end -- v1.1 and earlier
     t.accepted = t.room ~= nil or t.acceptedByUser or saved.accepted == true or countIncoming(t.lines) < #t.lines
     t.request = not t.accepted and saved.request == true
     t.retainedRequest = t.request or nil
     self.serial = math.max(self.serial, t.serial)
     self.threads[t.key] = t
     if self.options.restore and not t.room then t.tab = number(saved.tab) end
+    if shared and self.options.retention == 0 then
+        -- Keep saved history available to cleanup, but out of session-only
+        -- transcripts, search results, previews and notification counts.
+        for line in pairs(self:UnreadLines(t)) do line.hiddenUnread = true end
+        t.lines, t.unread, t.serial, t.activity = {}, 0, 0, nil
+    end
 end
 
-function ns.NewStore(db)
+local function restoreGroup(self, t, view, privacy, now)
+    for k, value in pairs(preferences(tableOrEmpty(view), now)) do t[k] = value end
+    t.privacy = (privacy == "never" or privacy == "day") and privacy or "default"
+    if self.options.restore then
+        -- First visit on a new character puts shared rooms after local tabs.
+        -- A saved view with no tab means the player explicitly closed it.
+        if type(view) == "table" then t.tab = number(view.tab)
+        elseif t.room.battle then t.tab = math.huge end
+    end
+    self.threads[t.key] = t
+end
+
+function ns.NewStore(db, account)
     db = tableOrEmpty(db)
+    if account == db then account = nil end
     db.options = tableOrEmpty(db.options)
     -- Older versions saved Off even for untouched settings. Apply each new
     -- default once per character so later opt-outs survive reloads.
@@ -298,13 +341,13 @@ function ns.NewStore(db)
     db.launcher, db.window = position(db.launcher), position(db.window)
     for i=0,4 do db["popout"..i] = position(db["popout"..i]) end
     local self = setmetatable({
-        db=db, options=db.options, drafts={}, threads={}, tabs={}, closed={}, serial=0, private=false,
+        db=db, account=tableOrEmpty(account), options=db.options, drafts={}, threads={}, tabs={}, closed={}, serial=0, private=false,
     }, Store)
     for k, field in pairs(ns.fields) do
         if not ns.Choice(field, self.options[k]) then self.options[k] = field.default end
     end
     local now = time()
-    pruneDepartures(db, now)
+    pruneDepartures(self, now)
     for key, p in pairs(tableOrEmpty(db.contacts)) do
         if validContact(p) and p.key == key then
             local t = newThread(p)
@@ -314,18 +357,35 @@ function ns.NewStore(db)
             self.threads[key] = t
         end
     end
-    for key, p in pairs(tableOrEmpty(db.groupChats)) do
+    -- The account record wins over another character's pre-upgrade copy,
+    -- including when the shared history has deliberately been cleared.
+    local shared, views, groups = {}, tableOrEmpty(db.battleViews), tableOrEmpty(db.groupChats)
+    for key, p in pairs(tableOrEmpty(self.account.groupChats)) do
         local t = type(p) == "table" and groupThread(key, p.name, p.room)
-        if t then
-            for k, value in pairs(preferences(p, now)) do t[k] = value end
-            if self.options.restore then t.tab = number(p.tab) end
-            self.threads[key] = t
+        if t and t.room.battle then
+            shared[key] = true
+            self.account.groupDepartures["battle:"..key:sub(7)] = nil
+            local view, legacy = views[key], groups[key]
+            if not view and type(legacy) == "table" and type(legacy.room) == "table" and legacy.room.battle == true then
+                view = legacy
+            end
+            restoreGroup(self,t,view,p.privacy,now)
         end
+    end
+    for key, p in pairs(groups) do
+        local t = type(p) == "table" and groupThread(key, p.name, p.room)
+        if t and not shared[key] and not (t.room.battle and self.account.groupDepartures["battle:"..key:sub(7)]) then
+            restoreGroup(self,t,p,p.privacy,now)
+        end
+    end
+    for i, saved in ipairs(tableOrEmpty(self.account.history)) do
+        if i > THREAD_LIMIT then break end
+        if type(saved) == "table" and shared[saved.key] then restoreHistory(self,saved,now,true) end
     end
     if self.options.retention ~= 0 then
         for i, saved in ipairs(tableOrEmpty(db.history)) do
             if i > THREAD_LIMIT then break end
-            restoreHistory(self, saved, now)
+            if type(saved) == "table" and not shared[saved.key] then restoreHistory(self,saved,now) end
         end
     end
     for _, t in pairs(self.threads) do
@@ -341,14 +401,18 @@ function ns.NewStore(db)
     self.active = self.threads[db.selected]
     if not self.active or not self.active.tab then self.active = self.tabs[1] end
     db.history, db.selected, db.contacts, db.groupChats = nil, nil, nil, nil
+    db.battleViews = nil
+    for key in pairs(self.account) do
+        if key ~= "groupDepartures" then self.account[key] = nil end
+    end
     return self
 end
 
 function Store:UnreadLines(t)
-    local unseen, remaining = {}, t.unread
-    for i = #t.lines, 1, -1 do
+    local unseen, remaining = {}, number(t.unread) or 0
+    for i = #t.lines, math.max(1, #t.lines - LINE_LIMIT + 1), -1 do
         if remaining == 0 then break end
-        if not t.lines[i].out then
+        if type(t.lines[i]) == "table" and t.lines[i].out ~= true then
             unseen[t.lines[i]] = true
             remaining = remaining - 1
         end
@@ -356,36 +420,56 @@ function Store:UnreadLines(t)
     return unseen
 end
 
-local function savedThread(t, minTime, unseen)
+local function savedDays(self, t, line, now)
+    if line.private then return end
+    return retainedDays(t, line.at, now, line.keepDays or self.options.retention)
+end
+
+local function savedThread(self, t, now, atRiskOnly)
+    local unseen = self:UnreadLines(t)
     local lines, unread, accepted, request = {}, 0, t.acceptedByUser, t.retainedRequest
     for _, line in ipairs(t.eligible) do
-        if not line.private and line.at >= minTime then
+        local days = savedDays(self,t,line,now)
+        if days and not (atRiskOnly and line.keepDays) then
             -- Whitelist fields so cached text and transient UI state stay local.
             local item = {star=line.star, at=line.at, text=line.text, out=line.out, serial=line.retainedSerial or line.serial}
             if copyMetadata(t, line, item) then
+                if t.room and t.room.battle then item.keepDays = days end
                 lines[#lines+1] = item
-                if unseen[line] then unread = unread + 1 end
+                if unseen[line] or line.hiddenUnread then unread = unread + 1 end
                 if line.out then accepted = true end
                 request = request or line.request
             end
         end
     end
     if #lines == 0 then return end
+    if t.room and t.room.battle then return {key=t.key,lines=lines,unread=unread} end
     return {key=t.key, name=t.name, tag=t.tag, tab=t.tab, serial=lines[#lines].serial,
         lines=lines, unread=unread, accepted=accepted, request=not accepted and request or nil}
 end
 
 -- Private traffic can fill the live window without evicting older saved
--- messages. Rank only eligible lines and copy at most 60 conversations.
-local function snapshot(self)
-    local db, now = {contacts={}, groupChats={}}, time()
-    local candidates = {}
+-- messages. Rank each scope separately so a busy alt cannot displace a
+-- shared transcript and a shared transcript cannot displace an alt's whispers.
+local function snapshot(self, atRiskOnly)
+    local db, now = {contacts={}, groupChats={}, battleViews={}}, time()
+    local account = {groupChats={}, history={}}
+    local personal, shared = {}, {}
     for _, t in pairs(self.threads) do
         local p = preferences(t, now)
+        local battle = t.room and t.room.battle
         if t.room then
-            p.name, p.room, p.tab = ns.ValidGroupName(t.name), copyRoom(t.room), t.tab
-            if p.name and p.room then
-                db.groupChats[t.key] = p
+            local name, room = ns.ValidGroupName(t.name), copyRoom(t.room)
+            if name and room then
+                p.tab = t.tab
+                if battle then
+                    account.groupChats[t.key] = {name=name,room=room,privacy=p.privacy}
+                    p.privacy = nil
+                    db.battleViews[t.key] = p
+                else
+                    p.name, p.room = name, room
+                    db.groupChats[t.key] = p
+                end
                 if t.tab and t == self.active then db.selected = t.key end
             end
         elseif next(p) then
@@ -393,45 +477,51 @@ local function snapshot(self)
             if p.pinned then p.tab = t.tab end
             db.contacts[t.key] = p
         end
-        if self.options.retention ~= 0 and t.privacy ~= "never" then
-            local minTime = cutoff(self.options, t, now)
+        if t.privacy ~= "never" and (not battle or account.groupChats[t.key]) then
+            local candidates = battle and shared or personal
             for i = #t.eligible, 1, -1 do
                 local line = t.eligible[i]
-                if not line.private and line.at >= minTime then
-                    candidates[#candidates+1] = {key=t.key, serial=line.retainedSerial or line.serial, minTime=minTime}
+                if savedDays(self,t,line,now) then
+                    candidates[#candidates+1] = {key=t.key, serial=line.retainedSerial or line.serial}
                     break
                 end
             end
         end
     end
-    if self.options.retention == 0 then return db end
-    table.sort(candidates, recentFirst)
-    db.history = {}
-    for i = 1, math.min(#candidates, THREAD_LIMIT) do
-        local t = self.threads[candidates[i].key]
-        db.history[#db.history+1] = savedThread(t, candidates[i].minTime, self:UnreadLines(t))
-        if t.tab and t == self.active then db.selected = t.key end
+    if self.options.retention ~= 0 then db.history = {} end
+    for _, candidates in ipairs({personal,shared}) do
+        table.sort(candidates, recentFirst)
+        local history = candidates == shared and account.history or db.history
+        for i = 1, math.min(#candidates, THREAD_LIMIT) do
+            local t = self.threads[candidates[i].key]
+            history[#history+1] = savedThread(self,t,now,atRiskOnly)
+            if t.tab and t == self.active then db.selected = t.key end
+        end
     end
-    return db
+    return db, account
 end
 
 function Store:Save()
-    local saved = snapshot(self)
-    pruneDepartures(self.db, time())
+    local saved, account = snapshot(self)
+    pruneDepartures(self, time())
     self.db.history, self.db.selected, self.db.contacts = saved.history, saved.selected, saved.contacts
-    self.db.groupChats = saved.groupChats
+    self.db.groupChats, self.db.battleViews = saved.groupChats, saved.battleViews
+    self.account.groupChats, self.account.history = account.groupChats, account.history
 end
 
--- Report only what would actually survive the next logout, including limits.
-function Store:StorageInfo()
-    local saved = snapshot(self)
+-- The This session warning excludes already saved Battle.net lines, which
+-- stay on the account even if the current character stops saving history.
+function Store:StorageInfo(atRiskOnly)
+    local saved, account = snapshot(self,atRiskOnly)
     local info = {messages=0, threads=0, bytes=0, stars=0, contacts=0}
-    for _, t in ipairs(saved.history or {}) do
-        info.threads = info.threads + 1
-        for _, line in ipairs(t.lines) do
-            info.bytes = info.bytes + #line.text
-            info.messages = info.messages + 1
-            if line.star then info.stars = info.stars + 1 end
+    for _, scope in ipairs({saved,account}) do
+        for _, t in ipairs(scope.history or {}) do
+            info.threads = info.threads + 1
+            for _, line in ipairs(t.lines) do
+                info.bytes = info.bytes + #line.text
+                info.messages = info.messages + 1
+                if line.star then info.stars = info.stars + 1 end
+            end
         end
     end
     for _ in pairs(saved.contacts) do info.contacts = info.contacts + 1 end

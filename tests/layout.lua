@@ -31,7 +31,7 @@ for _, path in ipairs(arg) do
 end
 assert(metadata.Title == addon)
 assert(metadata.Author == "Bill Chirico")
-assert(metadata.SavedVariables == "iTellLastSeenVersion", "share only the last release shown across characters")
+assert(metadata.SavedVariables == "iTellLastSeenVersion, iTellBattleGroups", "share only release tracking and Battle.net groups")
 assert(metadata.SavedVariablesPerCharacter == "iTellDB")
 local icon = assert(metadata.IconTexture, "missing TOC icon")
 asset(icon, "textures")

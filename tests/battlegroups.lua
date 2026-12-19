@@ -5,8 +5,9 @@ local b = {tag="Oak#2002", name="Piper West", account=8102, game=9102}
 local c = {tag="Oak#3003", name="Mira Ash", account=8103, game=9103}
 local queue, forbidden = {}, false
 local function wrongRoute() forbidden = true return false end
-local function login(p, friends, db)
-    local env = setmetatable({iTellDB=db}, {__index=_G})
+local function login(p, friends)
+    p.characters = p.characters or {}
+    local env = setmetatable({iTellDB=p.characters[p.name],iTellBattleGroups=p.groups}, {__index=_G})
     env._G = env
     function env.loadfile(path) return setfenv(assert(loadfile(path)),env) end
     p.client = env.loadfile("tests/client.lua")()
@@ -45,6 +46,10 @@ local function login(p, friends, db)
     p.store:Set("popup","never")
     p.client.event("PLAYER_LOGIN")
     p.client.event("PLAYER_ENTERING_WORLD")
+end
+local function logout(p)
+    p.client.event("PLAYER_LOGOUT")
+    p.characters[p.name], p.groups = p.env.iTellDB, p.env.iTellBattleGroups
 end
 local function deliver(packet)
     if packet.character then
@@ -181,31 +186,54 @@ b.locked = true
 assert(not b.ui:SendDraft(u,"Restricted") and #queue==0)
 b.locked = false
 
--- Reload with new routing IDs. Neither private text nor numeric routes persist.
+-- One account, two character databases. A local room, a whisper and a draft
+-- must not follow the Battle.net transcript onto another character.
+local main, alt = b.name, "Lark Haven"
+local localKey = assert(b.g:Create("Piper's group")).key
+local whisper = b.store:Add(b.ns.Character("June Sky"),"Only on Piper",false)
+b.store.drafts[key] = "Unsaved draft"
 b.store:SetPrivate(true)
 assert(b.ui:SendDraft(u,"Temporary"))
 flush()
-b.client.event("PLAYER_LOGOUT")
-local function checkSaved(value)
+local routes = {}
+local function checkSaved(value, shared)
     if type(value)=="table" then
-        for k,v in pairs(value) do checkSaved(k) checkSaved(v) end
+        for k,v in pairs(value) do checkSaved(k,shared) checkSaved(v,shared) end
     else
-        assert(value~="Temporary" and value~="Private ID")
-        for _,p in ipairs({a,b,c}) do assert(value~=p.account and value~=p.game) end
+        assert(value~="Temporary" and value~="Private ID" and value~="Unsaved draft")
+        assert(not routes[value],"numeric Battle.net routing ID persisted")
+        if shared then
+            assert(value~=localKey and value~=whisper.key and value~="Only on Piper")
+        end
     end
 end
-checkSaved(b.env.iTellDB)
+local function switch(name)
+    logout(b)
+    for _,p in ipairs({a,b,c}) do routes[p.account],routes[p.game]=true,true end
+    checkSaved(b.characters[b.name])
+    checkSaved(b.groups,true)
+    b.name, b.account, b.game = name, b.account+100, b.game+100
+    login(b,{c,a})
+    flush()
+    return b.store.threads[key]
+end
 local old = b.game
-b.account, b.game = 8202, 9202
-login(b,{c,a},b.env.iTellDB)
+u = assert(switch(alt),"a new character should inherit the Battle.net room")
+assert(not b.store.threads[localKey] and not b.store.threads[whisper.key] and not b.store.drafts[key])
+assert(u.room.battle and #u.lines==2 and u.lines[1].text==text and u.lines[2].votes[ck].value==0)
+assert(u.lines[2].votes[bk].value==2 and not b.g:IsOwner(u))
+b.ui:ShowThread(u,true)
+assert(b.ns.React(u,u.lines[2],7))
 flush()
-u = assert(b.store.threads[key])
-assert(u.room.battle and #u.lines==2 and u.lines[2].votes[ck].value==0)
+assert(t.lines[2].votes[bk].value==7 and v.lines[2].votes[bk].value==7)
 a.client.event("BN_CHAT_MSG_ADDON",a.prefix,"B"..bogus,"WHISPER",old)
 assert(not next(a.g.invites) and #queue==0)
 assert(a.ui:SendDraft(t,"Reconnected"))
 flush()
 assert(u.lines[3].text=="Reconnected" and u.lines[3].author==a.tag)
+assert(b.ui:SendDraft(u,"From the alt"))
+flush()
+assert(v.lines[#v.lines].text=="From the alt" and v.lines[#v.lines].author==b.tag)
 assert(a.g:Leave(t))
 flush()
 assert(not a.store.threads[key] and b.g:IsOwner(u) and v.room.owner==b.tag)
@@ -219,12 +247,23 @@ flush()
 assert(b.g:Rename(u,"Dawn watch"))
 flush()
 assert(v.name=="Dawn watch" and not v.room.members["bn:wren#1001"])
+u = assert(switch(main))
+assert(b.g:IsOwner(u) and u.name=="Dawn watch" and not u.room.members["bn:wren#1001"])
+assert(#u.lines==4 and u.lines[2].votes[bk].value==7 and u.lines[4].text=="From the alt")
+assert(b.store.threads[whisper.key].lines[1].text=="Only on Piper")
+b.store:Delete(b.store.threads[whisper.key])
+assert(b.g:Leave(b.store.threads[localKey]))
 assert(c.g:Leave(v))
 flush()
 assert(b.g:Leave(u))
 flush()
+assert(not switch(alt),"a stale character save cannot restore a group left on the main")
+assert(not next(b.store.threads) and #queue==0)
+b.client.event("BN_CHAT_MSG_ADDON",b.prefix,"B1:"..check,"WHISPER",c.game)
+assert(#queue==1 and queue[1].data:find(":L:",1,true),"a different character can confirm the departure")
+flush()
 for _,p in ipairs({a,b,c}) do
     assert(not next(p.g.invites) and not next(p.store.threads))
-    p.client.event("PLAYER_LOGOUT")
+    logout(p)
 end
-print("Battle.net groups: verified sessions, invitations, shared votes, privacy, reload and transfer passed")
+print("Battle.net groups: verified sessions, invitations, votes, privacy, alts, ownership and leave passed")

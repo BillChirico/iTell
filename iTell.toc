@@ -5,7 +5,7 @@
 ## Version: 1.22.0
 ## Category: Chat & Communication
 ## IconTexture: Interface\AddOns\iTell\media\textures\Logo.tga
-## SavedVariables: iTellLastSeenVersion
+## SavedVariables: iTellLastSeenVersion, iTellBattleGroups
 ## SavedVariablesPerCharacter: iTellDB
 
 src\Locale.lua
