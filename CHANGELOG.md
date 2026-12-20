@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Right-click a whisper or group message and choose React to use the new Eggplant emoji.
+
 ## v1.23.4 - 2026-12-19
 
 - Explore iTell’s redesigned listing with a feature table, a group chat screenshot and an animated sidebar conversation.

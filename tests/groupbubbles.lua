@@ -33,7 +33,8 @@ GameTooltip = {
 c.event("ADDON_LOADED", "iTell")
 local ui, s = ns.ui, ns.store
 local me, mira, finn = ns.Character("Willow Ash"), ns.Character("Mira Vale"), ns.Character("Finn Bay")
-local players = {mira.name, finn.name, me.name, "Dawn", "Reed", "Birch", "Pine"}
+local players = {mira.name, finn.name, me.name, "Dawn", "Reed", "Birch", "Pine", "Fern"}
+local recipients = #players - 1
 local members = {}
 for _, name in ipairs(players) do members[ns.Character(name).key] = name end
 local t = assert(s:OpenGroup("group:123-456", "Dawn patrol", {owner=me.name, members=members, revision=1}))
@@ -70,19 +71,19 @@ assert(GameTooltip.text:find("Like") and GameTooltip.text:find("You") and GameTo
 c.fire(third, "OnMouseUp", "RightButton")
 assert(menu.React[2].label:find("Remove Like") and not menu.React[4].label:find("Remove"))
 c.click(like)
-assert(sent==6 and message.votes[me.key].value==0 and ui.input:HasFocus())
+assert(sent==recipients and message.votes[me.key].value==0 and ui.input:HasFocus())
 c.click(like)
-assert(sent==12 and message.votes[me.key].value==2 and ui.input:HasFocus())
+assert(sent==2*recipients and message.votes[me.key].value==2 and ui.input:HasFocus())
 menu["Select messages"].pick()
 c.fire(like,"OnMouseUp","LeftButton")
 c.click(like)
-assert(sent==12, "selection mode must not send a reaction")
+assert(sent==2*recipients, "selection mode must not send a reaction")
 c.click(ui.lineTools.close)
 c.fire(like,"OnMouseDown","LeftButton")
 message.votes[me.key].value, message.votes[mira.key].value = 4, 4
 ui:ReflowMessages()
 c.click(like)
-assert(sent==12, "ignore a click when the badge changes between press and release")
+assert(sent==2*recipients, "ignore a click when the badge changes between press and release")
 message.votes[mira.key].value = 2
 message.votes[me.key].value, message.votes[finn.key].value = 0, 2
 ui:ReflowMessages()
@@ -94,7 +95,7 @@ ui:SetOption(ns.fields.reactions,false)
 assert(not like:IsShown() and not GameTooltip.owner)
 ui:SetOption(ns.fields.reactions,true)
 
--- All seven badges must fit below a short outgoing bubble, even at minimum width.
+-- All eight badges must fit below a short outgoing bubble, even at minimum width.
 reply.votes = {}
 for i,name in ipairs(players) do
     local peer = ns.Character(name)
@@ -103,8 +104,8 @@ end
 local function checkWidth(row, width)
     local left = select(4,row:GetPoint(#row._points))
     local right = 0
-    for i=1,7 do
-        local badge = row.votes[i]
+    for i=1,#players do
+        local badge = assert(row.votes[i], "missing group reaction " .. i)
         local x = left + select(4,badge:GetPoint(#badge._points))
         assert(badge:IsVisible() and x>=right and x+badge:GetWidth()<=width)
         right = x + badge:GetWidth()
@@ -117,18 +118,22 @@ win:SetSize(308,400)
 assert(win.title.caption:GetText():find("Group • "..t.name,1,true))
 assert(win.input.prompt:GetText()=="Group message" and win.send.hint=="Send group message")
 checkWidth(win.rows[4],win.log:GetWidth())
+win:SetSize(408,400)
+checkWidth(win.rows[4],win.log:GetWidth())
+assert(win.rows[4].votes[8]:GetWidth()==ui.drawn[4].votes[8]:GetWidth(), "restore full badges after resizing")
 assert(win.rows[3].body:GetText():find(finn.name))
 local other = s:Open(ns.Character("June Lake"))
 ui:ShowThread(other,true)
 c.click(win.rows[3].votes[1])
-assert(sent==18 and message.votes[me.key].value==2 and s.active==other)
+assert(sent==3*recipients and message.votes[me.key].value==2 and s.active==other)
 local compact = ui:CompactChat(t)
 compact:SetSize(308,400)
 assert(compact.rows[3].body:GetText():find(finn.name))
 c.click(compact.title)
 assert(menu[1].label:find("Group • "..t.name,1,true) and menu[other.name])
 checkWidth(compact.rows[4],compact.log:GetWidth())
-c.fire(compact.rows[4].votes[1],"OnEnter")
+c.fire(compact.rows[4].votes[8],"OnEnter")
+assert(GameTooltip.text:find("Eggplant") and GameTooltip.text:find("Fern"))
 ui:SetOption(ns.fields.conceal,false)
 ui:SetOption(ns.fields.streamer,true)
 assert(not GameTooltip.owner and not compact:IsVisible())

@@ -121,10 +121,10 @@ end
 -- Keep only a small number of metadata records briefly, never chat text.
 local function reaction(t, peer, id, data)
     if not ns.store.options.reactions then return end
-    local author, rev, value = data:match("^([^:]+):(%d+):([0-7])$")
+    local author, rev, value = data:match("^([^:]+):(%d+):(%d)$")
     local member = ns.GroupPeer(author, t.room.battle)
     rev, value = tonumber(rev), tonumber(value)
-    if not member or rev<1 or rev>=1e9 then return end
+    if not member or rev<1 or rev>=1e9 or value>#ns.reactions then return end
     local line = find(t,member.name,id)
     if line then
         G:Packet(t.key,peer,"V",id,data)

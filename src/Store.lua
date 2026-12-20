@@ -4,7 +4,7 @@ Store.__index = Store
 local LINE_LIMIT, THREAD_LIMIT = 150, 60
 
 -- Stable wire and saved choices. Append new icons without renumbering old ones.
-ns.reactions = {"Love", "Like", "Dislike", "Laugh", "Wow", "Sad", "Fire"}
+ns.reactions = {"Love", "Like", "Dislike", "Laugh", "Wow", "Sad", "Fire", "Eggplant"}
 
 local function revision(value)
     if type(value) == "number" and value > 0 and value < 1e9 and value % 1 == 0 then return value end

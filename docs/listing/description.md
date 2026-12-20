@@ -12,11 +12,13 @@ Use `/it groups` to keep up to **10 players**, including you, chatting after the
 
 **Character groups** stay on one character. **Battle.net groups** and their saved history follow your alts on the same account and installation. Battle.net members see full BattleTags and should all be friends.
 
-![Features at a glance. Group chats — Use /it groups to keep up to 10 players together after the party ends. Reactions — Choose from seven reactions in whispers and group chats. Typing indicators — See when a friend is typing a whisper. Drafts stay private. Chats — Pin favorites and organize chats in folders. Layout — Try the sidebar, tabs, pop-outs or compact mode. Replies — Quote text, link gear, split drafts and save up to 24 quick replies. History — Star messages, filter by date or find items with /it links. Alerts — Reply from a pop-up or set a reminder for after combat. Focus — Highlight keywords, set quiet hours and screen new senders. Style — Preview 27 themes, adjust fonts and save profiles in /it options. Privacy — Mask names in streamer mode or pause saving with /it private.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/features.png)
+![Features at a glance. Group chats — Use /it groups to keep up to 10 players together after the party ends. Reactions — React to messages in whispers and group chats. Typing indicators — See when a friend is typing a whisper. Drafts stay private. Chats — Pin favorites and organize chats in folders. Layout — Try the sidebar, tabs, pop-outs or compact mode. Replies — Quote text, link gear, split drafts and save up to 24 quick replies. History — Star messages, filter by date or find items with /it links. Alerts — Reply from a pop-up or set a reminder for after combat. Focus — Highlight keywords, set quiet hours and screen new senders. Style — Preview 27 themes, adjust fonts and save profiles in /it options. Privacy — Mask names in streamer mode or pause saving with /it private.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/features.png)
 
 ## Shared reactions and typing indicators
 
-When you both use iTell, three dots show when your friend is typing a whisper. Drafts stay private. Right-click a message and choose **React** to leave a heart, a laugh or one of five other reactions.
+Eggplant 🍆 joins the seven original reactions in whispers and group chats. Right-click a message and choose **React** to pick one. Click the same icon again to remove your reaction.
+
+When you both use iTell, three dots show when your friend is typing a whisper. Drafts stay private.
 
 ![Typing dots bounce beside Mira in the pinned sidebar and above the reply box before she says there are three bears on the dock. You react, type “I'm the one dancing.” and send it. Mira reacts with a laugh.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar-whispers.gif)
 

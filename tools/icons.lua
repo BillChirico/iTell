@@ -254,3 +254,18 @@ render("ReactionFire", function(x,y)
     if core(x,y) then return gold(64-y) end
     if flame(x,y) then return lava(y) end
 end)
+
+local eggplant = shape(10,18, 13,8, 25,11, 43,14, 57,32, 67,46, 55,57,
+    44,67, 31,57, 24,52, 21,40, 18,29, 10,18)
+local leaves = shape(10,11, 8,7, 3,6, 1,2, 7,2, 14,3, 17,9,
+    25,4, 34,12, 26,12, 23,16, 28,20, 28,27, 22,22, 16,22,
+    13,25, 12,32, 4,25, 7,17, 5,15, 2,15, 5,11, 10,11)
+local gloss = shape(30,17, 43,21, 51,33, 53,39, 47,37, 39,26, 30,17)
+local violet = gradient({202,119,255}, {102,40,186})
+local green = gradient({177,240,78}, {15,128,39})
+local lilac = {232,185,255}
+render("ReactionEggplant", function(x,y)
+    if leaves(x,y) then return green(y*2) end
+    if gloss(x,y) then return lilac end
+    if eggplant(x,y) then return violet(y) end
+end)

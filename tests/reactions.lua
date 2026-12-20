@@ -105,11 +105,11 @@ a.ns.React(x,left,3)
 deliver(a,b)
 deliver(b,a)
 assert(left.mine == 3 and right.theirs == 3 and left.theirs == 1 and right.mine == 1)
-b.ns.React(y,right,7)
+b.ns.React(y,right,8)
 deliver(b,a)
 deliver(a,b)
-assert(right.mine == 7 and left.theirs == 7, "replace an existing reaction")
-b.ns.React(y,right,7)
+assert(right.mine == 8 and left.theirs == 8, "replace an existing reaction with Eggplant")
+b.ns.React(y,right,8)
 deliver(b,a)
 deliver(a,b)
 assert(not right.mine and not left.theirs and right.theirs==3 and left.mine==3, "toggle just mine off")
@@ -215,7 +215,7 @@ assert(remembered.lines[3].mine==3 and not unavailable.ns.CanReact(remembered,re
 unavailable.client.event("PLAYER_LOGOUT")
 for _, entry in ipairs(restored.iTellDB.history) do
     for _, line in ipairs(entry.lines) do
-        line.mine, line.theirs, line.reactionID = "3", 8, "|Hbad:1|h"
+        line.mine, line.theirs, line.reactionID = "3", 9, "|Hbad:1|h"
     end
 end
 local corrupted = player(a.name,restored.iTellDB)

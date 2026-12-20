@@ -150,7 +150,6 @@ function ns.ReactionTexture(index)
     return "Interface\\AddOns\\" .. addon .. "\\media\\textures\\Reaction" .. ns.reactions[index] .. ".tga"
 end
 
--- The seven group buttons fit in one line even in a minimum-width pop-out.
 -- Reserve space in the layout, but only build and sort names for visible rows.
 function UI:GroupReactionHeight(line)
     if line.votes and self.opts.reactions and not self.opts.streamer and not ns.Locked() then
@@ -239,9 +238,20 @@ function UI:DrawGroupReactions(row, thread, height, right)
             end
         end
     end
+    if used == 0 then return ns.ClearGroupReactions(row) end
+    -- Eight badges fit the narrowest pop-out at 34 units each with two-unit gaps.
+    local step = math.min(40, math.floor((row:GetParent():GetWidth()+2)/used))
+    local width = step - 2
     for i = 1, used do
-        local x = right and row:GetWidth()-(used-i+1)*40+2 or (i-1)*40
-        row.votes[i]:SetPoint("TOPLEFT", row, "TOPLEFT", x, -height-2)
+        local b = row.votes[i]
+        if b:GetWidth() ~= width then
+            b:SetWidth(width)
+            b.edge:Fit(width, 22)
+            b.fill:Fit(width-2, 20)
+            b.count:SetWidth(width-20)
+        end
+        local x = right and row:GetWidth()-(used-i+1)*step+2 or (i-1)*step
+        b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -height-2)
     end
     ns.ClearGroupReactions(row, used)
 end
@@ -250,7 +260,7 @@ local function reactionChoices(ui, list, thread, line)
     local grid = list.SetGridMode and list.SetTooltip and MenuConstants and MenuConstants.VerticalGridDirection
     if grid then
         list:SetGridMode(grid, #ns.reactions)
-        if list.SetMaximumWidth then list:SetMaximumWidth(16 + 42 * #ns.reactions) end
+        if list.SetMaximumWidth then list:SetMaximumWidth(16 + 38 * #ns.reactions) end
     end
     local current = line.sync and line.sync.choice or line.pendingReaction or line.mine
     if thread.room and line.votes then

@@ -326,9 +326,16 @@ assert(b.ui:SendDraft(u,"owner away"))
 flush()
 advance(12)
 assert(v.lines[3].text=="owner away" and b.ui:Delivery(u)=="Unconfirmed")
-assert(c.ns.React(v,v.lines[1],7))
+assert(c.ns.React(v,v.lines[1],8))
+for _,item in ipairs(network) do
+    if item.to==b.name then
+        local invalid = item.data:gsub(":8$",":9")
+        b.c.event("CHAT_MSG_ADDON",item.prefix,invalid,"WHISPER",item.from)
+        assert(not u.lines[1].votes, "ignore an unknown reaction before the real vote arrives")
+    end
+end
 flush()
-assert(u.lines[1].votes["wow:elara"].value==7)
+assert(u.lines[1].votes and u.lines[1].votes["wow:elara"].value==8, "deliver Eggplant without the owner")
 c.ui:CloseThread(v)
 assert(not v.tab and c.store.threads[key]==v)
 assert(b.ui:SendDraft(u,"still a member"))

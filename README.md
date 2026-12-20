@@ -164,7 +164,7 @@ Both players need compatible versions of iTell and the conversation open in thei
 
 iTell checks for support with a direct add-on message when you start typing. This can tell the recipient you use iTell. Status updates contain no draft text, length or keystrokes. They stay out of history, unread counts and alerts. Typing in regular WoW chat, restoring a draft and inserting a link through iTell do not start an indicator. Streamer mode, pending requests, ignored contacts and restricted chat block typing indicators. Private drafts, including **Never save**, **This session** and `/it private`, also pause outgoing status.
 
-**Shared reactions.** Right-click a message and choose **React**. Pick Love, Like, Dislike, Laugh, Wow, Sad or Fire. Each person can leave one reaction per message. Choose a different icon to change yours or the same icon to remove it. Hover over a badge to see who reacted.
+**Shared reactions.** Right-click a whisper or group message and choose **React**. Pick Love, Like, Dislike, Laugh, Wow, Sad, Fire or Eggplant 🍆. Each person can leave one reaction per message. Choose a different icon to change yours or the same icon to remove it. Hover over a badge to see who reacted. Older versions of iTell can't display Eggplant.
 
 Once iTell recognizes another reaction user, **React** is available throughout that conversation, including on older messages. iTell retries missed matches and checks recent whispers in the background. Right-clicking an unmatched message starts a check for that specific whisper. You can pick an icon right away. iTell holds your choice until it finds the same message on both sides and shows your badge once the other copy confirms it.
 

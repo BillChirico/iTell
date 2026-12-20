@@ -132,7 +132,7 @@ if locale == "esES" or locale == "esMX" then
         ["Share my typing status"]="Mostrar cuando escribo", ["Typing…"]="Escribiendo…",
         ["Remove %s"]="Quitar %s", ["Love"]="Me encanta", ["Like"]="Me gusta",
         ["Dislike"]="No me gusta", ["Laugh"]="Me divierte", ["Wow"]="Me asombra",
-        ["Sad"]="Me entristece", ["Fire"]="Fuego",
+        ["Sad"]="Me entristece", ["Fire"]="Fuego", ["Eggplant"]="Berenjena",
         ["Couldn't send reaction."]="No se pudo enviar la reacción.",
         ["Couldn't match this whisper. Both players need it in iTell."]="No se encontró el susurro. Ambos deben tenerlo en iTell.",
         ["Reaction unconfirmed."]="Reacción sin confirmar.",

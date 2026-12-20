@@ -61,8 +61,11 @@ assert(not picker(ui.drawn[1]) and menu["Reply to message"] and not sent,
 -- Only the second identical message has a match on the other client.
 line.reactionID = "1780000000-123456789012"
 local choices = assert(picker(ui.drawn[2]), "offer reactions on the matched message")
-assert(choices.columns == #choices and #choices == 7 and menu["Copy message"])
+assert(choices.columns == #choices and #choices == 8 and menu["Copy message"])
 assert(choices.maxWidth and choices.maxWidth <= 330, "keep the picker compact beside the message menu")
+assert(choices[8].label:find("ReactionEggplant.tga", 1, true))
+choices[8].tooltip(GameTooltip)
+assert(GameTooltip.text == "Eggplant")
 assert(choices[4].label:find("ReactionLaugh.tga", 1, true))
 choices[4].tooltip(GameTooltip)
 assert(GameTooltip.text == "Laugh")
@@ -78,8 +81,13 @@ assert(GameTooltip.text == "Remove Laugh")
 MenuConstants = nil
 local fallback = picker(ui.drawn[2])
 assert(fallback[4].label:find("Remove Laugh", 1, true) and fallback[7].label:find("Fire", 1, true))
-fallback[4].pick()
-confirm(2, 0)
+fallback[8].pick()
+confirm(2, 8)
+assert(ui.drawn[2].mine.icon._path:find("ReactionEggplant.tga", 1, true))
+local remove = picker(ui.drawn[2])[8]
+assert(remove.label:find("Remove Eggplant", 1, true))
+remove.pick()
+confirm(3, 0)
 assert(not ui.drawn[2].mine:IsVisible() and ui.input:HasFocus() and ui.input:GetText() == "Leave this here")
 ui:ShowThread(store:Open(ns.Character("Wren Ash")))
 fallback[7].pick()
@@ -166,7 +174,7 @@ local function unmatched(text)
     local row = ui.drawn[#thread.lines]
     local before = sends
     local retry = assert(picker(row), "offer React on a missed message from a known iTell player")
-    assert(#retry == 7 and retry[4].label:find("ReactionLaugh.tga", 1, true) and menu["Reply to message"])
+    assert(#retry == #ns.reactions and retry[4].label:find("ReactionLaugh.tga", 1, true) and menu["Reply to message"])
     assert(sends == before + 1 and sent.channel == "WHISPER" and sent.recipient == thread.name
         and not sent.data:find(text, 1, true), "start one direct match attempt without sending chat text")
     sent = nil
