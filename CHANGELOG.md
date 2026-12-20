@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.24.0 - 2026-12-20
+
 - Right-click a whisper or group message and choose React to use the new Eggplant emoji.
 
 ## v1.23.4 - 2026-12-19

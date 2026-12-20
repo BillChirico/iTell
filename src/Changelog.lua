@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.24.0", date="2026-12-20", changes={
+        "Right-click a whisper or group message and choose React to use the new Eggplant emoji.",
+    }},
     {version="1.23.4", date="2026-12-19", changes={
         "Explore iTell’s redesigned listing with a feature table, a group chat screenshot and an animated sidebar conversation.",
     }},
