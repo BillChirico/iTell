@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Click the X on a Favorite online alert to dismiss it without opening the conversation or marking messages read.
+
 ## v1.24.0 - 2026-12-20
 
 - Right-click a whisper or group message and choose React to use the new Eggplant emoji.

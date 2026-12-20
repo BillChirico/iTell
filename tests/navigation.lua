@@ -25,7 +25,8 @@ local before=ui.rosterScans
 connected=true
 c.event("FRIENDLIST_UPDATE")
 assert(ui.rosterScans==before+1 and ui.toast:IsVisible() and ui.toast.thread==first,"update only changed source and notify once")
-ui:DismissAlerts()
+assert(ui.toast.close and ui.toast.close:IsVisible())
+c.click(ui.toast.close)
 c.event("FRIENDLIST_UPDATE")
 assert(not ui.toast:IsVisible())
 cmd("new")

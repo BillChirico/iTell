@@ -94,6 +94,9 @@ local function refresh(ui, b)
     elseif t and not ui.opts.streamer then
         detail = ui:Label(t)
     end
+    local online = b.kind == "online"
+    b.close:SetShown(online)
+    b.heading:SetWidth(online and 246 or 271)
     b.heading:SetText(title)
     b.detail:SetText(detail ~= "" and detail or ns.L(t and "Open conversation" or
         b.kind=="reminders" and "Review follow-ups" or b.kind=="groups" and "Review invitations" or "Open notifications"))

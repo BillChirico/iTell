@@ -354,9 +354,9 @@ function UI:BuildToast()
     end)
     self:Style(b.mark, "active", "ink")
     self:Style(b.mute, "active", "ink")
-    b.dismiss = self:Button(b, 168, 59, 122, 28, "Dismiss", function()
-        self:ExpireAlert(b)
-    end)
+    local function close() self:ExpireAlert(b) end
+    b.close = self:Button(b, 266, 5, 24, 24, "", close, "Dismiss", "Close")
+    b.dismiss = self:Button(b, 168, 59, 122, 28, "Dismiss", close)
     self:Style(b.dismiss, "active", "ink")
     b:SetScript("OnUpdate", function(_, dt)
         if b.dragging then return end
