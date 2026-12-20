@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.25.0 - 2026-12-20
+
 - Click the X on a Favorite online alert to dismiss it without opening the conversation or marking messages read.
 
 ## v1.24.0 - 2026-12-20

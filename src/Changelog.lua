@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.25.0", date="2026-12-20", changes={
+        "Click the X on a Favorite online alert to dismiss it without opening the conversation or marking messages read.",
+    }},
     {version="1.24.0", date="2026-12-20", changes={
         "Right-click a whisper or group message and choose React to use the new Eggplant emoji.",
     }},
