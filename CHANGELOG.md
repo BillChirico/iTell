@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.26.0 - 2026-12-23
+
 - Find pinned chats and favorites together at the top of the sidebar. Click the split pane beside Tabs and privacy to switch to a slim rail of avatars or expand it again.
 
 ## v1.25.0 - 2026-12-20
