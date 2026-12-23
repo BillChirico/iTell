@@ -8,7 +8,7 @@ Type `/it` and click the **pencil** to start a conversation. Friends can whisper
 
 Keep your tank, healer and dungeon group at the top of the sidebar. Right-click a chat to pin it or add it to your favorites. The **Pins & favorites** shelf shows three chats at a time, with pins first. Scroll over a tile to see more.
 
-![Mira and the Deadmines group are pinned beside Pipfin, a favorite. Mira is typing while “On my way now.” waits in the reply box.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+![Mira and the Deadmines group are pinned beside Pipfin, a favorite. Mira reacts with a heart to “Sure, I’ll grab my shield.”](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
 
 ## Slim rail
 
@@ -16,7 +16,7 @@ Click the split pane just left of **Tabs and privacy** to collapse the sidebar t
 
 Hover over an avatar for the name, click the envelope to filter unread chats, or use the magnifying glass to search. Click the split pane again to restore your sidebar width and filters.
 
-![The same conversation and draft with the sidebar collapsed. Avatars, unread counts and typing dots remain visible along the left edge.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/slim-rail.png)
+![The same conversation, heart reaction and draft with the sidebar collapsed. Avatars, unread counts and typing dots remain visible along the left edge.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/slim-rail.png)
 
 ## Same time next week?
 

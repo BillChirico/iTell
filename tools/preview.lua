@@ -378,6 +378,7 @@ local function sidebar(ui,s,c,add,ns)
     add(t.name,"Nearly. Who's healing?",true,2)
     add(t.name,"Pipfin is. Can you tank?",false,1)
     add(t.name,"Sure, I'll grab my shield.",true,1)
+    t.lines[#t.lines].theirs = 1 -- Mira reacts with a heart.
     add(t.name,"Meet us in Moonbrook.")
     add(t.name,"Where exactly?",true)
     add(t.name,"By the meeting stone.")
