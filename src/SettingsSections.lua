@@ -98,8 +98,22 @@ local synonyms = {
     sidebarRail="collapse expand pin shelf",
 }
 
+local themeTerms = {}
+for i, name in ipairs(ns.fields.theme[3]) do
+    local short = name:gsub("World of Warcraft", "WoW")
+    themeTerms[i] = (" " .. name .. " " .. ns.L(name) .. " " .. short):lower()
+end
+
+local function matches(terms, words)
+    for _, word in ipairs(words) do
+        if not terms:find(word, 1, true) then return false end
+    end
+    return true
+end
+
 function ns.SettingsMatches(options, query, changedOnly)
     local words, results, count = {}, nil, 0
+    local themeIndex
     for word in query:lower():gmatch("%S+") do words[#words+1] = word end
     if #words > 0 or changedOnly then results = {} end
     for _, field in ipairs(entries) do
@@ -113,12 +127,18 @@ function ns.SettingsMatches(options, query, changedOnly)
             local terms = table.concat({key, label, ns.L(label), field[2], ns.L(field[2]), group, ns.L(group),
                 where.sectionName, ns.L(where.sectionName), where.topicName, ns.L(where.topicName),
                 synonyms[key] or ""}, " "):lower()
-            local match = true
-            for _, word in ipairs(words) do
-                if not terms:find(word, 1, true) then match = false break end
+            local match = matches(terms, words)
+            -- Keep every word on the same preset and open its gallery page.
+            if not match and key == "theme" then
+                for i, preset in ipairs(themeTerms) do
+                    if matches(terms .. preset, words) then
+                        match, themeIndex = true, i
+                        break
+                    end
+                end
             end
             if match then results[#results+1] = {field, where=where} end
         end
     end
-    return results, count
+    return results, count, themeIndex
 end

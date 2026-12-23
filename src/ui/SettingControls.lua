@@ -357,7 +357,7 @@ function UI:ShowPreference(row, field, pairedField, width, height, locationText,
         x = x-90
         stepper(self, row, x, y, h, index)
     else
-        local left = pairedField and math.min(width-275,x-166) or x-177
+        local left = pairedField and math.min(width-275,x-166) or x-(key == "theme" and 220 or 177)
         dropdown(row, left, y, x-left, h)
         x = left
     end

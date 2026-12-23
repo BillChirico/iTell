@@ -2,7 +2,7 @@
 
 **iTell** puts character whispers, Battle.net messages and group chats in one searchable window for **WoW Forever**. Pin your regulars, switch chats mid-sentence and come back to the draft you started.
 
-![Group chats, eight reactions, typing dots, replies from alerts, pinned chats, chat search, quick replies and 27 themes.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/one-inbox-features.png)
+![Group chats, eight reactions, typing dots, replies from alerts, pinned chats, chat search, quick replies and 28 themes.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/one-inbox-features-28.png)
 
 ## Start with a whisper
 
@@ -32,7 +32,7 @@ Character groups stay on one character. Battle.net groups and their saved histor
 
 ## Make it yours
 
-Try the 27 themes in `/it options`. Watch the sample conversation change as you adjust the font and bubbles, then save the combination under **Profiles & tools**.
+Choose from 28 themes in `/it options`. Search for `Forever` and click **…** beside **Color theme** to try **World of Warcraft Forever**. Watch the sample conversation change as you adjust the font and bubbles, then save the combination under **Profiles & tools**.
 
 ![The Appearance panel previews iMessage Blue against a moonlit landscape, with font, bubble and opacity controls.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
 

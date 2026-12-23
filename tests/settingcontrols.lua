@@ -20,6 +20,30 @@ assert(theme.dots[7].theme == "Midnight" and theme.dots[7].icon:IsVisible())
 click(theme.reset)
 assert(ui.opts.theme == "iMessage Blue" and theme.dots[7].theme == "Orchid")
 
+local function findForever(query)
+    panel.lookup:SetText(query)
+    assert(theme.field == ns.fields.theme and theme.browse:IsVisible(), "find the theme gallery by preset name")
+    click(theme.browse)
+    for _, card in ipairs(panel.browser.cards) do
+        if card:IsVisible() and card.key == "World of Warcraft Forever" then return card end
+    end
+    error("gallery missed the matching preset for " .. query)
+end
+panel.lookup:SetText("Forever Classic")
+assert(not theme.frame:IsVisible(), "search words must match the same preset")
+findForever("WoW Forever")
+click(panel.browser.close)
+findForever("theme forever")
+click(panel.browser.close)
+local forever = findForever("Forever")
+assert(ui.opts.theme == "iMessage Blue", "opening the gallery must preserve the theme")
+click(forever)
+assert(forever.name:GetUnboundedStringWidth() <= forever.name:GetWidth(), "fit the selected theme and checkmark")
+click(panel.browser.close)
+click(panel.clear)
+assert(theme.subtitle:GetText() == "World of Warcraft Forever" and theme.dots[7].icon:IsVisible())
+click(theme.reset)
+
 for i, key in ipairs(ns.fields.bubbleStyle[3]) do
     click(style.segments[i])
     assert(ui.opts.bubbleStyle == key)

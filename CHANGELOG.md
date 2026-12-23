@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Try the World of Warcraft Forever theme with navy panels, bronze replies and gold highlights. Search for Forever in /it options and click the three dots beside Color theme.
+
 ## v1.26.0 - 2026-12-23
 
 - Find pinned chats and favorites together at the top of the sidebar. Click the split pane beside Tabs and privacy to switch to a slim rail of avatars or expand it again.

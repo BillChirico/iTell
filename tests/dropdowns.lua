@@ -11,7 +11,7 @@ local expected = {
              "Epic loot", "Page turn", "Soft click", "Ready check", "Raid warning"},
     launcher = {"When minimized", "Always", "Only with unread", "Hidden"},
     theme = {"iMessage Blue", "Lagoon", "Ember", "Orchid", "iMessage Dark", "iMessage Light",
-             "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "WoW Classic",
+             "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "World of Warcraft Forever", "WoW Classic",
             "Discord", "WhatsApp", "Telegram", "OLED Black", "Frost", "Alliance", "Horde",
             "Arcane", "Fel", "Holy", "Blood", "Nord", "Solarized", "Catppuccin", "Class Color", "Custom"},
     scale = {"80%", "90%", "100%", "110%", "120%", "130%"},
@@ -35,6 +35,14 @@ local function checkMenu(row)
         local e = menu[i]
         assert(e.label == label, "wrong item or order in " .. key)
         assert(e.checked(e.data) == (label == row.value:GetText()), "incorrect selected state")
+    end
+    if key == "theme" then
+        local name = "World of Warcraft Forever"
+        local base, accent = ui:Hex("base"), ui:Hex("accent")
+        c.choose(row, name)
+        assert(row.value:GetText() == name and row.value:GetUnboundedStringWidth() <= row.value:GetWidth(),
+            "show the full theme name in Live preview")
+        assert(ui:Hex("base") ~= base and ui:Hex("accent") ~= accent, "Forever fell back to iMessage Blue")
     end
     -- Choose the last option directly. Reopen to verify the new selection.
     local last = choices[#choices]

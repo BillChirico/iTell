@@ -221,6 +221,8 @@ local themes = {
     ["Nord"] = {accent="45648c", ink="8fdded", base="242b39", panel="364055", active="40516a"},
     ["Solarized"] = {accent="006f79", ink="b6d849", base="002b36", panel="073642", active="10505b"},
     ["Catppuccin"] = {accent="7348a0", ink="cba6f7", base="1e1e2e", panel="313244", active="48375a"},
+    ["World of Warcraft Forever"] = {accent="965f14", ink="ffd16b", base="07192b", panel="153a55", active="0f4869",
+        text="fff1d2", soft="b2cbd5", edge="59492f"},
     ["WoW Classic"] = {accent="8b571c", ink="ffd271", base="1f160e", panel="3b2c20", active="50351a"},
 }
 local neutrals = {white="ffffff", text="f2f4fa", soft="a4adbe", edge="343841", red="ff9292", launchBadge="df2439",

@@ -379,7 +379,8 @@ function UI:RenderSettings(p)
     local w,h = p:GetWidth(),p:GetHeight()
     local section = sections[p.section]
     local topic = section.topics[p.topic]
-    local found,count = ns.SettingsMatches(self.opts,p.lookup:GetText(),p.changedOnly)
+    local found,count,themeIndex = ns.SettingsMatches(self.opts,p.lookup:GetText(),p.changedOnly)
+    p.themeIndex = themeIndex
     layoutHeader(self,p,w,count)
     local x,width,y = navigation(self,p,w,h,section,found)
     searchHeader(p,found,x,width,y)

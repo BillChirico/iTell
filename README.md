@@ -279,7 +279,11 @@ Click the curved arrow beside a changed setting to restore its default. **Reset 
 | Privacy & history | **Privacy** includes streamer mode and unknown senders. **History** sets retention, restoring tabs and message previews. |
 | WoW integration | **Whispers** handles chat filtering, starting and following whispers, typing indicators and reactions. **Links & menus** covers inserting links, modifier-clicking player names and social actions. |
 
-Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle. Choose from 27 presets or build a Custom theme. The default is iMessage Blue. Other choices include iMessage Dark, iMessage Light, Lagoon, Ember, Orchid, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic and Class Color. Try Discord, WhatsApp, Telegram, OLED Black, Frost, Alliance, Horde, Arcane, Fel, Holy, Blood, Nord, Solarized or Catppuccin from the gallery.
+Drag the lower-right corner to resize the window independently of scale. Locking movement also hides the resize handle.
+
+Choose from 28 presets or build a Custom theme. The default is iMessage Blue. For navy panels, bronze replies and gold highlights, search for `Forever` in `/it options`, click **…** beside **Color theme** and select **World of Warcraft Forever**. Searching for a preset by name opens the gallery on the matching page.
+
+Other choices include iMessage Dark, iMessage Light, Lagoon, Ember, Orchid, Midnight, Emerald, Crimson, Rose, Graphite, WoW Classic and Class Color. Try Discord, WhatsApp, Telegram, OLED Black, Frost, Alliance, Horde, Arcane, Fel, Holy, Blood, Nord, Solarized or Catppuccin from the gallery.
 
 In **Appearance → General**, click a color swatch or open **…** for the full gallery. Use **−** and **+** to change message size. The landscape shows your choices with fictional whispers. Click it or select **Profiles & tools → Live preview** to try more settings. **Appearance → Colors** accepts a six-digit hex value or a native picker where available. Click **Apply custom** to use the selected color. **Notifications → Alerts → Listen** previews sounds without changing the selection.
 

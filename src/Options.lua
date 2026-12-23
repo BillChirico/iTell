@@ -35,7 +35,7 @@ ns.groups = {
     },
     { "Appearance",
         { "theme", "Color theme", { "iMessage Blue", "Lagoon", "Ember", "Orchid", "iMessage Dark", "iMessage Light",
-            "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "WoW Classic",
+            "Midnight", "Emerald", "Crimson", "Rose", "Graphite", "World of Warcraft Forever", "WoW Classic",
             "Discord", "WhatsApp", "Telegram", "OLED Black", "Frost", "Alliance", "Horde",
             "Arcane", "Fel", "Holy", "Blood", "Nord", "Solarized", "Catppuccin", "Class Color", "Custom" } },
         { "scale", "Window size", { 80, 90, 100, 110, 120, 130 },

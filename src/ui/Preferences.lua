@@ -631,7 +631,9 @@ function UI:OpenBrowser(panel, mode, field)
     b.mode, b.field, b.page = mode, field, 0
     b.query:SetText("")
     if mode == "font" then ns.RefreshFonts() end
-    if mode == "preview" then
+    if mode == "theme" and panel.themeIndex then
+        b.page = math.floor((panel.themeIndex-1)/#b.cards)
+    elseif mode == "preview" then
         for i, entry in ipairs(b.fields) do
             if entry == panel.controls[1].field then b.page = i-1 break end
         end
