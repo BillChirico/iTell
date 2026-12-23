@@ -25,7 +25,7 @@ ns.settingsSections = {
         topic("Layout", "layout sidebarWidth tabCount scale compact lock"),
         topic("Behavior", "snap unreadStrip autoClose fade border shadow"),
         topic("Launcher", "launcher buttonSize launchStyle launchRing pulse showMinimapIcon"),
-        topic("Sidebar", "sidebarCompact sidebarRelative preserveUnread popoutLimit"),
+        topic("Sidebar", "sidebarRail sidebarCompact sidebarRelative preserveUnread popoutLimit"),
         topic("Badge", "badgeCorner badgeMode launchFavorite launchOpacity launchLock launchPreview"),
     }},
     {name="Chat & replies", icon="SettingsChat", topics={
@@ -95,6 +95,7 @@ local synonyms = {
     popup="outside combat", doNotDisturb="dnd mute", sound="audio ping bell", quiet="mute sound", typeface="font text",
     font="font text", launcher="launcher icon", showMinimapIcon="addon compartment", toasts="toast popups",
     focus="reply typing", retention="save storage", avatarMode="portraits", insertLinks="item gear",
+    sidebarRail="collapse expand pin shelf",
 }
 
 function ns.SettingsMatches(options, query, changedOnly)

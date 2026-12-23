@@ -30,16 +30,38 @@ end
 iTellDB = {options={insertLinks=false}}
 local ns,ui,s = login()
 local function option(key, value) ui:SetOption(ns.fields[key],value) end
+local function left(button) return select(4,button:GetPoint()) end
 local function right(i)
     click(ui.tabs[i],"RightButton")
     return menu
 end
 local slash = SlashCmdList.ITELL
 slash("Mira Vale")
+local toggle = ui.sidebarToggle
+assert(toggle and toggle:IsVisible() and not ui.opts.sidebarRail and toggle.hint=="Collapse to slim rail")
+assert(toggle:GetParent()==ui.toolbar and toggle.icon._path:match("Layout%.tga$"))
+local width, height = ui.frame:GetWidth(), ui.frame:GetHeight()
+ui.frame:SetSize(699,height)
+assert(not toggle:IsVisible(), "hide the sidebar switch while the narrow window uses tabs")
+ui.frame:SetSize(700,height)
+assert(toggle:IsVisible() and left(ui.whatsNew)+ui.whatsNew:GetWidth()<left(toggle))
+assert(left(toggle)+toggle:GetWidth()<left(ui.all))
+ui.frame:SetSize(width,height)
+fire(toggle,"OnDragStart")
+assert(ui.frame.moving)
+fire(toggle,"OnDragStop")
+assert(not ui.frame.moving and not ui.opts.sidebarRail, "dragging the switch only moves the window")
+ui.input:SetText("still writing")
+click(toggle)
+assert(ui.opts.sidebarRail and toggle.hint=="Expand sidebar" and ui.frame:GetWidth()==width)
+assert(ui.input:HasFocus() and ui.input:GetText()=="still writing" and s.active.name=="Mira Vale")
+click(toggle)
+assert(not ui.opts.sidebarRail and ui.frame:GetWidth()==width)
+ui.input:SetText("")
 click(ui.all)
 assert(not menu["Settings tools"].Changelog, "keep changelog actions inside the settings window")
 menu["Show tabs"]()
-assert(ui.tabs[1]:IsVisible() and not ui.side:IsVisible())
+assert(ui.tabs[1]:IsVisible() and not ui.side:IsVisible() and not toggle:IsVisible())
 local mira=s.active
 click(ui.quick)
 menu["Edit replies"]["Reply 1"]()
@@ -203,7 +225,6 @@ assert(ui.notices[1]:IsVisible())
 assert(ui.all.icon and ui.all.icon._path:match("Tabs%.tga$") and not ui.all.fill and ui.all.caption:GetText()=="",
     "the tabs menu should use a standalone icon")
 assert(ui.all.hint:find("Tabs") and ui.back:IsVisible() and ui.unread:IsVisible())
-local function left(button) return select(4,button:GetPoint()) end
 local toolbar = ui.title:GetParent()
 for _,width in ipairs({520,1040}) do
     ui.frame:SetSize(width,398)

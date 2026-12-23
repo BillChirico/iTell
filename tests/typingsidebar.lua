@@ -10,21 +10,26 @@ local active = store:Open(ns.Character("Finn Hollow"))
 ui:ShowThread(active, true)
 ui.input:SetText("Keep this draft")
 local first, second = ui.side.rows[1], ui.side.rows[2]
-local width = first.detail:GetWidth()
+local width = second.detail:GetWidth()
 typing[pinned] = true
 ui:RefreshSidebar()
 local indicator = assert(first.typing, "show typing on a background conversation")
-assert(first.thread == pinned and indicator:IsVisible() and first.group:GetText() == "Pinned")
-assert(first.meta:GetText() == "1" and first.detail:GetText() == "See you soon")
-assert(first.detail:GetWidth() < width and second.detail:GetWidth() == width)
+assert(first.thread == pinned and indicator:IsVisible() and first.tile)
+assert(first.badge.caption:GetText() == "1" and first.hint:find("See you soon"))
+assert(not first.detail:IsVisible() and second.detail:GetWidth() == width)
 
 local function left(w) return select(4, w:GetPoint()) end
 local function top(w) return -select(5, w:GetPoint()) end
 local function checkFit(row)
     local dots = row.typing
-    assert(left(row.detail) + row.detail:GetWidth() <= left(dots))
+    if row.tile then
+        assert(top(row.badge)+row.badge:GetHeight()<=top(dots))
+        assert(top(dots)+dots:GetHeight()<=top(row.caption))
+    else
+        assert(left(row.detail) + row.detail:GetWidth() <= left(dots))
+    end
     assert(left(dots) + dots:GetWidth() <= row:GetWidth())
-    assert(top(row.meta) + row.meta:GetHeight() <= top(dots))
+    if row.meta:IsVisible() then assert(top(row.meta) + row.meta:GetHeight() <= top(dots)) end
     assert(top(dots) + dots:GetHeight() <= row:GetHeight())
 end
 typing[active] = true
@@ -66,7 +71,7 @@ ui:RefreshTypingSidebar()
 assert(ui.side.search:GetText() == "Finn" and first.thread == active and indicator:IsVisible())
 typing[active] = nil
 ui:RefreshTypingSidebar()
-assert(not indicator:IsVisible() and first.detail:GetWidth() == first:GetWidth()-16)
+assert(not indicator:IsVisible() and left(first.detail)+first.detail:GetWidth() == first:GetWidth()-8)
 ui.side.search:SetText("")
 assert(first.thread == pinned and indicator:IsVisible())
 c.click(first, "MiddleButton")

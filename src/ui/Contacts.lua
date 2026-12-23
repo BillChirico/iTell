@@ -200,15 +200,16 @@ function UI:ContactHint(t)
     return table.concat(parts, " • ")
 end
 
-local statusColors = {Online="71d691", Away="ffc359", Busy="ff9292", Offline="a4adbe"}
+ns.statusColors = {Online="71d691", Away="ffc359", Busy="ff9292", Offline="a4adbe"}
 function UI:ClassToken(info, thread)
     if self.opts.streamer or ns.Locked() then return end
     return (info and (classToken(info.token) or classToken(info.class))) or (thread and thread.whisperClass)
 end
 
-function UI:StyleContact(t, label, sidebar)
+function UI:StyleContact(t, label, sidebar, hasAvatar)
     if self.opts.streamer or not self:Reveal(t) then return end
     if t.room then
+        if hasAvatar then return end
         label:SetText("|TInterface\\AddOns\\iTell\\media\\textures\\Contacts.tga:14:14|t " .. label:GetText())
         return
     end
@@ -219,13 +220,14 @@ function UI:StyleContact(t, label, sidebar)
         if color then label:SetTextColor(color.r, color.g, color.b) end
     end
     self:ContactColor(t,label)
+    if hasAvatar then return end
     local icons = token and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]
     if self.opts.classIcon and icons then
         local icon = ("|TInterface\\TargetingFrame\\UI-Classes-Circles:13:13:0:0:256:256:%d:%d:%d:%d|t "):format(
             icons[1]*256, icons[2]*256, icons[3]*256, icons[4]*256)
         label:SetText(icon .. label:GetText())
     end
-    local statusColor = info and statusColors[info.status]
+    local statusColor = info and ns.statusColors[info.status]
     if self.opts.showStatus and statusColor then
         label:SetText("|cff" .. statusColor .. "•|r " .. label:GetText())
     end

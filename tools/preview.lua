@@ -60,6 +60,9 @@ local function linkTree(client)
         local p = obj:GetParent()
         if p and obj._layer ~= "HIGHLIGHT" and obj:IsVisible() and not obj.skip then
             obj.order = (layers[obj._layer] or 5)*100000+i
+            -- The add-on puts sidebar avatars at the row's frame level,
+            -- below the badge, typing and flag frames.
+            if p.avatar==obj and p.overlay then obj.order=499999 end
             p.children = p.children or {}
             p.children[#p.children+1] = obj
         end
@@ -332,7 +335,7 @@ scene("history", "Ember", function(ui,s,c,add)
     ui:ShowHistory()
     ui.search:SetText("boat")
 end)
-scene("sidebar", "Midnight", function(ui,s,c,add,ns)
+local function sidebar(ui,s,c,add,ns)
     local friends = {
         {name="Mira Vale", connected=true, className="Druid", classTag="DRUID", level=19, area="Westfall"},
         {name="Rowan Moss", connected=true, className="Mage", area="Ironforge"},
@@ -361,6 +364,14 @@ scene("sidebar", "Midnight", function(ui,s,c,add,ns)
     s:Set("avatarMode","initials")
     s:Set("classColor",true)
     ui:ApplyLook()
+    local room = assert(s:OpenGroup("group:4-12","Deadmines",{
+        owner="Mira Vale", revision=2,
+        members={["wow:mira vale"]="Mira Vale", ["wow:finn hollow"]="Finn Hollow"},
+    }))
+    for i,msg in ipairs({"At the entrance.", "We have a healer.", "Ready to go?"}) do
+        s:Add(room,msg,false,{author="Mira Vale",messageID="2-"..i})
+    end
+    s:Pin(room,true)
     add("Sable Dawn","On my way!",false,18)
     add("Finn Hollow","Good luck in there.",false,8)
     local t = add("Mira Vale","Ready for the Deadmines?",false,2)
@@ -379,6 +390,11 @@ scene("sidebar", "Midnight", function(ui,s,c,add,ns)
     ns.IsTyping = function(thread) return thread == t or thread == other end
     ui:ShowThread(t,true)
     ui.input:SetText("On my way now.")
+end
+scene("sidebar", "Midnight", sidebar)
+scene("slim-rail", "Midnight", function(ui,s,c,add,ns)
+    sidebar(ui,s,c,add,ns)
+    c.click(ui.sidebarToggle)
 end)
 scene("notifications", "Emerald", function(ui,s,c)
     s:Set("toasts",true)

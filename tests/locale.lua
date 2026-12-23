@@ -80,3 +80,13 @@ assert(hub.title:GetText()=="Chats de grupo" and hub.box.prompt:GetText()=="Nomb
 for _,b in ipairs({hub.all,hub.submit,hub.rename,hub.leave,hub.confirmLeave}) do fits(b) end
 assert(ns.L("Group chat • %d members"):format(3)=="Chat de grupo • 3 miembros")
 print("locale: Spanish labels, group chats, format strings, fallback, identities and stable options passed")
+
+for i=1,10 do
+    s:Pin(s:Open(ns.Character("Test "..string.char(64+i))),true)
+end
+ui:ShowThread(s.tabs[1])
+ui.frame:SetSize(700,398)
+assert(ui.side.shelfNext:IsVisible())
+fits(ui.side.headings[1])
+for _,filter in ipairs(ui.side.filters) do fits(filter) end
+print("locale: Spanish pin shelf heading and quick filters at minimum width passed")

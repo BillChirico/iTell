@@ -406,10 +406,79 @@ local function prepareTransfer(ui, b)
     if exporting then b.box:HighlightText() end
 end
 
+local function moveSample(widget, parent, x, y)
+    widget:ClearAllPoints()
+    widget:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-y)
+end
+
+-- This miniature sidebar never binds to a live thread or social roster.
+local function buildSidebarSample(ui, scene)
+    local side = ui:Frame(scene,12,10,132,158)
+    scene.sidebar = side
+    side.pins = ui:Text(side,0,0,132,16,"Pins & favorites",11,"ink","LEFT",true)
+    side.chats = ui:Text(side,0,65,132,16,"Conversations",11,"ink","LEFT",true)
+    side.entries = {}
+    for i, name in ipairs({"Mira", "Fen", "Rook", "Lark", "Tess"}) do
+        local tile = i<=3
+        local row = ui:Frame(side,0,0,32,30)
+        row.avatar = ui:Frame(row,0,0,24,24)
+        ui:Icon(row.avatar,0,0,24,"Round",i==1 and "accent" or "panel")
+        row.initial = ui:Text(row.avatar,0,0,24,24,"",11,i==1 and "white" or "ink","CENTER",true)
+        row.name = ui:Text(row,0,0,32,16,"",11,i==1 and "ink" or "text",tile and "CENTER" or "LEFT",true)
+        row.sampleName = name
+        if not tile then
+            row.detail = ui:Text(row,30,16,100,15,i==4 and "On my way!" or "Ready?",11,"soft")
+        end
+        side.entries[i] = row
+    end
+    side.badge = ui:Frame(side.entries[2].avatar,16,-3,14,14)
+    ui:Icon(side.badge,0,0,14,"Round","badge")
+    ui:Text(side.badge,0,0,14,14,"2",10,"badgeText","CENTER",true)
+end
+
+local function drawSidebarSample(side, opts)
+    local rail, compact = opts.sidebarRail, opts.sidebarCompact
+    local width = math.floor((rail and 64 or opts.sidebarWidth)*.6)
+    local tile = math.floor(width/3)
+    side:SetWidth(width)
+    for _, heading in ipairs({side.pins,side.chats}) do
+        heading:SetWidth(width)
+        heading:SetShown(not rail)
+    end
+    for i,row in ipairs(side.entries) do
+        local name = opts.streamer and tostring(i) or row.sampleName
+        row.initial:SetText(name:sub(1,1))
+        row.name:SetText(name)
+        row.name:SetShown(not rail)
+        if row.detail then row.detail:SetShown(not rail and not compact and opts.previews and not opts.streamer) end
+        if rail then
+            moveSample(row,side,0,(i-1)*32)
+            row:SetSize(width,30)
+            moveSample(row.avatar,row,(width-24)/2,3)
+        elseif i<=3 then
+            moveSample(row,side,(i-1)*tile,19)
+            row:SetSize(tile,43)
+            moveSample(row.avatar,row,(tile-24)/2,0)
+            moveSample(row.name,row,0,25)
+            row.name:SetWidth(tile)
+        else
+            local height = compact and 26 or 34
+            moveSample(row,side,0,83+(i-4)*(height+4))
+            row:SetSize(width,height)
+            moveSample(row.avatar,row,0,(height-24)/2)
+            moveSample(row.name,row,30,row.detail:IsShown() and 0 or (height-16)/2)
+            row.name:SetWidth(width-30)
+            row.detail:SetWidth(width-30)
+        end
+    end
+    return width
+end
+
 local function buildPreview(ui, b)
     local scene = ui:Frame(b,16,48,488,206)
     b.scene = scene
     scene.bg = ui:Round(scene,0,0,488,206,13,"base")
+    buildSidebarSample(ui,scene)
     scene.tabs = {}
     for i, name in ipairs({"Mira", "Fen", "Rook", "Lark", "Tess", "Ash"}) do
         local f = ui:Frame(scene,0,0,60,29)
@@ -448,19 +517,21 @@ local function drawPreview(ui, b)
     local field = b.fields[b.page+1]
     ui:Backdrop(scene,488,206)
     local sidebar = opts.layout == "sidebar"
-    local width = sidebar and math.floor(opts.sidebarWidth/2) or math.floor(400/opts.tabCount)-5
+    scene.sidebar:SetShown(sidebar)
+    scene.badge:SetShown(not sidebar)
+    local width = math.floor(400/opts.tabCount)-5
     for i, tab in ipairs(scene.tabs) do
-        tab:SetShown(i <= (sidebar and 4 or opts.tabCount))
-        tab:SetPoint("TOPLEFT",scene,"TOPLEFT",12+(sidebar and 0 or (i-1)*(width+5)), -10-(sidebar and (i-1)*34 or 0))
+        tab:SetShown(not sidebar and i<=opts.tabCount)
+        moveSample(tab,scene,12+(i-1)*(width+5),10)
         tab:SetWidth(width)
         tab.fill:Fit(width,29)
         tab.name:SetWidth(width-(i==2 and 22 or 0))
     end
-    scene.badge:SetPoint("TOPLEFT",scene.tabs[2],"TOPLEFT",width-25,-4)
-    local margin = sidebar and width+27 or 16
-    scene.contact:SetPoint("TOPLEFT",scene,"TOPLEFT",margin,-47)
+    moveSample(scene.badge,scene.tabs[2],width-25,4)
+    local margin = sidebar and drawSidebarSample(scene.sidebar,opts)+27 or 16
+    moveSample(scene.contact,scene,margin,47)
     ui:Color(scene.contact,opts.classAccent and "ink" or "text")
-    scene.avatar:SetPoint("TOPLEFT",scene,"TOPLEFT",margin,-84)
+    moveSample(scene.avatar,scene,margin,84)
     scene.avatar:SetShown(opts.avatarMode ~= "off")
     local coords = opts.avatarMode == "class" and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS.MAGE
     scene.initials:SetShown(not coords)
@@ -470,15 +541,16 @@ local function drawPreview(ui, b)
         scene.class:SetTexCoord(unpack(coords))
     end
     local x = margin + (opts.avatarMode ~= "off" and 34 or 0)
-    local w = math.min(240, math.floor((488-x)*opts.bubbleWidth/100))
+    local limit = opts.clock=="off" and 472 or 472-scene.time:GetWidth()-10
+    local w = math.min(240, limit-x, math.floor((488-x)*opts.bubbleWidth/100))
     for _, sample in ipairs({scene.left, scene.right}) do
         sample.frame:SetWidth(w)
         sample.body:SetWidth(w-10)
         ui:ApplySample(sample,w,36)
     end
-    scene.left.frame:SetPoint("TOPLEFT",scene,"TOPLEFT",x,-80)
-    scene.right.frame:SetPoint("TOPLEFT",scene,"TOPLEFT",opts.plainChat and x or 472-w,-116-opts.spacing)
-    scene.time:SetPoint("TOPLEFT",scene,"TOPLEFT",x+w+10,-80)
+    moveSample(scene.left.frame,scene,x,80)
+    moveSample(scene.right.frame,scene,opts.plainChat and x or 472-w,116+opts.spacing)
+    moveSample(scene.time,scene,x+w+10,80)
     scene.time:SetShown(opts.clock ~= "off")
     scene.time:SetText(opts.clock == "12h" and "12:30 PM" or "12:30")
     ui:LauncherTexture(scene.icon)

@@ -120,6 +120,25 @@ function UI:StyleBubble(fill, body, out, w, h)
     self:Color(body, onBase and (out and "ink" or "text") or (out and "outgoing" or "incoming"))
 end
 
+-- A cached unit token can now point at somebody else. Verify its current
+-- character before either the transcript or sidebar requests a portrait.
+function UI:AvatarUnit(thread)
+    if thread.tag or thread.room then return end
+    local target = ns.Character(ns.TargetName())
+    return target and target.key == thread.key and "target" or self:ContactUnit(thread)
+end
+
+function ns.AvatarInitials(name, tag)
+    local initials, count = "", 0
+    for word in name:gmatch("[^%s#]+") do
+        local initial = word:match("^.[\128-\191]*")
+        initials = initials .. initial:upper()
+        count = count + 1
+        if count == 2 or tag then break end
+    end
+    return initials
+end
+
 local function contact(ui, thread, out, member)
     local mode = ui.opts.avatarMode
     if ui.opts.streamer or ns.Locked() or (mode == "off" and not ui.opts.classAccent
@@ -129,24 +148,14 @@ local function contact(ui, thread, out, member)
         unit = "player"
     else
         token = ui:ClassToken(ui:Directory()[thread.key], thread)
-        if not thread.tag then
-            local target = ns.Character(ns.TargetName())
-            unit = target and target.key == thread.key and "target" or ui:ContactUnit(thread)
-        end
+        unit = ui:AvatarUnit(thread)
     end
     if unit and UnitClass then
         local ok, _, class = pcall(UnitClass,unit)
         if ok then token = ns.Public(class) or token end
     end
     local name = out and (ns.UnitName("player") or ns.L("You")) or ui:Label(thread)
-    local initials, count = "", 0
-    for word in name:gmatch("[^%s#]+") do
-        local initial = word:match("^.[\128-\191]*")
-        initials = initials .. initial:upper()
-        count = count + 1
-        if count == 2 or thread.tag then break end
-    end
-    return {unit=unit, token=token, initials=initials, color=ns.ClassColor(token)}
+    return {unit=unit, token=token, initials=ns.AvatarInitials(name, thread.tag), color=ns.ClassColor(token)}
 end
 
 local function avatar(ui, row, info, x, show)

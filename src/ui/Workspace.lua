@@ -36,59 +36,6 @@ function UI:TypingDots(parent, x, y, compact)
     return frame
 end
 
-local function fitRow(ui, row)
-    local compact, width = ui.opts.sidebarCompact, row:GetWidth()
-    local typing = row.typing and row.typing:IsShown()
-    local top = compact and 4 or 2
-    -- The close action takes the timestamp's place during hover.
-    local right = width - 8
-    local meta = math.min(65, math.ceil(row.meta:GetUnboundedStringWidth()) + 2)
-    local close = row.close:IsShown()
-    local space = right - (compact and typing and 29 or 0)
-    for _, icon in ipairs(row.flags) do if icon:IsShown() then space=space-14 end end
-    local timeFits = row.thread and (row.thread.unread>0 or space-meta>=54)
-    row.meta:SetShown(not close and timeFits)
-    row.meta:SetWidth(meta)
-    place(row.meta, right-meta, top)
-    place(row.close, width-25, top)
-    right = right - (close and 20 or timeFits and meta or 0)
-    if typing then
-        if compact then
-            right = right - 29
-            place(row.typing, right+2, 8)
-        else
-            place(row.typing, width-33, 25)
-        end
-    end
-    for _, icon in ipairs(row.flags) do
-        if icon:IsShown() then
-            right = right - 14
-            place(icon, right, top+4)
-        end
-    end
-    row.caption:SetWidth(math.max(16, right-12))
-    row.detail:SetWidth(width-(typing and 50 or 16))
-end
-
--- A typing update only touches the bound rows. Preserve search, unread
--- counts and the preview or draft on the second line.
-function UI:RefreshTypingSidebar()
-    local side = self.side
-    if not side or not side:IsVisible() then return end
-    for _, row in ipairs(side.rows) do
-        if row.thread and not self.opts.streamer and ns.IsTyping(row.thread) then
-            if not row.typing then
-                row.typing = self:TypingDots(row, 0, 0, true)
-                self:Round(row.typing, -3, -2, 28, 16, 7, "base")
-            end
-            row.typing:Show()
-        elseif row.typing then
-            row.typing:Hide()
-        end
-        if row.thread then fitRow(self, row) end
-    end
-end
-
 local function rank(t)
     return t.pinned and 1 or t.favorite and 2 or 3
 end
@@ -96,6 +43,7 @@ end
 local filters = {"All", "Unread", "Drafts", "Favorites", "Needs a reply"}
 local function matches(ui, t)
     local side = ui.side
+    if side.rail then return not side.onlyUnread or t.unread>0 end
     if side.activeFolder and t.group ~= side.activeFolder then return false end
     if side.mode == "Unread" then return t.unread > 0 end
     if side.mode == "Drafts" then return ui.store:HasDraft(t) end
@@ -104,18 +52,19 @@ local function matches(ui, t)
     return true
 end
 
-local sections = {"Pinned","Favorites","Recent"}
-local function sorted(ui, query, strip)
-    local list, counts = {}, {0,0,0}
+local sections = {"Pins & favorites","Conversations"}
+local function sorted(ui, query, strip, grouped)
+    local list, counts, unread = {}, {0,0}, 0
     -- The minimized strip also covers unread history when tab restoration is off.
     local source = strip and ui.store.threads or ui.store.tabs
     for _, t in pairs(source) do
         if not t.request and (strip and t.unread > 0 or not strip and matches(ui,t))
             and (query=="" or ui:Label(t):lower():find(query,1,true)
                 or not ui.opts.streamer and (t.tag or t.name):lower():find(query,1,true)) then
-            local index = rank(t)
+            local index = (t.pinned or t.favorite) and 1 or 2
+            if t.unread>0 then unread=unread+1 end
             counts[index] = counts[index] + 1
-            if strip or query ~= "" or not ui.side.collapsed[index] then
+            if not grouped or not ui.side.collapsed[index] then
                 list[#list+1] = t
             end
         end
@@ -126,122 +75,135 @@ local function sorted(ui, query, strip)
         if a.serial~=b.serial then return a.serial>b.serial end
         return a.key<b.key
     end)
-    return list, counts
+    return list, counts, unread
 end
 
-local function sidebarTime(opts, line)
-    if not line or opts.clock=="off" then return "" end
-    if opts.sidebarRelative then
-        local age = time() - line.at
-        if age < 60 then return ns.L("Now") end
-        if age < 3600 then return ns.L("%dm"):format(math.floor(age/60)) end
-        if age < 86400 then return ns.L("%dh"):format(math.floor(age/3600)) end
-        if age < 604800 then return ns.L("%dd"):format(math.floor(age/86400)) end
-        return date("%b %d", line.at)
+local top, bottom, header, shelfHeight = 74, 35, 21, 70
+local columns = 3
+
+local function heading(ui, section, count, y, paged)
+    local side=ui.side
+    local button=side.headings[section]
+    button:SetShown(count>0)
+    if count==0 then return y end
+    local collapsed=side.collapsed[section]
+    local w=side:GetWidth()-23-(paged and 46 or 0)
+    button:SetWidth(w)
+    if button.labelWidth~=w then
+        button.labelWidth=w
+        ui:Font(button.caption,11,true)
+        if button.caption:GetUnboundedStringWidth()>w-17 then ui:Font(button.caption,10,true) end
     end
-    return date(opts.clock=="12h" and "%I:%M %p" or "%H:%M",line.at)
+    local showCount=button.caption:GetUnboundedStringWidth()+41<=w
+    button.count:SetShown(showCount)
+    button.caption:SetWidth(w-(showCount and 41 or 17))
+    button.count:SetText(count)
+    place(button.count,w-24,0)
+    place(button,10,y)
+    button.icon:SetTexture("Interface\\AddOns\\iTell\\media\\textures\\"..(collapsed and "Right" or "Down")..".tga")
+    return y+header
 end
 
-local function showRow(ui, b, t, y)
-    if b.thread ~= t then b.close:Hide() end
-    b.thread = t
-    b:SetShown(t~=nil)
-    if not t then
-        b.caption:SetText("")
-        b.detail:SetText("")
-        b.meta:SetText("")
-        b.hint=nil
+local function controls(ui, side, unread)
+    local current=ui.store.active
+    side.view.caption:SetText(ns.L(current and current.room and "Group info" or "View contact"))
+    local detail=current and ui:ContactHint(current) or ""
+    side.status:SetText(detail~="" and detail or current and (current.tag and "Battle.net" or ns.L("Character")) or "")
+    if side.rail then
+        side.railUnread.hint=ns.L(side.onlyUnread and "Show all chats" or "Unread chats")
+        ui:Color(side.railUnread.icon,side.onlyUnread and "ink" or "soft")
+        ui:SetSidebarBadge(side.unreadBadge,unread,44,0)
         return
     end
-    place(b,10,y)
-    local active = t==ui.store.active
-    local selected = t==ui.side.selected
-    ui:Style(b, selected and "edge" or active and "active" or "panel", active and "ink" or "text")
-    b.caption:SetText(ui:Label(t))
-    ui:StyleContact(t,b.caption,true)
-    local line=t.lines[#t.lines]
-    local text=line and ui.store:HistoryPreview(t,line)
-    local draft=ui.store:HasDraft(t)
-    b.draft:SetShown(draft)
-    b.muted:SetShown(ui.store:IsMuted(t) or ui:FolderMuted(t))
-    b.pin:SetShown(t.pinned)
-    b.star:SetShown(t.favorite)
-    local sender = line and (line.out and ns.L("You") or line.author)
-    b.detail:SetText(text and ((sender and sender..": " or "")..ns.PlainText(text)) or draft and ns.L("Draft") or "")
-    b.detail:SetShown(not ui.opts.sidebarCompact)
-    b.meta:SetText(t.unread>0 and tostring(t.unread) or sidebarTime(ui.opts,line))
-    ui:Color(b.meta,t.unread>0 and "ink" or "soft")
-    if t.unread>0 then ui:ContactColor(t,b.meta,true) end
-    local info=ui:ContactHint(t)
-    local folder = t.group and not ui.opts.streamer and ui:FolderLabel(t.group) or ""
-    b.hint=ui:Label(t).."\n"..(info~="" and info.."\n" or "")..(folder~="" and folder.."\n" or "")
-        ..ns.L("Right-click for options • Middle-click to close")
+    side.clear:SetShown(side.search:GetText()~="")
+    for i,button in ipairs(side.filters) do
+        local chosen=side.mode==filters[i]
+        ui:Style(button,chosen and "active" or "base",chosen and "ink" or "soft")
+        for _,part in ipairs(button.fill.parts) do part:SetShown(chosen) end
+    end
+    local extra=side.mode==filters[4] or side.mode==filters[5]
+    side.filter.hint=ns.L(extra and side.mode or "Filter conversations")
+    ui:Color(side.filter.icon,extra and "ink" or "soft")
+    side.folder.hint=side.activeFolder and ui:FolderLabel(side.activeFolder) or ns.L("Manage folders")
+    ui:Color(side.folder.icon,side.activeFolder and "ink" or "soft")
 end
 
-local top, bottom, header = 72, 38, 18
 function UI:RefreshSidebar(reveal)
     local side = self.side
     if not side or not side:IsVisible() then return end
     if not side.limit or side.masked~=self.opts.streamer then self:LayoutSidebarControls() end
-    local current=self.store.active
-    side.view.caption:SetText(ns.L(current and current.room and "Group info" or "View contact"))
-    local detail=current and self:ContactHint(current) or ""
-    side.status:SetText(detail~="" and detail or current and (current.tag and "Battle.net" or ns.L("Character")) or "")
-    side.filter.caption:SetText(ns.L(side.mode=="Needs a reply" and "To reply" or side.mode))
-    self:Style(side.filter,side.mode~="All" and "active" or "panel","ink")
-    side.folder:SetShown(not self.opts.streamer)
-    side.folder.caption:SetText(side.activeFolder and self:FolderLabel(side.activeFolder) or ns.L("Folders"))
-    side.folder.hint=side.activeFolder or ns.L("Manage folders")
-    self:Style(side.folder,side.activeFolder and "active" or "panel","ink")
-    local query = side.search:GetText():lower()
-    side.clear:SetShown(query~="")
-    local list, counts = sorted(self, query)
-    local available = side:GetHeight()-top-bottom
-    for _, count in ipairs(counts) do if count>0 then available=available-header end end
-    side.limit=math.max(1,math.min(#side.rows,math.floor(available/side.stride)))
-    local last = math.max(0,#list-side.limit)
-    local offset = math.min(last,math.max(0,side.offset or 0))
-    local target = side.selected or reveal and current
+    -- Search and filters are flat lists, including chats in collapsed sections.
+    -- The rail has its own unread switch, so hidden filters never trap a chat.
+    local query = side.rail and "" or side.search:GetText():lower()
+    local grouped = not side.rail and query=="" and side.mode=="All" and not side.activeFolder
+    local list, counts, unread = sorted(self,query,false,grouped)
+    controls(self,side,unread)
+    side.list=list
+    local pins=grouped and not side.collapsed[1] and counts[1] or 0
+    local target = side.selected or reveal and self.store.active
+    local index
     if target then
-        local found
-        for i,t in ipairs(list) do
-            if t==target then
-                found = true
-                if i<=offset then offset=i-1 end
-                if i>offset+side.limit then offset=i-side.limit end
-                break
-            end
-        end
-        if not found then side.selected=nil end
+        for i,t in ipairs(list) do if t==target then index=i break end end
+        if not index then side.selected=nil end
     end
-    side.offset,side.list = offset,list
+
+    -- Keep one band of three tiles in place while paging ordinary chats.
+    -- Extra pins and favorites page independently without starving the list.
+    local pages=math.ceil(pins/columns)
+    local page=index and index<=pins and math.floor((index-1)/columns) or side.shelfPage
+    page=math.max(0,math.min(page,pages-1))
+    if pins>0 then side.shelfPage=page end
+    side.shelfBack:SetShown(pages>1)
+    side.shelfNext:SetShown(pages>1)
+    side.shelfBack:SetEnabled(page>0)
+    side.shelfNext:SetEnabled(page+1<pages)
+    local width=side:GetWidth()
+    local y=heading(self,1,grouped and counts[1] or 0,top,pages>1)
+    local row=1
+    if pins>0 then
+        local step=(width-20)/columns
+        for i=1,math.min(columns,pins-page*columns) do
+            self:BindSidebarRow(side.rows[row],list[page*columns+i],10+(i-1)*step,y,step-3,shelfHeight-4,true)
+            row=row+1
+        end
+        y=y+shelfHeight
+    end
+    y=heading(self,2,grouped and counts[2] or 0,y)
+    local label=side.activeFolder and self:FolderLabel(side.activeFolder) or ns.L(side.mode)
+    local filtered=not side.rail and (side.activeFolder~=nil or side.mode==filters[4] or side.mode==filters[5])
+    side.filterLabel:SetShown(filtered)
+    side.filterLabel:SetText(filtered and label or "")
+    if filtered then y=y+header end
+
+    local total=#list-pins
+    local available=side:GetHeight()-y-bottom
+    side.limit=math.max(1,math.min(#side.rows-row+1,math.floor(available/side.stride)))
+    local last=math.max(0,total-side.limit)
+    local offset=math.min(last,math.max(0,side.offset or 0))
+    if index and index>pins then
+        offset=math.max(index-pins-side.limit,math.min(offset,index-pins-1))
+    end
+    side.offset=offset
     side.up:SetEnabled(offset>0)
     side.down:SetEnabled(offset<last)
-    side.total:SetText(#list>0 and ("%d – %d / %d"):format(offset+1,math.min(#list,offset+side.limit),#list)
-        or available<side:GetHeight()-top-bottom and ns.L("Collapsed") or ns.L("No matches"))
-    local y, row = top, 1
-    for section, heading in ipairs(side.headings) do
-        local collapsed = query=="" and side.collapsed[section]
-        local t = list[offset+row]
-        local visible = counts[section]>0 and (collapsed or row<=side.limit and t and rank(t)==section)
-        heading:SetShown(visible)
-        if visible then
-            place(heading,10,y)
-            heading.icon:SetTexture("Interface\\AddOns\\iTell\\media\\textures\\"..(collapsed and "Right" or "Down")..".tga")
-            heading.count:SetText(counts[section])
-            heading:SetEnabled(query=="")
-            y=y+header
-            while row<=side.limit and t and rank(t)==section do
-                local b = side.rows[row]
-                b.group = heading.caption
-                showRow(self,b,t,y)
-                y=y+side.stride
-                row=row+1
-                t=list[offset+row]
-            end
-        end
+    side.up:SetShown(last>0)
+    side.down:SetShown(last>0)
+    side.total:SetShown(not side.rail and (last>0 or #list==0))
+    side.total:SetText(total>0 and ("%d – %d / %d"):format(offset+1,math.min(total,offset+side.limit),total)
+        or ns.L(counts[1]+counts[2]>0 and "Collapsed" or "No matches"))
+    side.empty:SetShown(side.rail and side.onlyUnread and #list==0)
+    local boundary=counts[1]-offset
+    local separate=side.rail and boundary>0 and boundary<math.min(side.limit,total-offset)
+    side.separator:SetShown(separate)
+    if separate then place(side.separator,14,y+boundary*side.stride-2) end
+    for i=1,math.min(total-offset,side.limit) do
+        local t=list[pins+offset+i]
+        local x=side.rail and 5 or 10
+        self:BindSidebarRow(side.rows[row],t,x,y,width-(side.rail and 10 or 23),side.stride-4,side.rail)
+        y=y+side.stride
+        row=row+1
     end
-    for i=row,#side.rows do showRow(self,side.rows[i],nil) end
+    for i=row,#side.rows do self:BindSidebarRow(side.rows[i],nil) end
     self:RefreshTypingSidebar()
 end
 
@@ -249,6 +211,12 @@ function UI:LayoutSidebar(w,h)
     local side=self.side
     local width = self.opts.layout=="sidebar" and math.min(self.opts.sidebarWidth,w-520) or 0
     if width<180 then width=0 end
+    local rail=width>0 and self.opts.sidebarRail
+    if rail then width=64 end
+    if side.rail~=rail then
+        side.cancelDrag()
+        side.rail,side.selected,side.offset,side.onlyUnread=rail,nil,0,false
+    end
     self.sidebarVisible=width>0
     side:SetShown(self.sidebarVisible)
     side.status:SetShown(self.sidebarVisible)
@@ -268,36 +236,54 @@ end
 function UI:LayoutSidebarControls()
     local side=self.side
     local width,h=side:GetWidth(),side:GetHeight()
-    side.stride=self.opts.sidebarCompact and 31 or 47
+    local rail=side.rail
+    side.stride=rail and 48 or self.opts.sidebarCompact and 31 or 47
     side.masked=self.opts.streamer
-    self:ResizeEdit(side.search,width-23)
-    place(side.clear,width-52,4)
+    side.railSearch:SetShown(rail)
+    side.railUnread:SetShown(rail)
+    side.railLine:SetShown(rail)
+    side.filter:SetShown(not rail)
+    side.folder:SetShown(not rail and not self.opts.streamer)
+    side.drag:SetShown(not rail and not self.opts.lock)
+    for _,button in ipairs(side.filters) do button:SetShown(not rail) end
     place(side.drop,width,40)
-    local half=math.floor((width-28)/2)
-    place(side.folder,15+half,43)
-    for _,button in ipairs({side.filter,side.folder}) do
-        local w=button==side.filter and self.opts.streamer and width-23 or half
+    place(side.down,width-(rail and 32 or 42),h-33)
+    place(side.up,rail and 2 or 8,h-33)
+    -- Hiding a focused edit box can synchronously run OnEditFocusLost.
+    side.limit=1
+    side.search:SetShown(not rail)
+    if rail then return end
+    local searchWidth=width-(self.opts.streamer and 23 or 56)
+    for _,button in ipairs(side.headings) do button.labelWidth=nil end
+    self:ResizeEdit(side.search,searchWidth)
+    place(side.clear,searchWidth-29,4)
+    place(side.folder,width-43,6)
+    local x,room=9,0
+    for size=11,10,-1 do
+        room=width-49
+        for _,button in ipairs(side.filters) do
+            self:Font(button.caption,size,true)
+            room=room-math.ceil(button.caption:GetUnboundedStringWidth())
+        end
+        if room>=6 then break end
+    end
+    for _,button in ipairs(side.filters) do
+        local w=math.ceil(button.caption:GetUnboundedStringWidth())+room/3
+        place(button,x,43)
+        x=x+w+2
         button:SetWidth(w)
         button.fill:Fit(w,25)
-        button.caption:SetWidth(w-6)
+        place(button.caption,0,0)
+        button.caption:SetWidth(w)
     end
-    for _,heading in ipairs(side.headings) do
-        heading:SetWidth(width-23)
-        heading.caption:SetWidth(width-75)
-        place(heading.count,width-57,0)
-    end
-    place(side.down,width-42,h-36)
-    place(side.up,8,h-36)
-    place(side.total,40,h-36)
+    place(side.filter,width-34,43)
+    side.filterLabel:SetWidth(width-23)
+    place(side.shelfBack,width-58,top)
+    place(side.shelfNext,width-35,top)
+    place(side.total,40,h-33)
     side.total:SetWidth(width-84)
     place(side.drag,width-7,0)
     side.drag:SetHeight(h-12)
-    side.drag:SetShown(not self.opts.lock)
-    for _,b in ipairs(side.rows) do
-        b:SetSize(width-23,side.stride-4)
-        b.fill:Fit(width-23,side.stride-4)
-        place(b.caption,8,self.opts.sidebarCompact and 4 or 2)
-    end
 end
 
 -- Display a small drop target beside the list without replacing the
@@ -349,9 +335,11 @@ local function buildDropTargets(ui, side)
     local function track(_,delta)
         local step = hovered(side.up) and -1 or hovered(side.down) and 1
         local page = hovered(drop.back) and -1 or hovered(drop.next) and 1
-        side.hoverTime = (step or page) and side.hoverTime+delta or 0
+        local shelf = hovered(side.shelfBack) and -1 or hovered(side.shelfNext) and 1
+        side.hoverTime = (step or page or shelf) and side.hoverTime+delta or 0
         if side.hoverTime>=.45 then
             if page then showPage(drop.index+page)
+            elseif shelf then side.shelfPage=side.shelfPage+shelf ui:RefreshSidebar()
             else side.offset=side.offset+step ui:RefreshSidebar() end
             side.hoverTime=0
         end
@@ -397,42 +385,6 @@ local function buildDropTargets(ui, side)
     return start,finish
 end
 
--- A new whisper can reorder Recent between pressing and releasing a
--- button. Ignore that gesture if the row now belongs to someone else.
-local function guardClick(row, button)
-    local click = button:GetScript("OnClick")
-    button:SetScript("OnMouseDown",function() button.pressed=row.thread end)
-    button:SetScript("OnClick",function(_,mouse)
-        local target=button.pressed
-        button.pressed=nil
-        if not target or target==row.thread then click(button,mouse) end
-    end)
-end
-
-local function hoverClose(ui,b)
-    guardClick(b,b)
-    guardClick(b,b.close)
-    local enter,leave=b:GetScript("OnEnter"),b:GetScript("OnLeave")
-    local function hide()
-        if not b:IsMouseOver() then b.close:Hide() fitRow(ui,b) end
-    end
-    b:SetScript("OnEnter",function()
-        if not b.thread then return end
-        b.close:Show()
-        fitRow(ui,b)
-        enter(b)
-    end)
-    b:SetScript("OnLeave",function()
-        leave(b)
-        hide()
-    end)
-    local closeLeave=b.close:GetScript("OnLeave")
-    b.close:SetScript("OnLeave",function()
-        closeLeave(b.close)
-        hide()
-    end)
-end
-
 function UI:BuildSidebar()
     local side=self:Frame(self.chat,-220,0,220,354)
     self.side=side
@@ -440,23 +392,61 @@ function UI:BuildSidebar()
     side.view=self:Button(self.chat,372,4,132,30,"View contact",function() self:ShowProfile(self.store.active) end)
     side:Hide()
     side.rows,side.headings,side.collapsed,side.mode={},{},{},"All"
+    side.filters,side.shelfPage={},0
     side.search=self:Edit(side,10,5,197,34,"Search chats",100)
     side.search:SetTextInsets(14,32,0,0)
     side.clear=self:Button(side.search,168,4,24,26,"",function()
         side.search:SetText("")
         side.search:SetFocus()
     end,"Clear search","Close")
-    side.filter=self:Button(side,10,43,95,25,"All",function(button)
+    local function setMode(mode)
+        side.mode,side.offset,side.selected=mode,0,nil
+        self:RefreshSidebar()
+    end
+    for i=1,3 do
+        local mode=filters[i]
+        local button=self:Button(side,10,43,54,25,mode,function() setMode(mode) end,mode)
+        self:Font(button.caption,11,true)
+        side.filters[i]=button
+    end
+    side.filter=self:Button(side,10,43,24,25,"",function(button)
         MenuUtil.CreateContextMenu(button,function(_,root)
             for _, mode in ipairs(filters) do
-                root:CreateButton(ns.L(mode),function()
-                    side.mode,side.offset,side.selected=mode,0,nil
-                    self:RefreshSidebar()
-                end)
+                root:CreateButton(ns.L(mode),function() setMode(mode) end)
             end
         end)
-    end,"Filter conversations")
-    side.folder=self:Button(side,112,43,95,25,"Folders",function() self:Folders() end)
+    end,"Filter conversations","Filter")
+    side.filterLabel=self:Text(side,10,top,197,header,"",11,"ink","LEFT",true)
+    side.folder=self:Button(side,112,6,30,32,"",function() self:Folders() end,"Manage folders","Folder")
+    side.railSearch=self:Button(side,10,3,44,32,"",function()
+        self:SetOption(ns.fields.sidebarRail,false)
+        side.search:SetFocus()
+    end,"Search chats","Find")
+    local function toggleUnread()
+        side.onlyUnread,side.offset=not side.onlyUnread,0
+        self:RefreshSidebar()
+    end
+    side.railUnread=self:Button(side,10,36,44,32,"",toggleUnread,"Unread chats","Envelope")
+    side.unreadBadge=self:SidebarBadge(side.railUnread)
+    local function railLine()
+        local line=side:CreateTexture(nil,"BORDER")
+        line:SetColorTexture(1,1,1,1)
+        line:SetSize(36,1)
+        self:Color(line,"edge")
+        return line
+    end
+    side.railLine,side.separator=railLine(),railLine()
+    place(side.railLine,14,top-6)
+    side.empty=self:Button(side,10,top,44,32,"",toggleUnread,"Show all chats","Left")
+    local function pageShelf(delta)
+        side.selected=nil
+        side.shelfPage=side.shelfPage+delta
+        self:RefreshSidebar()
+    end
+    side.shelfBack=self:Button(side,0,top,22,header,"",function() pageShelf(-1) end,"Previous","Left")
+    side.shelfNext=self:Button(side,0,top,22,header,"",function() pageShelf(1) end,"Next","Right")
+    side.shelfBack.icon:SetSize(13,13)
+    side.shelfNext.icon:SetSize(13,13)
     local startDrag,stopDrag=buildDropTargets(self,side)
     for i,section in ipairs(sections) do
         local heading=self:Button(side,10,top,197,header,section,function()
@@ -470,7 +460,7 @@ function UI:BuildSidebar()
         heading.caption:SetJustifyH("LEFT")
         self:Font(heading.caption,11,true)
         self:Color(heading.caption,"ink")
-        heading.count=self:Text(heading,158,0,28,header,"",11,"soft","RIGHT")
+        heading.count=self:Text(heading,158,0,24,header,"",11,"soft","RIGHT")
         side.headings[i]=heading
     end
     local function shift(delta)
@@ -492,8 +482,10 @@ function UI:BuildSidebar()
     side.search:SetScript("OnArrowPressed",function(_,key)
         if not self.opts.navigation or (key~="UP" and key~="DOWN") or #side.list==0 then return end
         local step=key=="UP" and -1 or 1
-        local index=side.offset+(step==1 and 0 or 1)
-        for i,t in ipairs(side.list) do if t==side.selected then index=i break end end
+        local index=1
+        local anchor=side.selected or side.rows[1].thread
+        for i,t in ipairs(side.list) do if t==anchor then index=i break end end
+        if not side.selected and step==1 then index=index-1 end
         side.selected=side.list[(index+step-1)%#side.list+1]
         self:RefreshSidebar()
     end)
@@ -502,30 +494,17 @@ function UI:BuildSidebar()
         if t then self:ShowThread(t,true) end
     end)
     side:EnableMouseWheel(true)
-    side:SetScript("OnMouseWheel",function(_,d) shift(-d) end)
-    for i=1,23 do
-        local b=self:TabButton(side,10,45,197,43)
-        b.draft=self:Icon(b,0,0,12,"Compose","ink")
-        b.pin=self:Icon(b,0,0,12,"Pin","soft")
-        b.star=self:Text(b,0,0,13,13,"★",12,"ink","CENTER")
-        b.muted=self:Icon(b,0,0,12,"Muted","soft")
-        b.flags={b.draft,b.muted,b.pin,b.star}
-        b.close=self:Button(b,170,2,20,20,"",function()
-            if b.thread then self:CloseThread(b.thread) end
-        end,"Close tab","Close")
-        b.close:Hide()
-        hoverClose(self,b)
-        b:RegisterForDrag("LeftButton")
-        b:SetScript("OnDragStart",startDrag)
-        b:SetScript("OnDragStop",stopDrag)
-        b.caption:SetJustifyH("LEFT")
-        b.caption:SetHeight(20)
-        self:Font(b.caption,13,true,"contact")
-        place(b.caption,8,2)
-        b.detail=self:Text(b,8,22,175,18,"",12,"soft")
-        b.meta=self:Text(b,130,2,60,20,"",11,"ink","RIGHT")
-        self:Font(b.meta,11,nil,"time")
-        side.rows[i]=b
+    side:SetScript("OnMouseWheel",function(_,d)
+        if side.shelfNext:IsShown() then
+            for i=1,columns do
+                local b=side.rows[i]
+                if b.tile and b:IsMouseOver() then pageShelf(-d) return end
+            end
+        end
+        shift(-d)
+    end)
+    for i=1,26 do
+        side.rows[i]=self:BuildSidebarRow(side,startDrag,stopDrag)
     end
     side.up=self:Button(side,8,0,30,28,"",function() shift(-side.limit) end,"Previous","Left")
     side.down=self:Button(side,170,0,30,28,"",function() shift(side.limit) end,"Next","Right")

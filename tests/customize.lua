@@ -140,7 +140,8 @@ local function chooseWidth(width)
     assert(ui.side:IsVisible() and ui.side:GetWidth()==width, "Back should show the requested sidebar width")
     assert(select(4,ui.chat:GetPoint())==width and select(4,ui.side.drag:GetPoint())==width-7)
     assert(ui.side.rows[1]:IsVisible() and ui.side.rows[1]:GetWidth()==width-23)
-    assert(ui.side.search:GetWidth()==width-23 and ui.chat:GetWidth()==ui.frame:GetWidth()-width)
+    assert(ui.side.search:GetWidth()==width-56 and ui.chat:GetWidth()==ui.frame:GetWidth()-width)
+    assert(select(4,ui.side.folder:GetPoint())>10+ui.side.search:GetWidth())
 end
 
 iTellDB={size={w=700,h=450},options={layout="sidebar",sidebarWidth=280}}

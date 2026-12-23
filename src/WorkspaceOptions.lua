@@ -19,6 +19,7 @@ ns.RegisterGroup({ "Shortcuts",
     tip="Use /it switch to find a conversation or /it last to switch back.",
 })
 ns.RegisterGroup({"Sidebar",
+    {"sidebarRail","Slim rail",{false,true}},
     {"sidebarCompact","Compact sidebar rows",{false,true}},
     {"sidebarRelative","Relative sidebar times",{true,false}},
     visual=true,

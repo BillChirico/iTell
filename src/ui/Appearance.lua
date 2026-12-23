@@ -23,13 +23,16 @@ function UI:LayoutWindow(w,h)
     for _, panel in ipairs({self.history,self.compose,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library,self.groupPanel}) do
         place(panel,(w-520)/2,44+(h-398)/2)
     end
-    for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all}) do
+    for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all,self.sidebarToggle}) do
         place(object,w-50-(i-1)*41,6)
     end
-    place(self.whatsNew,w-370,9)
+    self.sidebarToggle.hint = ns.L(self.opts.sidebarRail and "Expand sidebar" or "Collapse to slim rail")
+    self:Color(self.sidebarToggle.icon, self.opts.sidebarRail and "ink" or "soft")
     place(self.grip,w-16,h-16)
     h = h-44
-    w = self:LayoutSidebar(w,h)
+    local chatWidth = self:LayoutSidebar(w,h)
+    place(self.whatsNew,w-370-(self.sidebarVisible and 41 or 0),9)
+    w = chatWidth
     self.chat:SetSize(w,h)
     place(self.right,w-29,4)
     local slot = (w-58)/self.opts.tabCount

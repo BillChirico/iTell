@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Find pinned chats and favorites together at the top of the sidebar. Click the split pane beside Tabs and privacy to switch to a slim rail of avatars or expand it again.
+
 ## v1.25.0 - 2026-12-20
 
 - Click the X on a Favorite online alert to dismiss it without opening the conversation or marking messages read.

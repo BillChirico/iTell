@@ -94,6 +94,7 @@ assert(ui.rows[1].preview:GetText() == "Open tab")
 -- The settings surfaces share values but keep their own sections and topics.
 SlashCmdList.ITELL("options")
 local window = ui.settings
+assert(not ui.sidebarToggle:IsVisible(), "reserve the settings toolbar for search")
 assert(window.section == 6 and window.topic == 2, "migrate the old History page independently")
 selectTopic(client, window, 4, 1)
 assert(window.controls[2].value:GetText() == "Bell")
@@ -138,6 +139,11 @@ assert(ui.side:IsVisible() and ui.side:GetWidth() == 180 and ui.chat:GetWidth() 
 choose(menu.controls[1], "280")
 assert(ui.side:GetWidth() == 280 and ui.chat:GetWidth() == 520)
 assert(ui.store:Unread() == 1 and ui.latest:IsVisible() and ui.input:GetText() == "draft")
+menu.lookup:SetText("slim rail")
+assert(menu.controls[1].field==ns.fields.sidebarRail and menu.controls[1].state:GetText()=="Off")
+click(menu.controls[1].switch)
+assert(ui.opts.sidebarRail and ui.opts.sidebarWidth==280 and ui.frame:GetWidth()==800)
+assert(ui.store:Unread()==1 and ui.latest:IsVisible() and ui.input:GetText()=="draft")
 click(menu.clear)
 click(ui.latest)
 assert(ui.store:Unread() == 0)
@@ -160,6 +166,11 @@ canvas:Show()
 window, menu = second.ui.settings, second.ui.menuSettings
 assert(window.section == 6 and window.topic == 2 and menu.section == 1 and menu.topic == 2,
     "both settings views should reopen their own last topic after reload")
+window.lookup:SetText("sidebarRail")
+assert(second.ui.opts.sidebarRail and window.controls[1].state:GetText()=="On", "restore the rail after reload")
+late.click(window.controls[1].reset)
+assert(not second.ui.opts.sidebarRail and second.ui.opts.sidebarWidth==280)
+late.click(window.clear)
 selectTopic(late, menu, 3, 2)
 local typing = menu.controls[1]
 assert(typing.field == second.fields.focus and typing.state:GetText() == "Off", "remember the opt-out after reload")
@@ -205,7 +216,8 @@ local function checkLayout(panel)
     for _, row in ipairs(panel.controls) do check(row.frame) end
     if panel == window then
         assert(second.ui.back:IsVisible() and second.ui.minimize:IsVisible())
-        assert(not second.ui.optionsButton:IsVisible() and not second.ui.historyButton:IsVisible())
+        assert(not second.ui.optionsButton:IsVisible() and not second.ui.historyButton:IsVisible()
+            and not second.ui.sidebarToggle:IsVisible())
         assert(right(second.ui.back) <= left(panel.lookup) and right(panel.changed) <= left(second.ui.minimize))
     end
 end

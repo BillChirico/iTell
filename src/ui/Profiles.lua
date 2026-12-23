@@ -31,7 +31,7 @@ end
 function UI:ConcealWorkspace()
     self.side.activeFolder = nil
     self.side.folder:SetShown(false)
-    self.side.folder.caption:SetText("")
+    self.side.filterLabel:SetText("")
     self.side.folder.hint = nil
     self.side.cancelDrag()
     self.side.search:SetText("")
@@ -152,9 +152,10 @@ function UI:Folders()
     local side, folders = self.side, self.store.db.folders
     local function selectFolder(name)
         side.activeFolder, side.offset, side.selected = name, 0, nil
+        if side.rail then self:SetOption(ns.fields.sidebarRail,false) end
         self:RefreshSidebar()
     end
-    MenuUtil.CreateContextMenu(side:IsVisible() and side.folder or self.all, function(_, root)
+    MenuUtil.CreateContextMenu(side.folder:IsVisible() and side.folder or self.all, function(_, root)
         if self.opts.streamer then return end
         if root.SetScrollMode then root:SetScrollMode(360) end
         if side:IsVisible() then

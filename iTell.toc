@@ -41,6 +41,8 @@ src\ui\SettingsPreview.lua
 src\ui\Panels.lua
 src\ui\Composer.lua
 src\ui\Preferences.lua
+src\ui\SidebarAvatars.lua
+src\ui\SidebarRows.lua
 src\ui\Workspace.lua
 src\ui\Profiles.lua
 src\ui\SharedLinks.lua
