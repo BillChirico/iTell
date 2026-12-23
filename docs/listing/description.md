@@ -1,26 +1,28 @@
 ![iTell for WoW Forever. The party ends. The chat goes on.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/nightfall.png)
 
-**iTell** brings character whispers, Battle.net messages and permanent group chats together in one searchable window for **WoW Forever**. Switch chats without losing your draft or your place in the conversation.
+**iTell** brings character whispers, Battle.net messages and permanent group chats together in one searchable window for **WoW Forever**. Check who’s ready for the dungeon, then come back to your unfinished reply right where you left it.
 
 Type `/it` and click the **pencil** to start a conversation. Friends can whisper you even if they don’t use iTell.
 
 ## Pin shelf
 
-Keep your tank, healer and dungeon group at the top of the sidebar. Right-click a chat to pin it or add it to your favorites. The **Pins & favorites** shelf shows three chats at a time, with pins first. Scroll over a tile to see more.
+Right-click a chat to pin it or add it to your favorites. The **Pins & favorites** shelf stays in view while you scroll through conversations. It shows three chats at a time, with pins first. Scroll over a tile to see more or drag one pin onto another to reorder them.
 
-![Mira and the Deadmines group are pinned beside Pipfin, a favorite. Mira reacts with a heart to “Sure, I’ll grab my shield.”](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png)
+![Mira and the Deadmines group are pinned beside Pipfin, a favorite. Three unread messages are waiting in the group chat.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png?v=5b76fc6)
+
+*Mira left a ❤️ on “Sure, I’ll grab my shield.” The three dots on her pin show she’s typing again.*
 
 ## Slim rail
 
-Click the split pane just left of **Tabs and privacy** to collapse the sidebar to avatars. Your draft stays put, and messages get more room.
+Click the split pane just left of **Tabs and privacy** to collapse the sidebar to avatars. You get more room for messages without resizing the window or losing your draft.
 
-Hover over an avatar for the name, click the envelope to filter unread chats, or use the magnifying glass to search. Click the split pane again to restore your sidebar width and filters.
+Hover over an avatar to see the full name. Click the envelope to show only unread chats or the magnifying glass to search. Click the split pane again to restore your sidebar width, search and filters.
 
-![The same conversation, heart reaction and draft with the sidebar collapsed. Avatars, unread counts and typing dots remain visible along the left edge.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/slim-rail.png)
+![The slim rail keeps avatars and unread counts visible. Mira’s heart is still beside the message and “On my way now.” is still in the reply box.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/slim-rail.png?v=5b76fc6)
 
 ## Same time next week?
 
-Type `/it groups` to start a chat for up to **10 players**, including you. Leaving the party keeps the chat open. Everyone needs a compatible version of iTell, and only online members receive messages.
+Type `/it groups` to start a chat for up to **10 players**, including you. Your group can keep talking after the party disbands, even when the owner is offline. Everyone needs a compatible version of iTell, and only online members receive messages.
 
 **Character groups** stay on one character. **Battle.net groups** and their saved history follow your alts on the same account and installation. Battle.net members see full BattleTags and should all be friends.
 
@@ -28,15 +30,15 @@ Type `/it groups` to start a chat for up to **10 players**, including you. Leavi
 
 ## Shared reactions and typing indicators
 
-Right-click a whisper or group message and choose **React** to pick one of eight reactions, including Eggplant 🍆. Click your reaction again to remove it.
+Right-click a whisper or group message and choose **React**. Pick one of eight reactions, from Love ❤️ to Eggplant 🍆. Hover over a badge to see who reacted. Choose another icon to change your reaction or click yours again to remove it.
 
-When you both use iTell, three dots in the sidebar and above the reply box show when your friend is typing a whisper. The text stays private until they send it.
+For shared reactions and typing indicators in whispers, both players need compatible versions of iTell. After your first whisper, three dots appear in the sidebar and above the reply box while your friend types. iTell shares typing status without sending draft text.
 
 ![Typing dots bounce on Mira’s pin before she says there are three bears on the dock. You react and send “I'm the one dancing.” Mira reacts with a laugh.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar-whispers.gif)
 
 ## Mid-pull? Reply later.
 
-Reply from an alert without losing your draft. After combat, click the bell and open **Follow-ups** to see who’s still waiting.
+Reply straight from an alert or wait until the fight is over. Click the bell and open **Follow-ups** to find whispers you’ve read but haven’t answered.
 
 ![The Emerald theme shows three compact whisper alerts with Reply, Mark read and Mute, plus a pending message request.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/notifications.png)
 
@@ -48,7 +50,7 @@ Search for `boat` in **History** to find the meeting spot, even if you’ve clos
 
 ## Make it yours
 
-Type `/it options` and try one of 27 themes in **Appearance**. Change the font or bubble style and watch the sample conversation update.
+Type `/it options` and try one of 27 themes in **Appearance**. Change the font or bubble style and watch the sample conversation update. Save your favorite combinations under **Profiles & tools**.
 
 ![Appearance settings with theme swatches, font controls and a sample conversation over a moonlit valley.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
 
