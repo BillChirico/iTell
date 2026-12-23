@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.27.0", date="2026-12-23", changes={
+        "Try the World of Warcraft Forever theme with navy panels, bronze replies and gold highlights. Search for Forever in /it options and click the three dots beside Color theme.",
+    }},
     {version="1.26.0", date="2026-12-23", changes={
         "Find pinned chats and favorites together at the top of the sidebar. Click the split pane beside Tabs and privacy to switch to a slim rail of avatars or expand it again.",
     }},

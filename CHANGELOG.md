@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.27.0 - 2026-12-23
+
 - Try the World of Warcraft Forever theme with navy panels, bronze replies and gold highlights. Search for Forever in /it options and click the three dots beside Color theme.
 
 ## v1.26.0 - 2026-12-23
