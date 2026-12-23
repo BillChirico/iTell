@@ -1,63 +1,43 @@
-![iTell for WoW Forever. The party ends. The chat goes on.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/nightfall.png)
+![iTell for WoW Forever. Every whisper. One inbox.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/one-inbox-banner.png)
 
-**iTell** brings character whispers, Battle.net messages and permanent group chats together in one searchable window for **WoW Forever**. Check who’s ready for the dungeon, then come back to your unfinished reply right where you left it.
+**iTell** puts character whispers, Battle.net messages and group chats in one searchable window for **WoW Forever**. Pin your regulars, switch chats mid-sentence and come back to the draft you started.
 
-Type `/it` and click the **pencil** to start a conversation. Friends can whisper you even if they don’t use iTell.
+![Group chats, eight reactions, typing dots, replies from alerts, pinned chats, chat search, quick replies and 27 themes.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/one-inbox-features.png)
 
-## Pin shelf
+## Start with a whisper
 
-Right-click a chat to pin it or add it to your favorites. The **Pins & favorites** shelf stays in view while you scroll through conversations. It shows three chats at a time, with pins first. Scroll over a tile to see more or drag one pin onto another to reorder them.
+Type `/it`, click the pencil and pick a friend. They can whisper you back without installing iTell. Right-click their conversation to pin it, or collapse the sidebar to a slim rail of avatars.
 
-![Mira and the Deadmines group are pinned beside Pipfin, a favorite. Three unread messages are waiting in the group chat.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar.png?v=5b76fc6)
-
-*Mira left a ❤️ on “Sure, I’ll grab my shield.” The three dots on her pin show she’s typing again.*
-
-## Slim rail
-
-Click the split pane just left of **Tabs and privacy** to collapse the sidebar to avatars. You get more room for messages without resizing the window or losing your draft.
-
-Hover over an avatar to see the full name. Click the envelope to show only unread chats or the magnifying glass to search. Click the split pane again to restore your sidebar width, search and filters.
-
-![The slim rail keeps avatars and unread counts visible. Mira’s heart is still beside the message and “On my way now.” is still in the reply box.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/slim-rail.png?v=5b76fc6)
-
-## Same time next week?
-
-Type `/it groups` to start a chat for up to **10 players**, including you. Your group can keep talking after the party disbands, even when the owner is offline. Everyone needs a compatible version of iTell, and only online members receive messages.
-
-**Character groups** stay on one character. **Battle.net groups** and their saved history follow your alts on the same account and installation. Battle.net members see full BattleTags and should all be friends.
-
-![Five players celebrate a sword drop in the pinned Deadmines group. Rowan’s “Same time next week?” is starred and quoted in a reply.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/friday-night.png)
+Want two chats open at once? Type `/it popout` to give the current conversation its own window. Each chat keeps your draft and reading position while you switch.
 
 ## Shared reactions and typing indicators
 
-Right-click a whisper or group message and choose **React**. Pick one of eight reactions, from Love ❤️ to Eggplant 🍆. Hover over a badge to see who reacted. Choose another icon to change your reaction or click yours again to remove it.
+Three dots on Mira’s pin mean she’s typing a whisper. Her draft stays private. Right-click a message and choose **React** to send one of eight reactions, or hover over a badge to see who picked it.
 
-For shared reactions and typing indicators in whispers, both players need compatible versions of iTell. After your first whisper, three dots appear in the sidebar and above the reply box while your friend types. iTell shares typing status without sending draft text.
+Shared reactions and whisper typing indicators work when both players use compatible versions of iTell.
 
-![Typing dots bounce on Mira’s pin before she says there are three bears on the dock. You react and send “I'm the one dancing.” Mira reacts with a laugh.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar-whispers.gif)
+![Mira’s pin shows typing dots, and both players react to a mix-up about which bear is waiting on the dock.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/sidebar-whispers.gif)
 
-## Mid-pull? Reply later.
+## Which boat was it?
 
-Reply straight from an alert or wait until the fight is over. Click the bell and open **Follow-ups** to find whispers you’ve read but haven’t answered.
+Type `/it history` and search for **boat**. There’s Finn’s message about Booty Bay, even though you closed the chat. For an item or website, use `/it links` to search just the links.
 
-![The Emerald theme shows three compact whisper alerts with Reply, Mark read and Mute, plus a pending message request.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/notifications.png)
+![A search for boat finds five conversations, with Finn’s directions to Booty Bay at the top.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/history.png)
 
-## Who said “meet me on the boat”?
+## Give your friends a group chat
 
-Search for `boat` in **History** to find the meeting spot, even if you’ve closed the chat. Looking for an item someone linked? Type `/it links` to browse shared links across conversations.
+Type `/it groups` to start a chat for up to **10 players**, including you. Leave the party and keep talking. Everyone needs a compatible version of iTell, and only online members receive messages.
 
-![History in the Ember theme shows matching conversations and Finn’s message about the boat to Booty Bay.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/history.png)
+Character groups stay on one character. Battle.net groups and their saved history follow your alts on the same WoW account and installation. Members see full BattleTags and should all be Battle.net friends.
 
 ## Make it yours
 
-Type `/it options` and try one of 27 themes in **Appearance**. Change the font or bubble style and watch the sample conversation update. Save your favorite combinations under **Profiles & tools**.
+Try the 27 themes in `/it options`. Watch the sample conversation change as you adjust the font and bubbles, then save the combination under **Profiles & tools**.
 
-![Appearance settings with theme swatches, font controls and a sample conversation over a moonlit valley.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
-
-![Features at a glance. Group chats for up to 10 players with /it groups, eight reactions, private drafts and typing indicators, a pin shelf and a slim rail. Quote messages, link gear, save up to 24 quick replies, star messages, filter by date and find items with /it links. Reply from alerts, set reminders, highlight keywords, set quiet hours and screen new senders. Preview 27 themes, adjust fonts and save profiles in /it options. Mask names in streamer mode or pause saving with /it private.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/features.png)
+![The Appearance panel previews iMessage Blue against a moonlit landscape, with font, bubble and opacity controls.](https://raw.githubusercontent.com/BillChirico/iTell/main/docs/listing/appearance.png)
 
 ---
 
 **iTell by Bill Chirico** · [Installation](https://github.com/BillChirico/iTell#getting-started) · [Player guide](https://github.com/BillChirico/iTell#readme) · [What’s new](https://github.com/BillChirico/iTell/blob/main/CHANGELOG.md) · [Support](https://github.com/BillChirico/iTell/issues)
 
-*Previews use fictional conversations rendered offline. [History](https://github.com/BillChirico/iTell#privacy-and-retention) is local and unencrypted.*
+*Previews use fictional conversations. [Saved history](https://github.com/BillChirico/iTell#privacy-and-retention) stays on your computer, unencrypted.*
