@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Read and send Party, Raid and Guild messages from the sidebar. Each channel has its own draft and unread count for this session.
+- Keep a channel and a whisper open together. Choose Split view under Window & layout → Layout → Conversation list.
+
 ## v1.27.0 - 2026-12-23
 
 - Try the World of Warcraft Forever theme with navy panels, bronze replies and gold highlights. Search for Forever in /it options and click the three dots beside Color theme.

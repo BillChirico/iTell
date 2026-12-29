@@ -14,13 +14,14 @@ function UI:BuildBackground()
 end
 
 function UI:LayoutWindow(w,h)
+    local writingChannel=self.channelPane.input:HasFocus()
     self.shadow:Fit(w+4,h+4)
     self.border:Fit(w+2,h+2)
     self.base:Fit(w,h)
     self.toolbar:SetWidth(w)
     self.editor:SetSize(w,h)
     self.settings:SetSize(w,h-44)
-    for _, panel in ipairs({self.history,self.compose,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library,self.groupPanel}) do
+    for _, panel in ipairs({self.history,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library,self.groupPanel}) do
         place(panel,(w-520)/2,44+(h-398)/2)
     end
     for i, object in ipairs({self.minimize,self.optionsButton,self.historyButton,self.newButton,self.alertButton,self.all,self.sidebarToggle}) do
@@ -55,6 +56,14 @@ function UI:LayoutWindow(w,h)
     place(self.reveal,(w-190)/2,h-48)
     self:LayoutComposer(w,h)
     self:LayoutLog(w,h)
+    if self.splitVisible and self.currentPanel==self.channelPane and self.frame:IsShown() then
+        self:ShowThread(self.store.active,false,nil,nil,"peek")
+        if writingChannel and self.channelPane.input:IsVisible() then self.channelPane.input:SetFocus() end
+    elseif not self.splitVisible and writingChannel and self.currentPanel~=self.channelPane then
+        self:Panel(self.channelPane)
+    else
+        self:DisplayChannels()
+    end
     if self.ApplyExtras then self:ApplyExtras() end
     self:UpdateTabs(true)
 end
@@ -67,9 +76,10 @@ function UI:ApplyLook(fitSidebar)
         if object.iTellSize then self:Font(object, object.iTellSize, object.iTellEmphasis) end
     end
     local sidebar = opts.layout=="sidebar"
-    local minWidth = 520 + (sidebar and opts.sidebarWidth or 0)
+    local split = opts.layout=="split"
+    local minWidth = split and 920 or 520 + (sidebar and opts.sidebarWidth or 0)
     local w,h = minWidth,398
-    if sidebar and fitSidebar then
+    if (sidebar or split) and fitSidebar then
         -- Split the current window, growing only when chat would be too narrow.
         -- The sidebar may have been squeezed below the selected width by a resize.
         w,h = math.max(minWidth,self.frame:GetWidth()),self.frame:GetHeight()
@@ -139,7 +149,7 @@ function UI:EnableSizing()
         if not self.opts.fade then return end
         elapsed=elapsed+dt
         if elapsed<.15 then return end
-        if f:IsMouseOver() or self.input:HasFocus() or self.search:HasFocus() or self.nameBox:HasFocus()
+        if f:IsMouseOver() or self.input:HasFocus() or self.channelPane.input:HasFocus() or self.search:HasFocus() or self.nameBox:HasFocus()
             or self.groupPanel.box:HasFocus() or self.lineTools.query:HasFocus() or self.lineTools.copy:HasFocus()
             or self.library.search:HasFocus() or self.sharedLinks.copy:HasFocus() or self.sharedLinks.search:HasFocus() or self.noticeSearch:HasFocus() or self.side.search:HasFocus() or self.PreferencesBusy and self:PreferencesBusy()
             or self.settings.custom.hex:HasFocus() or self.editor:IsShown() then

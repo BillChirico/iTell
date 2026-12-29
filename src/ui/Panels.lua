@@ -39,8 +39,9 @@ function UI:SettingsChanged(changed, visual)
         end
     end
     if visual then
-        self:ApplyLook(not changed.size and (changed.layout or changed.sidebarWidth))
+        self:ApplyLook(not changed.size and (changed.layout or changed.sidebarWidth and self.opts.layout=="sidebar"))
     else
+        self:ChannelsChanged()
         self:UpdateTabs()
     end
     if self.store.active then self:UpdateRecipient(self.store.active) end
@@ -57,6 +58,7 @@ function UI:SetOption(field, value, silent)
     if self.missingFonts then self.missingFonts[key]=nil end
     local refit = (key=="sidebarWidth" or key=="layout") and self.opts.layout=="sidebar"
         and self.frame:GetWidth()<520+self.opts.sidebarWidth
+        or key=="layout" and self.opts.layout=="split" and not self.splitVisible
     if not self.settingBatch and not silent and group.visual and (value ~= self.opts[key] or refit) then
         self:RememberAppearance()
     end

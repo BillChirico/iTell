@@ -365,6 +365,7 @@ events:SetScript("OnEvent", function(frame, event, ...)
         if AddonCompartmentFrame then ns.ui:UpdateMinimapIcon() end
         frame:RegisterEvent("PLAYER_LOGIN")
         registerChat(frame)
+        if ns.ui.channels then ns.ui.channels:Register(frame) end
         ns.RegisterPeerMessages(frame)
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
         frame:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -376,6 +377,8 @@ events:SetScript("OnEvent", function(frame, event, ...)
             pcall(frame.RegisterEvent, frame, change)
         end
         if ns.ui:RegisterSettings() then frame:UnregisterEvent(event) end
+    elseif ns.ui and ns.ui.channels and ns.ui.channels:OnEvent(ns.ui, event, ...) then
+        return
     elseif event == "PLAYER_LOGIN" then
         frame:UnregisterEvent(event)
         if ns.RestoreFonts then ns.RestoreFonts(ns.ui) end

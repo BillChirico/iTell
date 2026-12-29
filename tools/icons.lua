@@ -49,6 +49,21 @@ render("Minus", stroke(8.5,32, 55.5,32))
 local slash, backslash = stroke(9,55, 55,9), stroke(9,9, 55,55)
 render("Close", function(x, y) return slash(x,y) or backslash(x,y) end)
 
+-- Crossed blades for the raid and a forked banner for the guild.
+local blade = stroke(54,54, 11,11, 9,9, 19,11, 46,38)
+local guard = stroke(34,50, 50,34)
+render("Raid", function(x,y)
+    local function sword(a)
+        if a+y<76 and math.abs(a-y)<7 and a>=10 and y>=10 then return true end
+        return blade(a,y) or guard(a,y)
+    end
+    return sword(x) or sword(64-x)
+end)
+local banner = stroke(6,9, 58,9, 51,9, 51,55, 32,46, 13,55, 13,9)
+render("Guild", function(x,y)
+    return banner(x,y) or math.abs(x-32)/8+math.abs(y-28)/12<=1
+end)
+
 local shaft, head = stroke(32,16, 32,48), stroke(17,31, 32,16, 47,31)
 render("Send", function(x, y) return shaft(x,y) or head(x,y) end)
 

@@ -48,9 +48,9 @@ function UI:Badges()
     self.launchBadge.caption:SetText(count(self.opts.badgeMode=="chats" and chats or n))
     self.unread:SetShown(n > 0)
     self.unread.caption:SetText(count(n))
-    local back = not self.chat:IsShown() and self.store.active ~= nil
+    local back = not self.chat:IsShown() and self.currentPanel~=self.channelPane and (self.store.active ~= nil or self.returnChannel)
     self.back:SetShown(back or self.settings:IsShown())
-    self.sidebarToggle:SetShown(self.sidebarVisible and self.chat:IsShown())
+    self.sidebarToggle:SetShown(self.side:IsShown())
     self:SettingsHeader()
     self.whatsNew:SetShown(self:HasUnseenChangelog() and not self.settings:IsShown()
         and (not back or self.frame:GetWidth() >= 600))
@@ -117,10 +117,17 @@ function UI:Panel(panel)
     if panel ~= self.chat then ns.StopTyping() end
     if panel~=self.chat and self.chat:IsVisible() then self:SaveScroll() end
     if panel~=self.chat then self.revealed=nil end
+    if panel==self.channelPane then
+        self.returnChannel=true
+    elseif panel==self.chat or panel==self.compose then
+        self.returnChannel=nil
+    end
+    self.currentPanel=panel
     for _, item in ipairs({self.chat,self.compose,self.history,self.settings,self.notifications,self.profile,self.storage,self.sharedLinks,self.followups,self.library,self.groupPanel}) do
         item:SetShown(item == panel)
     end
     self.frame:Show()
+    self:DisplayChannels()
     self:AccentFrame()
     self:Badges()
 end
@@ -144,19 +151,20 @@ function UI:UpdateComposer()
     for _, object in ipairs({self.input,self.quick,self.send,self.find,self.bytes,self.delivery}) do
         object:SetShown(visible)
     end
-    self:RefreshComposer()
-    self:SyncPopouts()
-    if not visible then self.error:Hide() return end
-    local state = self:Delivery(t)
+    local state = visible and self:Delivery(t)
     local hint = (state == "Send failed" or state == "No echo yet" or state == "Unconfirmed") and ns.L(state)
-    if self.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private or t.split and t.split.private then
+    if visible and (self.store:IsPrivate(t) or t.draftPrivate or t.replyLine and t.replyLine.private or t.split and t.split.private) then
         hint = ns.L("Private") .. (hint and "   " .. hint or "")
     end
     self.delivery:SetText(hint or "")
+    self:RefreshComposer()
+    self:SyncPopouts()
+    if not visible then self.error:Hide() end
 end
 
 function UI:ShowThread(thread, focus, match, query, latest)
     ns.StopTyping()
+    self.channelPane.input:ClearFocus()
     if not thread then self:NewChat(false) return end
     if self.chat:IsVisible() then self:SaveScroll() end
     if thread~=self.store.active then
@@ -188,11 +196,12 @@ function UI:Open(reverse)
     local current = self.chat:IsVisible() and self.store.active
     local nextUnread = self.store:NextUnread(current, reverse)
     if not nextUnread and self.store:Unread()>0 then self:ShowNotifications() return end
+    if not nextUnread and self.returnChannel then self:ShowChannel(self.channelID) return end
     self:ShowThread(nextUnread or self.store.active or self.store.tabs[1],false,nil,nil,nextUnread and "unread" or nil)
 end
 
 function UI:CloseThread(thread)
-    local active = self.store.active == thread
+    local active = self.store.active == thread and self.chat:IsVisible()
     self.store:Close(thread)
     if active then self:ShowThread(self.store.active) else self:UpdateTabs() end
 end
@@ -385,7 +394,9 @@ function UI:BuildHeader()
     self.title = self:Text(bar, 50, 0, 56, 44, addon, 17, "text", "LEFT", true)
     self.unread = self:Button(bar, 108, 11, 34, 22, "", function() self:Open() end, "Go to an unread conversation")
     self:Style(self.unread, "badge", "badgeText")
-    self.back = self:Button(bar, 150, 9, 72, 27, "Back", function() self:ShowThread(self.store.active) end)
+    self.back = self:Button(bar, 150, 9, 72, 27, "Back", function()
+        if self.returnChannel then self:ShowChannel(self.channelID) else self:ShowThread(self.store.active) end
+    end)
     self.whatsNew = self:ChangelogButton(bar, 150, 9)
     self.sidebarToggle = self:Button(bar, 224, 6, 36, 32, "", function(button)
         self:SetOption(ns.fields.sidebarRail, not self.opts.sidebarRail)
@@ -492,6 +503,8 @@ function ns.CreateWindow(store)
         if self.opts.streamer and self.renderedThread then self:ReleaseTranscript(self.renderedThread) end
         self.dragTab=nil
         self.input:ClearFocus()
+        self.channelPane.input:ClearFocus()
+        self:RefreshChannelPane()
         self.search:ClearFocus()
         self.nameBox:ClearFocus()
         self:Badges()

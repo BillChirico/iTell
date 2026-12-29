@@ -171,6 +171,18 @@ function UI:LayoutComposer(w,h)
     place(self.bytes,w-160,y-16)
     place(self.delivery,49,y-16)
     self.delivery:SetWidth(w-280)
+    -- Keep the private recipient visible by the second input in Split view.
+    -- Delivery warnings retain their full space, including in translation.
+    local destination=editor.destination
+    local label=""
+    if self.splitVisible and show then
+        label=t.room and self:GroupLabel(t,self:Label(t)) or ns.L("Whisper").." • "..self:Label(t)
+    end
+    local used=self.delivery:GetText()~="" and self.delivery:GetUnboundedStringWidth()+10 or 0
+    destination:SetText(label)
+    destination:SetShown(label~="" and w-280-used>=56)
+    place(destination,49+used,y-16)
+    destination:SetWidth(math.max(1,w-280-used))
     place(self.error,(w-360)/2,h-102-self.composerInset)
     place(editor.expand,9,y-15)
     editor.expand.icon:SetTexCoord(0,1,expanded and 0 or 1,expanded and 1 or 0)
@@ -208,6 +220,7 @@ end
 function UI:BuildComposer()
     local editor = {}
     self.composer = editor
+    editor.destination = self:Text(self.chat,49,290,240,16,"",11,"ink","LEFT",true)
     editor.viewport = self:Frame(self.chat,49,306,413,38,"ScrollFrame")
     self.input:ClearAllPoints()
     editor.viewport:SetScrollChild(self.input)

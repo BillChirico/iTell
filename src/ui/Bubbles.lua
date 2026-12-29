@@ -35,7 +35,7 @@ local function dayLabel(opts, at)
     return date("%b %d, %Y", at)
 end
 
-local function timestamp(opts, at)
+function ns.Timestamp(opts, at)
     if opts.timeMode == "relative" then
         local age = time() - at
         if age < 60 then return ns.L("Now") end
@@ -374,7 +374,7 @@ local function draw(ui, row, r)
     row.stamp:SetShown(r.stamp and opts.timeMode ~= "hover")
     if r.stamp then
         row.stamp:SetWidth(r.stampWidth)
-        row.stamp:SetText(timestamp(opts,line.at))
+        row.stamp:SetText(ns.Timestamp(opts,line.at))
         row.stamp:SetJustifyH(r.right and "RIGHT" or "LEFT")
         local offset = r.reactionWidth+r.starWidth+9
         row.stamp:SetPoint("TOPLEFT",row,"TOPLEFT",r.right and -r.stampWidth-offset or w+offset,-(h-20)/2)
@@ -666,7 +666,7 @@ function UI:BuildLog()
         if elapsed < 30 then return end
         elapsed = 0
         for _, row in pairs(self.drawn or {}) do
-            row.stamp:SetText(timestamp(self.opts, row.line.at))
+            row.stamp:SetText(ns.Timestamp(self.opts, row.line.at))
         end
     end)
 end

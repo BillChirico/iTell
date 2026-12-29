@@ -1,0 +1,158 @@
+local _, ns = ...
+local read = ns.Read
+local Channels = {}
+Channels.__index = Channels
+ns.channelIDs = {"PARTY", "RAID", "GUILD"}
+
+-- Native WoW chat never enters the whisper store or iTell's group protocol.
+-- Subscribe on the event frame only, leaving every native chat frame alone.
+local routes = {
+    CHAT_MSG_PARTY="PARTY", CHAT_MSG_PARTY_LEADER="PARTY",
+    CHAT_MSG_RAID="RAID", CHAT_MSG_RAID_LEADER="RAID", CHAT_MSG_GUILD="GUILD",
+}
+local membership = {
+    GROUP_JOINED=true, GROUP_LEFT=true, PLAYER_GUILD_UPDATE=true, ADDON_RESTRICTION_STATE_CHANGED=true,
+    -- Core also handles these events for the rest of the add-on.
+    GROUP_ROSTER_UPDATE=false, GUILD_ROSTER_UPDATE=false, PLAYER_ENTERING_WORLD=false,
+    PLAYER_LOGIN=false, PLAYER_REGEN_ENABLED=false, PLAYER_REGEN_DISABLED=false,
+}
+
+function Channels:Register(frame)
+    for event in pairs(routes) do pcall(frame.RegisterEvent, frame, event) end
+    for event, exclusive in pairs(membership) do
+        if exclusive then pcall(frame.RegisterEvent, frame, event) end
+    end
+end
+
+local function assign(room, audience, detail, reset)
+    local changed = reset or audience ~= room.audience
+    if changed then
+        room.lines, room.seen, room.draft, room.incoming, room.unread = {}, {}, "", 0, 0
+        room.audience = audience
+    end
+    changed = changed or detail ~= room.detail
+    room.available, room.detail = audience ~= nil, detail
+    return changed
+end
+
+local function subgroup()
+    local index = read(UnitInRaid, "player")
+    if type(index) ~= "number" or not GetRaidRosterInfo then return end
+    local ok, _, _, group = pcall(GetRaidRosterInfo, index)
+    if ok and type(ns.Public(group)) == "number" then return group end
+end
+
+-- Size and roster changes alone don't invalidate a draft. A different guild,
+-- a fresh group or a different raid subgroup does, even before the next send.
+function Channels:Refresh(event, category)
+    local home = LE_PARTY_CATEGORY_HOME
+    local reset = (event == "GROUP_LEFT" or event == "GROUP_JOINED")
+        and (not home or not ns.Public(category) or category == home)
+    local locked = ns.Locked()
+    local changed = self.locked ~= locked
+    self.locked = locked
+    if locked then
+        if reset then
+            assign(self.PARTY, nil, nil, true)
+            assign(self.RAID, nil, nil, true)
+        end
+        return changed or reset
+    end
+    local count = read(GetNumGroupMembers, home)
+    local raid = read(IsInRaid, home) == true
+    local party = raid or read(IsInGroup, home) == true or
+        not IsInGroup and type(count) == "number" and count > 1
+    local players = type(count) == "number" and count > 0 and ns.L("%d players"):format(count) or nil
+    local group = raid and subgroup()
+    local partyDetail = group and ns.L("Group %d"):format(group) or not raid and party and players or nil
+    local guild = read(GetGuildInfo, "player")
+    if type(guild) ~= "string" or guild == "" then guild = nil end
+    local member = read(IsInGuild) == true or not IsInGuild and guild
+    local partyID = group or raid and "subgroup" or party and "party" or nil
+    local partyChanged = assign(self.PARTY, partyID, partyDetail, reset)
+    local raidChanged = assign(self.RAID, raid or nil, raid and players or nil, reset)
+    local guildChanged = assign(self.GUILD, member and (guild or true) or nil, member and guild or nil)
+    return changed or partyChanged or raidChanged or guildChanged
+end
+
+function ns.NewChannels()
+    local channels = setmetatable({}, Channels)
+    for _, id in ipairs(ns.channelIDs) do
+        channels[id] = {id=id, lines={}, seen={}, draft="", incoming=0, unread=0, available=false}
+    end
+    channels:Refresh()
+    return channels
+end
+
+local function ownMessage(peer, guid)
+    local player = read(UnitGUID, "player")
+    if type(guid) == "string" and guid ~= "" and player then return guid == player end
+    local me = ns.Character(ns.UnitName("player") or read(UnitName, "player"))
+    return me ~= nil and me.key == peer.key
+end
+
+local function capture(room, event, text, sender, id, guid)
+    if not room.available or ns.Locked() or ns.store.options.streamer then return end
+    if issecretvalue and (issecretvalue(id) or issecretvalue(guid)) then return end
+    if type(ns.Public(text)) ~= "string" or not text:find("%S") or text:find("|Hcensoredmessage:",1,true) then return end
+    local peer = ns.Character(sender)
+    if not peer then return end
+    local contact = ns.store.threads[peer.key]
+    if contact and contact.ignored then return end
+    if type(id) == "number" then
+        local check = C_ChatInfo and C_ChatInfo.IsChatLineCensored
+        if check and read(check, id) ~= false then return end
+    end
+    id = type(id) == "number" and id > 0 and id % 1 == 0 and id or nil
+    if id and room.seen[id] then return end
+    local line = {text=text, name=peer.name, out=ownMessage(peer, guid), time=time(),
+        leader=event:find("_LEADER$") ~= nil, class=ns.PlayerClass(guid), id=id}
+    if #room.lines == 150 then
+        local old = table.remove(room.lines, 1)
+        if old.id then room.seen[old.id] = nil end
+        if not old.out then
+            room.incoming = room.incoming - 1
+            room.unread = math.min(room.unread, room.incoming)
+        end
+    end
+    room.lines[#room.lines+1] = line
+    if id then room.seen[id] = true end
+    if not line.out then room.incoming, room.unread = room.incoming+1, room.unread+1 end
+    return line
+end
+
+function Channels:OnEvent(ui, event, ...)
+    local id = routes[event]
+    if id then
+        local text, sender = ...
+        local line = capture(self[id], event, text, sender, select(11,...))
+        if line then ui:ChannelsChanged(id, line) end
+        return true
+    end
+    if membership[event] ~= nil then
+        if self:Refresh(event, ...) then ui:ChannelsChanged() end
+        return membership[event]
+    end
+end
+
+function Channels:Send(id, text)
+    if ns.Locked() or ns.store.options.streamer then return nil, "Chat is restricted right now." end
+    if type(ns.Public(id)) ~= "string" or id ~= "PARTY" and id ~= "RAID" and id ~= "GUILD" then
+        return nil, "This channel is unavailable."
+    end
+    local room = self[id]
+    local lines = room.lines
+    if self:Refresh() and ns.ui and ns.ui.channels == self then ns.ui:ChannelsChanged() end
+    if self.locked then return nil, "Chat is restricted right now." end
+    if not room.available or room.lines ~= lines then return nil, "This channel is unavailable." end
+    if type(ns.Public(text)) ~= "string" or not text:find("%S") then return nil, "Write a message first." end
+    if #text > 255 then return nil, "Keep the message under 256 bytes." end
+    if text:find("%c") then return nil, "Send one line at a time." end
+    if text:find("|Hcensoredmessage:",1,true) then return nil, "Chat is restricted right now." end
+    -- Submit once to the exact native audience. Only its chat event appends a line.
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if not send then return nil, "This channel is unavailable." end
+    local ok, result = pcall(send, text, id)
+    if not ok or issecretvalue and issecretvalue(result) or result == false then return nil, "Send failed" end
+    return true
+end

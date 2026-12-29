@@ -175,6 +175,8 @@ function UI:RefreshContacts(event)
     if self.chat:IsVisible() then
         self:UpdateTabs()
         if self.store.active then self:UpdateRecipient(self.store.active) end
+    elseif self.side:IsVisible() then
+        self:RefreshSidebar()
     end
 end
 
@@ -484,7 +486,8 @@ function UI:HookContacts()
     end
     local function insert(link)
         local win = self:FocusedPopout()
-        if not self.opts.insertLinks or (not win and (not self.input:IsVisible() or not self.input:HasFocus()))
+        local channel = self.channelPane.input:IsVisible() and self.channelPane.input:HasFocus()
+        if not self.opts.insertLinks or (not win and not channel and (not self.input:IsVisible() or not self.input:HasFocus()))
             or ns.Locked() or read(ChatFrameUtil and ChatFrameUtil.GetActiveWindow or ChatEdit_GetActiveWindow) then return end
         if IsModifiedClick then
             if not read(IsModifiedClick, "CHATLINK") then return end
@@ -502,6 +505,7 @@ function UI:HookContacts()
             win.inserting = true
             if win.input.Insert then win.input:Insert(link) else win.input:SetText(win.input:GetText()..link) end
             win.inserting = nil
+        elseif channel then self:InsertChannelLink(link)
         else self:InsertDraft(link) end
     end
     if ChatFrameUtil and ChatFrameUtil.InsertLink then

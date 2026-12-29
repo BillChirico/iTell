@@ -6,7 +6,7 @@
 
 Created by **Bill Chirico**.
 
-iTell is a messenger for World of Warcraft Forever (interface 16001). Find character whispers, Battle.net conversations and permanent [group chats](#group-chats) in the default sidebar or switch to tabs. Search by name or nickname, show class colors and return to each chat’s draft and reading position. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
+iTell is a messenger for World of Warcraft Forever (interface 16001). Use [Party, Raid and Guild](#party-raid-and-guild) alongside character whispers, Battle.net conversations and permanent [group chats](#group-chats). Switch chats from the sidebar or keep two conversations open in Split view. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
 Take the [One Inbox tour](docs/listing/description.md) to [watch typing indicators and reactions](docs/listing/description.md#shared-reactions-and-typing-indicators), search past conversations and preview a theme. You can also see [a group chat](docs/listing/friday-night.png) and [replies from alerts](docs/listing/notifications.png).
 
@@ -32,6 +32,16 @@ The **What's New** button in the title bar disappears as soon as you view the la
 To read the notes again, click **What's New** on any iTell settings page. This works in both `/it options` and **Menu → Options → AddOns → iTell**. You can also type `/itell changelog`.
 
 **Older** starts with the release just before the timeline. Use **Newer** to return. Reopening the window in the same session keeps the updates together. After a reload or character switch, you can browse individual releases or read the [full changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
+
+## Party, Raid and Guild
+
+Open `/it` and choose **Party**, **Raid** or **Guild** above your conversations. Each button has its own unread count and a pencil when you have a draft. Click a conversation or **Whispers** to return to private messages. The slim rail has a speech bubble for channels. In tab view or a narrow window, use the overlapping squares beside the bell to choose a channel.
+
+**Check the destination beside the reply box.** Party goes to your regular party or your subgroup in a raid. Raid goes to the whole raid. Guild goes to guild chat. These use WoW’s own channels, so other players can participate without iTell. Unavailable channels have no reply box. Messages also remain in normal WoW chat. Channel traffic leaves whisper alerts and the floating unread count alone.
+
+**Split view** keeps a channel on the left and a conversation or the New whisper picker on the right. Choose **Tabs and privacy → Show split view** or **Window & layout → Layout → Conversation list → Split view**. Switch channels on the left and whispers on the right. Each has its own draft, reading position and send button. Below 820 UI units wide, iTell shows one conversation at a time. Widen the window to restore both panes.
+
+**Session privacy.** Each native channel keeps up to 150 messages in memory. Reloading or logging out clears channel messages, drafts and unread counts. Leaving a group, changing raid subgroups or changing guilds clears the affected conversation. Streamer mode and chat restrictions pause channel capture and sending in iTell. These settings do not hide the game’s own chat.
 
 ## Group chats
 
@@ -85,7 +95,7 @@ Click the folder beside **Search chats** or type `/it folders` to see unread cou
 
 **Close a conversation.** Middle-click a sidebar row or tab, right-click and choose **Close tab**, or click **Close** above the messages. Closing removes the conversation from both layouts and keeps its history, pin, favorite and current draft. Use `/it reopen` to bring back the last one you closed. A new whisper also brings the conversation back.
 
-**Switch layouts.** Upgrading keeps your saved layout. If you see tabs, click the overlapping squares beside the bell and choose **Tabs and privacy → Show sidebar**. Below 700 UI units wide, the window temporarily shows tabs. Widen it to bring the sidebar back. Choose **Show tabs** in the same menu to keep tabs at any width.
+**Switch layouts.** Upgrading keeps your saved layout. Click the overlapping squares beside the bell and choose **Show sidebar**, **Show tabs** or **Show split view**. The menu offers the other layouts. Below 700 UI units wide the sidebar gives way to tabs until you widen the window.
 
 **Class colors.** Turn on **Contacts → Display → Class colors** to color names in the sidebar, tabs and contact picker. **Contacts → Display → Class-colored headers** also colors sidebar names and adds a thin class-colored stripe to incoming messages only. The selected row keeps its highlight and the dot still shows availability. Battle.net names follow the friend’s current WoW character when that information is available. Names use the theme color when the class is unknown. A custom **View contact → Name color** takes priority. Streamer mode and high contrast suppress these name colors.
 
@@ -272,7 +282,7 @@ Click the curved arrow beside a changed setting to restore its default. **Reset 
 | Section | Topics and controls |
 | --- | --- |
 | Appearance | **General** has quick theme, bubble, font, size, opacity and sender choices. **Bubbles**, **Fonts**, **Colors** and **Background** fine-tune spacing, text roles, the palette, patterns, contrast and motion. |
-| Window & layout | **Layout** controls the sidebar, tabs, window scale and locking. **Behavior** covers snapping, idle tabs, the unread strip, fade and borders. **Launcher** includes the floating button and minimap icon. **Badge** customizes the button and unread count. **Sidebar** covers the slim rail, compact rows, time, bulk closing and separate windows. |
+| Window & layout | **Layout** controls the sidebar, tabs, Split view, window scale and locking. **Behavior** covers snapping, idle tabs, the unread strip, fade and borders. **Launcher** includes the floating button and minimap icon. **Badge** customizes the button and unread count. **Sidebar** covers the slim rail, compact rows, time, bulk closing and separate windows. |
 | Chat & replies | **Messages** controls compact chat, grouping, item tips and opening at the first unread message. **Replies** covers Enter, typing focus, draft expansion, navigation and zoom. **Time** covers timestamps and day labels. |
 | Notifications | **Alerts** controls opening, sounds and frequency. **Focus** covers Do Not Disturb, combat and favorites. **Schedule** sets quiet hours and unanswered reminders. **Toasts** and **Stacking** control compact notifications and favorite login alerts. |
 | Contacts | **Display** includes avatars, status and class colors. **Actions** covers name suggestions, group invites, friends and ignoring players. **Details** controls which roster information appears. |

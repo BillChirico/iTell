@@ -151,7 +151,7 @@ function UI:BindSidebarRow(b, t, x, y, w, h, tile)
         return
     end
     local rail,compact = self.side.rail,self.opts.sidebarCompact
-    local active,selected = t==self.store.active,t==self.side.selected
+    local active,selected = self.chat:IsShown() and t==self.store.active,t==self.side.selected
     place(b,x,y)
     b:SetSize(w,h)
     b.fill:Fit(w,h)

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: iTell
 ## Author: Bill Chirico
-## Notes: Manage character and Battle.net whispers in a searchable sidebar or tabs, with customizable alerts and local history.
+## Notes: Manage whispers alongside party, raid and guild chat with a searchable sidebar, tabs or split view.
 ## Version: 1.27.0
 ## Category: Chat & Communication
 ## IconTexture: Interface\AddOns\iTell\media\textures\Logo.tga
@@ -20,6 +20,7 @@ src\PreferenceOptions.lua
 src\SettingsSections.lua
 src\Store.lua
 src\Transport.lua
+src\Channels.lua
 src\GroupChats.lua
 src\GroupMessages.lua
 src\Reactions.lua
@@ -43,6 +44,8 @@ src\ui\Composer.lua
 src\ui\Preferences.lua
 src\ui\SidebarAvatars.lua
 src\ui\SidebarRows.lua
+src\ui\ChannelPane.lua
+src\ui\ChannelWorkspace.lua
 src\ui\Workspace.lua
 src\ui\Profiles.lua
 src\ui\SharedLinks.lua

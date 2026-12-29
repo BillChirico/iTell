@@ -1,8 +1,7 @@
 local _, ns = ...
 local UI = ns.UI
 
--- The sidebar lives inside chat so changing panels and minimizing also
--- dismisses its input. A narrow chat always fits the original controls.
+-- The sidebar is shared by the native channel and whisper panes.
 local function place(o,x,y)
     o:ClearAllPoints()
     o:SetPoint("TOPLEFT",o:GetParent(),"TOPLEFT",x,-y)
@@ -158,7 +157,13 @@ function UI:RefreshSidebar(reveal)
     side.shelfBack:SetEnabled(page>0)
     side.shelfNext:SetEnabled(page+1<pages)
     local width=side:GetWidth()
-    local y=heading(self,1,grouped and counts[1] or 0,top,pages>1)
+    local start=self:LayoutChannelRows(top,pins>0)
+    self:RefreshChannelButtons()
+    place(side.shelfBack,width-58,start)
+    place(side.shelfNext,width-35,start)
+    place(side.filterLabel,10,start)
+    place(side.empty,10,start)
+    local y=heading(self,1,grouped and counts[1] or 0,start,pages>1)
     local row=1
     if pins>0 then
         local step=(width-20)/columns
@@ -168,6 +173,11 @@ function UI:RefreshSidebar(reveal)
         end
         y=y+shelfHeight
     end
+    local name="Whispers"
+    for _,t in ipairs(list) do
+        if t.room then name="Conversations" break end
+    end
+    side.headings[2].caption:SetText(ns.L(name))
     y=heading(self,2,grouped and counts[2] or 0,y)
     local label=side.activeFolder and self:FolderLabel(side.activeFolder) or ns.L(side.mode)
     local filtered=not side.rail and (side.activeFolder~=nil or side.mode==filters[4] or side.mode==filters[5])
@@ -209,7 +219,9 @@ end
 
 function UI:LayoutSidebar(w,h)
     local side=self.side
-    local width = self.opts.layout=="sidebar" and math.min(self.opts.sidebarWidth,w-520) or 0
+    self.splitVisible=self.opts.layout=="split" and w>=820
+    local sidebar=self.opts.layout~="tabs" and not self.splitVisible
+    local width = sidebar and math.min(self.opts.sidebarWidth,w-520) or 0
     if width<180 then width=0 end
     local rail=width>0 and self.opts.sidebarRail
     if rail then width=64 end
@@ -218,14 +230,17 @@ function UI:LayoutSidebar(w,h)
         side.rail,side.selected,side.offset,side.onlyUnread=rail,nil,0,false
     end
     self.sidebarVisible=width>0
-    side:SetShown(self.sidebarVisible)
     side.status:SetShown(self.sidebarVisible)
     side.view:SetShown(self.sidebarVisible)
     side.status:SetWidth(w-width-173)
     place(side.view,w-width-148,4)
+    if self.splitVisible then width=w-520 end
     place(self.chat,width,44)
+    place(self.compose,width+(w-width-520)/2,44+(h-354)/2)
+    self:LayoutChannels(w,h,width)
+    if self.splitVisible then return w-width end
     if width==0 then return w end
-    place(side,-width,0)
+    place(side,0,44)
     side:SetSize(width,h)
     -- Settings can change the split while chat is hidden. Fit the controls
     -- to the visible sidebar on the next refresh, including Back from Layout.
@@ -278,8 +293,6 @@ function UI:LayoutSidebarControls()
     end
     place(side.filter,width-34,43)
     side.filterLabel:SetWidth(width-23)
-    place(side.shelfBack,width-58,top)
-    place(side.shelfNext,width-35,top)
     place(side.total,40,h-33)
     side.total:SetWidth(width-84)
     place(side.drag,width-7,0)
@@ -386,7 +399,7 @@ local function buildDropTargets(ui, side)
 end
 
 function UI:BuildSidebar()
-    local side=self:Frame(self.chat,-220,0,220,354)
+    local side=self:Frame(self.frame,0,44,220,354)
     self.side=side
     side.status=self:Text(self.chat,17,4,330,30,"",13,"soft")
     side.view=self:Button(self.chat,372,4,132,30,"View contact",function() self:ShowProfile(self.store.active) end)
@@ -418,7 +431,7 @@ function UI:BuildSidebar()
     end,"Filter conversations","Filter")
     side.filterLabel=self:Text(side,10,top,197,header,"",11,"ink","LEFT",true)
     side.folder=self:Button(side,112,6,30,32,"",function() self:Folders() end,"Manage folders","Folder")
-    side.railSearch=self:Button(side,10,3,44,32,"",function()
+    side.railSearch=self:Button(side,10,0,44,22,"",function()
         self:SetOption(ns.fields.sidebarRail,false)
         side.search:SetFocus()
     end,"Search chats","Find")
@@ -426,7 +439,7 @@ function UI:BuildSidebar()
         side.onlyUnread,side.offset=not side.onlyUnread,0
         self:RefreshSidebar()
     end
-    side.railUnread=self:Button(side,10,36,44,32,"",toggleUnread,"Unread chats","Envelope")
+    side.railUnread=self:Button(side,10,23,44,22,"",toggleUnread,"Unread chats","Envelope")
     side.unreadBadge=self:SidebarBadge(side.railUnread)
     local function railLine()
         local line=side:CreateTexture(nil,"BORDER")
@@ -552,6 +565,7 @@ end
 
 function UI:BuildWorkspace()
     self:BuildSidebar()
+    self:BuildChannelWorkspace()
     local strip=CreateFrame("Frame",nil,UIParent)
     self.strip=strip
     strip:SetSize(405,31)
@@ -577,9 +591,10 @@ end
 function UI:WorkspaceMenu(root)
     local function add(label,fn) root:CreateButton(ns.L(label),fn) end
     self:ToolsMenu(root)
-    add(self.opts.layout=="tabs" and "Show sidebar" or "Show tabs",function()
-        self:SetOption(ns.fields.layout,self.opts.layout=="tabs" and "sidebar" or "tabs")
-    end)
+    if self.opts.layout~="sidebar" then add("Show sidebar",function() self:SetOption(ns.fields.layout,"sidebar") end) end
+    if self.opts.layout~="tabs" then add("Show tabs",function() self:SetOption(ns.fields.layout,"tabs") end) end
+    if not self.splitVisible then add("Show split view",function() self:SetOption(ns.fields.layout,"split") end) end
+    self:ChannelMenu(root)
     add("Switch conversation",function() self:SwitchChat() end)
     add("Saved messages",function() self:FilteredHistory({star=true,messages=true}) end)
     add("Unfinished drafts",function() self:FilteredHistory({drafts=true}) end)

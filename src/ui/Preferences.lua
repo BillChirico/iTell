@@ -415,10 +415,12 @@ end
 local function buildSidebarSample(ui, scene)
     local side = ui:Frame(scene,12,10,132,158)
     scene.sidebar = side
-    side.pins = ui:Text(side,0,0,132,16,"Pins & favorites",11,"ink","LEFT",true)
-    side.chats = ui:Text(side,0,65,132,16,"Conversations",11,"ink","LEFT",true)
+    side.channels = ui:Frame(side,0,0,104,48)
+    side.railIcon = ui:Icon(side,9,3,20,"Contacts","ink")
+    side.pins = ui:Text(side,0,48,132,16,"Pins & favorites",11,"ink","LEFT",true)
+    side.chats = ui:Text(side,0,109,132,16,"Whispers",11,"ink","LEFT",true)
     side.entries = {}
-    for i, name in ipairs({"Mira", "Fen", "Rook", "Lark", "Tess"}) do
+    for i, name in ipairs({"Mira", "Fen", "Rook", "Lark"}) do
         local tile = i<=3
         local row = ui:Frame(side,0,0,32,30)
         row.avatar = ui:Frame(row,0,0,24,24)
@@ -427,7 +429,7 @@ local function buildSidebarSample(ui, scene)
         row.name = ui:Text(row,0,0,32,16,"",11,i==1 and "ink" or "text",tile and "CENTER" or "LEFT",true)
         row.sampleName = name
         if not tile then
-            row.detail = ui:Text(row,30,16,100,15,i==4 and "On my way!" or "Ready?",11,"soft")
+            row.detail = ui:Text(row,30,16,100,15,"On my way!",11,"soft")
         end
         side.entries[i] = row
     end
@@ -441,6 +443,8 @@ local function drawSidebarSample(side, opts)
     local width = math.floor((rail and 64 or opts.sidebarWidth)*.6)
     local tile = math.floor(width/3)
     side:SetWidth(width)
+    side.channels:SetShown(not rail)
+    side.railIcon:SetShown(rail)
     for _, heading in ipairs({side.pins,side.chats}) do
         heading:SetWidth(width)
         heading:SetShown(not rail)
@@ -452,18 +456,18 @@ local function drawSidebarSample(side, opts)
         row.name:SetShown(not rail)
         if row.detail then row.detail:SetShown(not rail and not compact and opts.previews and not opts.streamer) end
         if rail then
-            moveSample(row,side,0,(i-1)*32)
+            moveSample(row,side,0,30+(i-1)*32)
             row:SetSize(width,30)
             moveSample(row.avatar,row,(width-24)/2,3)
         elseif i<=3 then
-            moveSample(row,side,(i-1)*tile,19)
+            moveSample(row,side,(i-1)*tile,65)
             row:SetSize(tile,43)
             moveSample(row.avatar,row,(tile-24)/2,0)
             moveSample(row.name,row,0,25)
             row.name:SetWidth(tile)
         else
             local height = compact and 26 or 34
-            moveSample(row,side,0,83+(i-4)*(height+4))
+            moveSample(row,side,0,125)
             row:SetSize(width,height)
             moveSample(row.avatar,row,0,(height-24)/2)
             moveSample(row.name,row,30,row.detail:IsShown() and 0 or (height-16)/2)
@@ -474,11 +478,33 @@ local function drawSidebarSample(side, opts)
     return width
 end
 
+local function buildChannelSamples(ui, scene)
+    local side = scene.sidebar.channels
+    local split = ui:Frame(scene,12,10,204,158)
+    scene.split = split
+    scene.whispers = ui:Text(scene,226,10,180,29,"Whispers",13,"ink","LEFT",true)
+    for i,id in ipairs(ns.channelIDs) do
+        local label = ui:ChannelLabel(id)
+        if id=="RAID" then ui:Round(split,(i-1)*64+2,0,60,29,8,"active") end
+        side[id] = ui:Text(side,0,(i-1)*16,104,16,label,11,"text")
+        split[id] = ui:Text(split,(i-1)*64,0,64,29,label,11,"text","CENTER",id=="RAID")
+    end
+    local divider = split:CreateTexture(nil,"ARTWORK")
+    divider:SetPoint("TOPRIGHT",split,"TOPRIGHT")
+    divider:SetSize(1,158)
+    divider:SetColorTexture(1,1,1)
+    ui:Color(divider,"edge")
+    ui:Text(split,0,37,185,23,"",12,"soft"):SetText(ns.L("%d players"):format(40))
+    split.left = ui:Sample(split,0,70,126,36,"Ready?",false)
+    split.right = ui:Sample(split,68,114,126,36,"Yes!",true)
+end
+
 local function buildPreview(ui, b)
     local scene = ui:Frame(b,16,48,488,206)
     b.scene = scene
     scene.bg = ui:Round(scene,0,0,488,206,13,"base")
     buildSidebarSample(ui,scene)
+    buildChannelSamples(ui,scene)
     scene.tabs = {}
     for i, name in ipairs({"Mira", "Fen", "Rook", "Lark", "Tess", "Ash"}) do
         local f = ui:Frame(scene,0,0,60,29)
@@ -516,19 +542,31 @@ local function drawPreview(ui, b)
     local opts, scene = ui.opts, b.scene
     local field = b.fields[b.page+1]
     ui:Backdrop(scene,488,206)
-    local sidebar = opts.layout == "sidebar"
+    local sidebar, split, tabs = opts.layout == "sidebar", opts.layout == "split", opts.layout == "tabs"
     scene.sidebar:SetShown(sidebar)
-    scene.badge:SetShown(not sidebar)
+    scene.split:SetShown(split)
+    scene.whispers:SetShown(split)
+    scene.badge:SetShown(tabs)
+    if split then
+        ui:ApplySample(scene.split.left,126,36)
+        ui:ApplySample(scene.split.right,126,36)
+        moveSample(scene.split.right.frame,scene.split,opts.plainChat and 0 or 68,106+opts.spacing)
+    end
+    for _,id in ipairs(ns.channelIDs) do
+        local r,g,b = ui:ChannelColor(id)
+        scene.sidebar.channels[id]:SetTextColor(r,g,b)
+        scene.split[id]:SetTextColor(r,g,b)
+    end
     local width = math.floor(400/opts.tabCount)-5
     for i, tab in ipairs(scene.tabs) do
-        tab:SetShown(not sidebar and i<=opts.tabCount)
+        tab:SetShown(tabs and i<=opts.tabCount)
         moveSample(tab,scene,12+(i-1)*(width+5),10)
         tab:SetWidth(width)
         tab.fill:Fit(width,29)
         tab.name:SetWidth(width-(i==2 and 22 or 0))
     end
     moveSample(scene.badge,scene.tabs[2],width-25,4)
-    local margin = sidebar and drawSidebarSample(scene.sidebar,opts)+27 or 16
+    local margin = sidebar and drawSidebarSample(scene.sidebar,opts)+27 or split and 226 or 16
     moveSample(scene.contact,scene,margin,47)
     ui:Color(scene.contact,opts.classAccent and "ink" or "text")
     moveSample(scene.avatar,scene,margin,84)
@@ -543,6 +581,8 @@ local function drawPreview(ui, b)
     local x = margin + (opts.avatarMode ~= "off" and 34 or 0)
     local limit = opts.clock=="off" and 472 or 472-scene.time:GetWidth()-10
     local w = math.min(240, limit-x, math.floor((488-x)*opts.bubbleWidth/100))
+    scene.left.body:SetText(ns.L("Meet at the inn?"))
+    if scene.left.body:GetUnboundedStringWidth()>w-10 then scene.left.body:SetText(ns.L("Ready?")) end
     for _, sample in ipairs({scene.left, scene.right}) do
         sample.frame:SetWidth(w)
         sample.body:SetWidth(w-10)
