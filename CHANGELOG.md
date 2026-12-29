@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.29.0 - 2026-12-29
+
 - Instance chat appears alongside your other channels when you join an instance group and disappears when you leave.
 
 ## v1.28.3 - 2026-12-29

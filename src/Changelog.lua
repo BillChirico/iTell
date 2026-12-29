@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.29.0", date="2026-12-29", changes={
+        "Instance chat appears alongside your other channels when you join an instance group and disappears when you leave.",
+    }},
     {version="1.28.3", date="2026-12-29", changes={
         "Party, Raid and Guild now appear only while you belong to them. Split view gives whispers the full window when no channels are available.",
     }},
