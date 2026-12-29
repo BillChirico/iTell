@@ -1,0 +1,128 @@
+local c = dofile("tests/client.lua")
+local locked, party, raid, guild = true, true, true, "Silver Leaf"
+local opens, sends, active, nativeText = {}, 0, nil, ""
+local secret = {}
+LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
+function issecretvalue(value) return value == secret end
+function IsInGroup(category) return category == 2 or party end
+function IsInRaid(category) return category == 1 and raid end
+function IsInGuild() return guild ~= nil end
+function GetGuildInfo() return guild end
+C_ChatInfo = {
+    InChatMessagingLockdown=function() return locked end,
+    SendChatMessage=function() sends=sends+1 end,
+}
+DEFAULT_CHAT_FRAME = {}
+local box = {GetText=function() return nativeText end}
+ChatFrameUtil = {
+    GetActiveWindow=function() return active end,
+    ChooseBoxForSend=function(frame) assert(frame==DEFAULT_CHAT_FRAME) return box end,
+    OpenChat=function(text,frame)
+        assert(frame==DEFAULT_CHAT_FRAME)
+        opens[#opens+1]=text
+        return box
+    end,
+}
+local ns = c.load()
+c.event("ADDON_LOADED","iTell")
+c.event("PLAYER_LOGIN")
+local ui = ns.ui
+local pane,channels = ui.channelPane,ui.channels
+local function message(text)
+    c.event("CHAT_MSG_GUILD",text,"Mira Vale")
+end
+
+-- Entering an instance before the add-on loads must still offer native chat.
+-- Nothing opens until clicked, and only the selected command is handed over.
+for id,cmd in pairs({PARTY="/p",RAID="/raid",GUILD="/g"}) do
+    ui:ShowChannel(id)
+    assert(pane.native:IsVisible() and not pane.input:IsVisible() and not pane.log:IsVisible())
+    assert(pane.native.caption:GetText():find(cmd,1,true))
+    local count = #opens
+    c.click(pane.native)
+    assert(#opens==count+1 and opens[#opens]==cmd.." " and sends==0)
+end
+assert(#opens==3)
+ui:ShowChannel("RAID")
+raid=false
+c.click(pane.native)
+assert(#opens==3 and not pane.native:IsVisible(),"never fall through to another audience")
+party=false
+c.event("GROUP_ROSTER_UPDATE")
+ui:ShowChannel("PARTY")
+assert(not pane.native:IsVisible() and pane.empty:GetText():find("/i",1,true))
+ui:ShowChannel("GUILD")
+message(secret)
+message("restricted")
+assert(#channels.GUILD.lines==0)
+
+-- A native draft or deferred command must survive even after losing focus.
+active=box
+c.click(pane.native)
+active=nil
+nativeText="Other conversation"
+c.click(pane.native)
+nativeText=secret
+c.click(pane.native)
+nativeText=""
+box.setText=1
+c.click(pane.native)
+box.setText=0
+assert(#opens==3 and sends==0)
+local open = ChatFrameUtil.OpenChat
+ChatFrameUtil.OpenChat=function() error("unavailable") end
+c.click(pane.native)
+assert(pane.nativeHint:GetText():find("/g",1,true))
+ChatFrameUtil.OpenChat=open
+ui:SetOption(ns.fields.streamer,true)
+c.fire(pane.native,"OnClick")
+assert(not pane.native:IsVisible() and #opens==3)
+ui:SetOption(ns.fields.streamer,false)
+ui:ShowChannel("GUILD")
+
+-- Lock or unlock without the restriction event, including an audience
+-- change. Old drafts are only restored for the same guild.
+locked=false
+c.update(.3)
+assert(not channels.locked and pane.log:IsVisible() and pane.input:IsVisible() and pane.detail:GetText()==guild)
+c.fire(pane.native,"OnClick")
+assert(#opens==3)
+pane.input:SetText("Keep this draft")
+message("Before zoning")
+locked=true
+c.update(.3)
+assert(channels.locked and pane.input:GetText()=="" and pane.native:IsVisible())
+ui:SetOption(ns.fields.layout,"split")
+ui.frame:SetSize(820,398)
+SlashCmdList.ITELL("Mira Vale")
+ui.input:SetText("Private")
+ui:ShowChannel("GUILD")
+c.click(pane.native)
+assert(#opens==4 and opens[4]=="/g " and sends==0 and ui.input:GetText()=="Private")
+ChatFrameUtil.OpenChat=nil
+ui:RefreshChannelPane()
+assert(not pane.native:IsVisible() and pane.nativeHint:GetText():find("/g",1,true))
+ChatFrameUtil.OpenChat=open
+SLASH_GUILD1="/hermandad"
+ui:RefreshChannelPane()
+assert(pane.native.caption:GetUnboundedStringWidth()<=pane.native.caption:GetWidth())
+c.click(pane.native)
+assert(opens[5]=="/hermandad " and sends==0)
+locked=false
+c.update(.3)
+assert(pane.input:GetText()=="Keep this draft" and #channels.GUILD.lines==1)
+locked=true
+c.event("ADDON_RESTRICTION_STATE_CHANGED")
+guild="Willow Guard"
+locked=false
+c.update(.3)
+assert(pane.detail:GetText()==guild and pane.input:GetText()=="" and #channels.GUILD.lines==0)
+assert(not pane.input:HasFocus() and sends==0)
+locked=true
+c.event("ZONE_CHANGED_NEW_AREA")
+assert(channels.locked and pane.native:IsVisible())
+guild="River Guard"
+locked=false
+message("First line after lockdown")
+assert(channels.GUILD.detail==guild and #channels.GUILD.lines==1 and pane.input:IsVisible())
+print("channel lockdown: native commands, protected drafts, zone transitions and automatic recovery passed")

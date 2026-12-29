@@ -13,7 +13,7 @@ local routes = {
 local membership = {
     GROUP_JOINED=true, GROUP_LEFT=true, PLAYER_GUILD_UPDATE=true, ADDON_RESTRICTION_STATE_CHANGED=true,
     -- Core also handles these events for the rest of the add-on.
-    GROUP_ROSTER_UPDATE=false, GUILD_ROSTER_UPDATE=false, PLAYER_ENTERING_WORLD=false,
+    GROUP_ROSTER_UPDATE=false, GUILD_ROSTER_UPDATE=false, PLAYER_ENTERING_WORLD=false, ZONE_CHANGED_NEW_AREA=false,
     PLAYER_LOGIN=false, PLAYER_REGEN_ENABLED=false, PLAYER_REGEN_DISABLED=false,
 }
 
@@ -51,23 +51,29 @@ function Channels:Refresh(event, category)
     local locked = ns.Locked()
     local changed = self.locked ~= locked
     self.locked = locked
+    local raid = read(IsInRaid, home) == true
+    local party = raid or read(IsInGroup, home) == true
+    local member = read(IsInGuild) == true
     if locked then
+        -- Show membership using only public flags. Wait for unlock to check
+        -- the actual audience before restoring any messages or drafts.
         if reset then
             assign(self.PARTY, nil, nil, true)
             assign(self.RAID, nil, nil, true)
         end
-        return changed or reset
+        changed = changed or reset or self.PARTY.available ~= party
+            or self.RAID.available ~= raid or self.GUILD.available ~= member
+        self.PARTY.available, self.RAID.available, self.GUILD.available = party, raid, member
+        return changed
     end
     local count = read(GetNumGroupMembers, home)
-    local raid = read(IsInRaid, home) == true
-    local party = raid or read(IsInGroup, home) == true or
-        not IsInGroup and type(count) == "number" and count > 1
+    party = party or not IsInGroup and type(count) == "number" and count > 1
     local players = type(count) == "number" and count > 0 and ns.L("%d players"):format(count) or nil
     local group = raid and subgroup()
     local partyDetail = group and ns.L("Group %d"):format(group) or not raid and party and players or nil
     local guild = read(GetGuildInfo, "player")
     if type(guild) ~= "string" or guild == "" then guild = nil end
-    local member = read(IsInGuild) == true or not IsInGuild and guild
+    member = member or not IsInGuild and guild
     local partyID = group or raid and "subgroup" or party and "party" or nil
     local partyChanged = assign(self.PARTY, partyID, partyDetail, reset)
     local raidChanged = assign(self.RAID, raid or nil, raid and players or nil, reset)
@@ -92,7 +98,7 @@ local function ownMessage(peer, guid)
 end
 
 local function capture(room, event, text, sender, id, guid)
-    if not room.available or ns.Locked() or ns.store.options.streamer then return end
+    if not room.available or ns.store.options.streamer then return end
     if issecretvalue and (issecretvalue(id) or issecretvalue(guid)) then return end
     if type(ns.Public(text)) ~= "string" or not text:find("%S") or text:find("|Hcensoredmessage:",1,true) then return end
     local peer = ns.Character(sender)
@@ -124,6 +130,11 @@ end
 function Channels:OnEvent(ui, event, ...)
     local id = routes[event]
     if id then
+        -- The first chat event can precede the restriction notification.
+        -- Recheck membership before appending to a pre-lock conversation.
+        local locked = ns.Locked()
+        if self.locked ~= locked and self:Refresh() then ui:ChannelsChanged() end
+        if locked or self.locked then return true end
         local text, sender = ...
         local line = capture(self[id], event, text, sender, select(11,...))
         if line then ui:ChannelsChanged(id, line) end
@@ -136,14 +147,14 @@ function Channels:OnEvent(ui, event, ...)
 end
 
 function Channels:Send(id, text)
-    if ns.Locked() or ns.store.options.streamer then return nil, "Chat is restricted right now." end
+    if ns.store.options.streamer then return nil, "Chat is restricted right now." end
     if type(ns.Public(id)) ~= "string" or id ~= "PARTY" and id ~= "RAID" and id ~= "GUILD" then
         return nil, "This channel is unavailable."
     end
     local room = self[id]
     local lines = room.lines
     if self:Refresh() and ns.ui and ns.ui.channels == self then ns.ui:ChannelsChanged() end
-    if self.locked then return nil, "Chat is restricted right now." end
+    if self.locked or ns.Locked() then return nil, "Chat is restricted right now." end
     if not room.available or room.lines ~= lines then return nil, "This channel is unavailable." end
     if type(ns.Public(text)) ~= "string" or not text:find("%S") then return nil, "Write a message first." end
     if #text > 255 then return nil, "Keep the message under 256 bytes." end

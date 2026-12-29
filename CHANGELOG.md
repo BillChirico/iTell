@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- When WoW pauses add-on chat, use Open WoW chat in Party, Raid or Guild. iTell resumes automatically when the restriction ends.
+
 ## v1.28.0 - 2026-12-29
 
 - Read and send Party, Raid and Guild messages from the sidebar. Each channel has its own draft and unread count for this session.

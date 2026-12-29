@@ -39,6 +39,8 @@ Open `/it` and choose **Party**, **Raid** or **Guild** above your conversations.
 
 **Check the destination beside the reply box.** Party goes to your regular party or your subgroup in a raid. Raid goes to the whole raid. Guild goes to guild chat. These use WoW’s own channels, so other players can participate without iTell. Unavailable channels have no reply box. Messages also remain in normal WoW chat. Channel traffic leaves whisper alerts and the floating unread count alone.
 
+**Inside an instance.** When WoW pauses add-on chat, read messages in WoW’s chat window. Click **Open WoW chat** in iTell to start a message there with the selected channel command. You type and send it yourself. You can also use `/p`, `/raid` or `/g` directly. For a separate instance group, use `/i`. iTell keeps your draft separate and resumes automatically when WoW lifts the restriction. Messages from the pause stay in WoW chat.
+
 **Split view** keeps a channel on the left and a conversation or the New whisper picker on the right. Choose **Tabs and privacy → Show split view** or **Window & layout → Layout → Conversation list → Split view**. Switch channels on the left and whispers on the right. Each has its own draft, reading position and send button. Below 820 UI units wide, iTell shows one conversation at a time. Widen the window to restore both panes.
 
 **Session privacy.** Each native channel keeps up to 150 messages in memory. Reloading or logging out clears channel messages, drafts and unread counts. Leaving a group, changing raid subgroups or changing guilds clears the affected conversation. Streamer mode and chat restrictions pause channel capture and sending in iTell. These settings do not hide the game’s own chat.

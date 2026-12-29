@@ -6,17 +6,62 @@ local function place(widget,x,y)
     widget:SetPoint("TOPLEFT",widget:GetParent(),"TOPLEFT",x,-y)
 end
 
-local function unavailable(ui,channel)
+local paused = "WoW has paused add-on chat here."
+local commands = {PARTY="/p", RAID="/raid", GUILD="/g"}
+
+local function command(id)
+    local slash = ns.Public(_G["SLASH_"..id.."1"])
+    if type(slash)=="string" and slash:match("^/[^/%s%c|]+$") then return slash end
+    return commands[id]
+end
+
+local function unavailable(ui,channel,locked)
     if ui.opts.streamer then return "Streamer mode" end
-    if ns.Locked() then return "Chat is restricted right now." end
-    if not channel or not channel.available then return "This channel is unavailable." end
+    if not channel or not channel.available then
+        if channel and channel.id~="GUILD" and LE_PARTY_CATEGORY_INSTANCE
+            and ns.Read(IsInGroup,LE_PARTY_CATEGORY_INSTANCE)==true then
+            return "For your instance group, use /i in WoW."
+        end
+        return "This channel is unavailable."
+    end
+    if locked then return paused end
+end
+
+-- Blizzard owns the edit box and the send. Offer only the channel prefix,
+-- never an iTell draft, and leave existing or pending native input alone.
+local function nativeChat()
+    local chat=ChatFrameUtil
+    if chat and chat.OpenChat and chat.GetActiveWindow and chat.ChooseBoxForSend then return chat end
+end
+
+local function openNative(ui)
+    local pane, id = ui.channelPane, ui.channelID
+    if not pane.native:IsVisible() or pane.native.id~=id or ui.opts.streamer then return end
+    if ui.channels:Refresh() then ui:ChannelsChanged() end
+    if not ui.channels.locked or not ui.channels[id].available or not ns.Locked() then return end
+    local chat, slash = nativeChat(), command(id)
+    local hint = ns.L("Type %s in WoW chat."):format(slash)
+    if chat then
+        local ok, active = pcall(chat.GetActiveWindow)
+        local box = ns.Read(chat.ChooseBoxForSend,DEFAULT_CHAT_FRAME)
+        -- The game resets the deferred text flag to 0 after OnUpdate.
+        if ok and not (issecretvalue and issecretvalue(active)) and not active and box
+            and not (issecretvalue and issecretvalue(box.setText)) and box.setText~=1
+            and ns.Read(box.GetText,box)=="" then
+            local opened, result = pcall(chat.OpenChat,slash.." ",DEFAULT_CHAT_FRAME)
+            if opened and ns.Public(result)==box then hint=ns.L("Finish your message in WoW chat.") end
+        else
+            hint=ns.L("Finish your current WoW message first.")
+        end
+    end
+    pane.nativeHint:SetText(hint)
 end
 
 -- Recheck the exact audience and its session. A roster change can retire a
 -- draft without changing the selected channel ID.
 local function bound(ui)
     local pane, channel = ui.channelPane, ui.channels[ui.channelID]
-    if pane.input:IsVisible() and not unavailable(ui,channel) and channel.lines==pane.lines then
+    if pane.input:IsVisible() and not unavailable(ui,channel,ns.Locked()) and channel.lines==pane.lines then
         return channel
     end
 end
@@ -218,7 +263,13 @@ end
 function UI:RefreshChannelPane()
     local pane, channel = self.channelPane,self.channels[self.channelID]
     if not pane then return end
-    local reason = unavailable(self,channel)
+    local locked = ns.Locked()
+    if self.channels.locked~=nil and self.channels.locked~=locked then
+        self.channels:Refresh()
+        self:RefreshChannelButtons()
+        locked=self.channels.locked
+    end
+    local reason = unavailable(self,channel,locked)
     local visible = pane:IsVisible() and not reason
     local lines = visible and channel.lines or nil
     local opening = pane.lines~=lines
@@ -233,8 +284,21 @@ function UI:RefreshChannelPane()
         pane.destination:SetTextColor(self:ChannelColor(channel.id))
     end
     pane.detail:SetText(visible and channel.detail or "")
+    pane.log:SetShown(visible)
     pane.empty:SetShown(not visible or #lines==0)
     pane.empty:SetText(ns.L(reason or "No messages yet."))
+    local native = pane:IsVisible() and reason==paused
+    pane.native.id=native and channel.id or nil
+    pane.native:SetShown(native)
+    pane.nativeHint:SetText(native and ns.L("iTell resumes automatically.") or "")
+    if native then
+        local slash=command(channel.id)
+        pane.native.caption:SetText(ns.L("Open WoW chat").."  •  "..slash)
+        if not nativeChat() then
+            pane.native:Hide()
+            pane.nativeHint:SetText(ns.L("Type %s in WoW chat."):format(slash))
+        end
+    end
     pane.composer:SetShown(visible)
     pane.send.hint=ns.L("Send to %s"):format(label)
     local draft = visible and channel.draft or ""
@@ -271,8 +335,12 @@ function UI:LayoutChannelPane(x,y,w,h,tabs)
     place(pane.back,w-93,top+7)
     place(pane.log,12,top+48)
     pane.log:SetSize(w-24,h-top-116)
-    place(pane.empty,12,top+48+(pane.log:GetHeight()-40)/2)
+    local center=top+48+pane.log:GetHeight()/2
+    place(pane.empty,12,center-32)
     pane.empty:SetWidth(w-24)
+    place(pane.native,(w-220)/2,center+26)
+    place(pane.nativeHint,12,center+60)
+    pane.nativeHint:SetWidth(w-24)
     place(pane.composer,12,h-64)
     pane.composer:SetWidth(w-24)
     pane.status:SetWidth(w-110)
@@ -294,7 +362,13 @@ function UI:BuildChannelPane()
     pane.latest=self:Button(pane,300,7,84,28,"Latest",function() paint(self,pane.bottom) end)
     self:Style(pane.latest,"active","ink")
     pane.back=self:Button(pane,380,7,82,28,"Whispers",function() self:LeaveChannel() end)
-    pane.empty=self:Text(pane,12,130,496,40,"",13,"soft","CENTER")
+    pane.empty=self:Text(pane,12,130,496,64,"",13,"soft","CENTER")
+    pane.empty:SetWordWrap(true)
+    pane.native=self:Button(pane,150,196,220,32,"Open WoW chat",function() openNative(self) end)
+    self:Style(pane.native,"accent","white")
+    pane.native:Hide()
+    pane.nativeHint=self:Text(pane,12,234,496,44,"",12,"soft","CENTER")
+    pane.nativeHint:SetWordWrap(true)
     pane.log=self:Frame(pane,12,48,496,240,"ScrollFrame")
     pane.content=CreateFrame("Frame",nil,pane.log)
     pane.content:SetSize(496,240)
@@ -336,7 +410,10 @@ function UI:BuildChannelPane()
         if elapsed<.25 then return end
         clock=clock+elapsed
         elapsed=0
-        if unavailable(self,self.channels[self.channelID])~=pane.blocked then self:RefreshChannelPane() end
+        local locked=ns.Locked()
+        if self.channels.locked~=locked or unavailable(self,self.channels[self.channelID],locked)~=pane.blocked then
+            self:RefreshChannelPane()
+        end
         if clock<30 then return end
         clock=0
         if self.opts.timeMode=="relative" and self.opts.clock~="off" then
