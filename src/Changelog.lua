@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.28.2", date="2026-12-29", changes={
+        "Follow Party, Raid and Guild messages from your WoW chat windows in iTell when add-on replies are restricted. Use Open WoW chat to reply.",
+    }},
     {version="1.28.1", date="2026-12-29", changes={
         "When WoW pauses add-on chat, use Open WoW chat in Party, Raid or Guild. iTell resumes automatically when the restriction ends.",
     }},
