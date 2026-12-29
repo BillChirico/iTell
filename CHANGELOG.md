@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.28.1 - 2026-12-29
+
 - When WoW pauses add-on chat, use Open WoW chat in Party, Raid or Guild. iTell resumes automatically when the restriction ends.
 
 ## v1.28.0 - 2026-12-29

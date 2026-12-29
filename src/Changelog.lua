@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.28.1", date="2026-12-29", changes={
+        "When WoW pauses add-on chat, use Open WoW chat in Party, Raid or Guild. iTell resumes automatically when the restriction ends.",
+    }},
     {version="1.28.0", date="2026-12-29", changes={
         "Read and send Party, Raid and Guild messages from the sidebar. Each channel has its own draft and unread count for this session.",
         "Keep a channel and a whisper open together. Choose Split view under Window & layout → Layout → Conversation list.",
