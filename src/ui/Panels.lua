@@ -58,7 +58,7 @@ function UI:SetOption(field, value, silent)
     if self.missingFonts then self.missingFonts[key]=nil end
     local refit = (key=="sidebarWidth" or key=="layout") and self.opts.layout=="sidebar"
         and self.frame:GetWidth()<520+self.opts.sidebarWidth
-        or key=="layout" and self.opts.layout=="split" and not self.splitVisible
+        or key=="layout" and self.opts.layout=="split" and not self.splitLayout
     if not self.settingBatch and not silent and group.visual and (value ~= self.opts[key] or refit) then
         self:RememberAppearance()
     end

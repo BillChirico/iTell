@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Party, Raid and Guild now appear only while you belong to them. Split view gives whispers the full window when no channels are available.
+
 ## v1.28.2 - 2026-12-29
 
 - Follow Party, Raid and Guild messages from your WoW chat windows in iTell when add-on replies are restricted. Use Open WoW chat to reply.

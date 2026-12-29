@@ -16,13 +16,7 @@ end
 
 local function unavailable(ui,channel)
     if ui.opts.streamer then return "Streamer mode" end
-    if not channel or not channel.available then
-        if channel and channel.id~="GUILD" and LE_PARTY_CATEGORY_INSTANCE
-            and ns.Read(IsInGroup,LE_PARTY_CATEGORY_INSTANCE)==true then
-            return "For your instance group, use /i in WoW."
-        end
-        return "This channel is unavailable."
-    end
+    if not channel or not channel.available then return "This channel is unavailable." end
 end
 
 -- Blizzard owns the edit box and the send. Offer only the channel prefix,
@@ -372,7 +366,7 @@ function UI:RefreshChannelPane()
     local locked = ns.Locked()
     if self.channels.locked~=nil and self.channels.locked~=locked then
         self.channels:Refresh()
-        self:RefreshChannelButtons()
+        if pane:IsVisible() then return self:ChannelsChanged() end
         locked=self.channels.locked
     end
     local reason = unavailable(self,channel)

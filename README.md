@@ -35,9 +35,9 @@ To read the notes again, click **What's New** on any iTell settings page. This w
 
 ## Party, Raid and Guild
 
-Open `/it` and choose **Party**, **Raid** or **Guild** above your conversations. Each button has its own unread count and a pencil when you have a draft. Click a conversation or **Whispers** to return to private messages. The slim rail has a speech bubble for channels. In tab view or a narrow window, use the overlapping squares beside the bell to choose a channel.
+Open `/it` and choose **Party**, **Raid** or **Guild** above your conversations. Channels appear when you join and disappear when you leave. Each button has its own unread count and a pencil when you have a draft. Click a conversation or **Whispers** to return to private messages. The slim rail shows a speech bubble when you have channels. In tab view or a narrow window, use the overlapping squares beside the bell to choose a channel.
 
-**Check the destination beside the reply box.** Party goes to your regular party or your subgroup in a raid. Raid goes to the whole raid. Guild goes to guild chat. These use WoW’s own channels, so other players can participate without iTell. Unavailable channels have no reply box. Messages also remain in normal WoW chat. Channel traffic leaves whisper alerts and the floating unread count alone.
+**Check the destination beside the reply box.** Party goes to your regular party or your subgroup in a raid. Raid goes to the whole raid. Guild goes to guild chat. These use WoW’s own channels, so other players can participate without iTell. If you leave the channel you’re viewing, iTell returns to whispers in single view. Messages also remain in normal WoW chat. Channel traffic leaves whisper alerts and the floating unread count alone.
 
 **Inside an instance.** When WoW restricts add-on chat, the channel header says **WoW chat**. iTell shows recent messages for that channel from your regular WoW chat windows. Keep the channel enabled in at least one WoW chat tab. After a reload the view starts with new messages. Scroll up to read earlier lines and click **Latest** to catch up. Protected messages stay out of iTell’s history and unread counts.
 
@@ -45,7 +45,7 @@ Click **Open WoW chat** to open the game’s editor with the channel command. Yo
 
 If a new line appears in WoW but the channel stays empty, run `/it debug` with that channel open. **Tracked** counts public line numbers for this session and audience. **Matched** counts rows in the current view that iTell could display from WoW chat. Neither count includes names or message contents.
 
-**Split view** keeps a channel on the left and a conversation or the New whisper picker on the right. Choose **Tabs and privacy → Show split view** or **Window & layout → Layout → Conversation list → Split view**. Switch channels on the left and whispers on the right. Each has its own draft, reading position and send button. Below 820 UI units wide, iTell shows one conversation at a time. Widen the window to restore both panes.
+**Split view** keeps a channel on the left and a conversation or the New whisper picker on the right. Choose **Tabs and privacy → Show split view** or **Window & layout → Layout → Conversation list → Split view**. Switch channels on the left and whispers on the right. Each has its own draft, reading position and send button. If you leave the selected channel, another available channel takes its place. With no channels, whispers use the full window until you join one. Below 820 UI units wide, iTell shows one conversation at a time. Widen the window to restore both panes.
 
 **Session privacy.** Each native channel keeps up to 150 messages in memory. Reloading or logging out clears channel messages, drafts and unread counts. Leaving a group, changing raid subgroups or changing guilds clears the affected conversation. Streamer mode and chat restrictions pause channel capture and sending in iTell. These settings do not hide the game’s own chat.
 

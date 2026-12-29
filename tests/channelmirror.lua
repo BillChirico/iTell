@@ -169,6 +169,8 @@ c.event("PLAYER_GUILD_UPDATE","player")
 cleared()
 member=true
 c.event("PLAYER_GUILD_UPDATE","player")
+assert(not pane:IsVisible() and ui.side.channels.GUILD:IsVisible())
+c.click(ui.side.channels.GUILD)
 expect()
 ui:ShowChannel("PARTY")
 expect(formatted)

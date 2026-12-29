@@ -49,8 +49,10 @@ c.click(pane.native)
 assert(#opens==3 and not pane.native:IsVisible(),"never fall through to another audience")
 party=false
 c.event("GROUP_ROSTER_UPDATE")
+-- A separate instance group does not make the regular party available.
 ui:ShowChannel("PARTY")
-assert(not pane.native:IsVisible() and pane.empty:GetText():find("/i",1,true))
+assert(not ui.side.channels.PARTY:IsVisible() and not pane:IsVisible())
+assert(ui.side.channels.GUILD:IsVisible() and #opens==3 and sends==0)
 ui:ShowChannel("GUILD")
 message(secret)
 message("restricted")
@@ -125,4 +127,10 @@ guild="River Guard"
 locked=false
 message("First line after lockdown")
 assert(channels.GUILD.detail==guild and #channels.GUILD.lines==1 and pane.input:IsVisible())
+-- Polling can also discover membership loss before the roster event.
+guild=nil
+locked=true
+c.update(.3)
+assert(not pane:IsVisible() and not ui.splitVisible and ui.compose:IsVisible())
+assert(ui.input:GetText()=="Private" and ui.chat:GetWidth()==ui.frame:GetWidth())
 print("channel lockdown: native commands, protected drafts, zone transitions and automatic recovery passed")

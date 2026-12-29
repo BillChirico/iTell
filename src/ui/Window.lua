@@ -196,7 +196,7 @@ function UI:Open(reverse)
     local current = self.chat:IsVisible() and self.store.active
     local nextUnread = self.store:NextUnread(current, reverse)
     if not nextUnread and self.store:Unread()>0 then self:ShowNotifications() return end
-    if not nextUnread and self.returnChannel then self:ShowChannel(self.channelID) return end
+    if not nextUnread and self.returnChannel and self:ShowChannel(self.channelID) then return end
     self:ShowThread(nextUnread or self.store.active or self.store.tabs[1],false,nil,nil,nextUnread and "unread" or nil)
 end
 
@@ -395,7 +395,8 @@ function UI:BuildHeader()
     self.unread = self:Button(bar, 108, 11, 34, 22, "", function() self:Open() end, "Go to an unread conversation")
     self:Style(self.unread, "badge", "badgeText")
     self.back = self:Button(bar, 150, 9, 72, 27, "Back", function()
-        if self.returnChannel then self:ShowChannel(self.channelID) else self:ShowThread(self.store.active) end
+        if self.returnChannel and self:ShowChannel(self.channelID) then return end
+        self:ShowThread(self.store.active)
     end)
     self.whatsNew = self:ChangelogButton(bar, 150, 9)
     self.sidebarToggle = self:Button(bar, 224, 6, 36, 32, "", function(button)

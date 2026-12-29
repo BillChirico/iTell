@@ -168,7 +168,6 @@ if locale == "esES" or locale == "esMX" then
         ["Split view"]="Vista dividida", ["Show split view"]="Mostrar vista dividida",
         ["Group %d"]="Grupo %d", ["%d players"]="%d jugadores", ["No messages yet."]="Aún no hay mensajes.",
         ["This channel is unavailable."]="Este canal no está disponible.",
-        ["For your instance group, use /i in WoW."]="Usa /i en WoW para el grupo de instancia.",
         ["WoW chat"]="Chat de WoW",
         ["Waiting for new messages."]="Esperando mensajes nuevos.",
         ["Finish your message in WoW chat."]="Termina tu mensaje en el chat de WoW.",

@@ -219,8 +219,9 @@ end
 
 function UI:LayoutSidebar(w,h)
     local side=self.side
-    self.splitVisible=self.opts.layout=="split" and w>=820
-    local sidebar=self.opts.layout~="tabs" and not self.splitVisible
+    self.splitLayout=self.opts.layout=="split" and w>=820
+    self.splitVisible=self.splitLayout and self:FirstChannel()~=nil
+    local sidebar=self.opts.layout~="tabs" and not self.splitLayout
     local width = sidebar and math.min(self.opts.sidebarWidth,w-520) or 0
     if width<180 then width=0 end
     local rail=width>0 and self.opts.sidebarRail
@@ -449,7 +450,6 @@ function UI:BuildSidebar()
         return line
     end
     side.railLine,side.separator=railLine(),railLine()
-    place(side.railLine,14,top-6)
     side.empty=self:Button(side,10,top,44,32,"",toggleUnread,"Show all chats","Left")
     local function pageShelf(delta)
         side.selected=nil
@@ -593,7 +593,7 @@ function UI:WorkspaceMenu(root)
     self:ToolsMenu(root)
     if self.opts.layout~="sidebar" then add("Show sidebar",function() self:SetOption(ns.fields.layout,"sidebar") end) end
     if self.opts.layout~="tabs" then add("Show tabs",function() self:SetOption(ns.fields.layout,"tabs") end) end
-    if not self.splitVisible then add("Show split view",function() self:SetOption(ns.fields.layout,"split") end) end
+    if not self.splitLayout then add("Show split view",function() self:SetOption(ns.fields.layout,"split") end) end
     self:ChannelMenu(root)
     add("Switch conversation",function() self:SwitchChat() end)
     add("Saved messages",function() self:FilteredHistory({star=true,messages=true}) end)

@@ -13,6 +13,13 @@ function UI:ChannelLabel(id)
     return ns.L(labels[id])
 end
 
+function UI:FirstChannel()
+    local rooms=self.channels
+    if rooms.RAID.available then return "RAID" end
+    if rooms.PARTY.available then return "PARTY" end
+    if rooms.GUILD.available then return "GUILD" end
+end
+
 function UI:ChannelColor(id)
     if self.opts.highContrast then return 1,1,1 end
     local hex=self:Hex("base")
@@ -52,12 +59,11 @@ local function decorate(ui,b,id,selected,unread)
     local room=ui.channels[id]
     local w,h=b:GetWidth(),b:GetHeight()
     local draft=room.draft~="" and not ui.opts.streamer
-    local available=room.available and not ui.opts.streamer
-    ui:Style(b,selected and "active" or "panel",available and "text" or "soft")
+    ui:Style(b,selected and "active" or "panel",ui.opts.streamer and "soft" or "text")
     b.marker:SetShown(selected)
     b.marker:SetColorTexture(ui:ChannelColor(id))
     b.symbol:SetVertexColor(ui:ChannelColor(id))
-    b.symbol:SetAlpha(available and 1 or .55)
+    b.symbol:SetAlpha(ui.opts.streamer and .55 or 1)
     if selected then b.caption:SetTextColor(ui:ChannelColor(id)) end
     ui:SetSidebarBadge(b.badge,unread,w-5,(h-18)/2)
     local right=w-6-(unread>0 and b.badge:GetWidth()+3 or 0)
@@ -69,24 +75,28 @@ local function decorate(ui,b,id,selected,unread)
     b.caption:SetShown(wide)
     b.caption:SetWidth(math.max(1,space))
     b.hint=ui:ChannelLabel(id)
-    if not available then b.hint=b.hint.." • "..ns.L(ui.opts.streamer and "Streamer mode" or "This channel is unavailable.") end
+    if ui.opts.streamer then b.hint=b.hint.." • "..ns.L("Streamer mode") end
     if draft then b.hint=b.hint.." • "..ns.L("Draft") end
 end
 
 function UI:RefreshChannelButtons()
     local side,total=self.side,0
     for _,id in ipairs(ns.channelIDs) do
-        local unread=self.opts.streamer and 0 or self.channels[id].unread
-        local selected=self.channelID==id and self.channelPane:IsShown()
-        total=total+unread
-        if side:IsShown() and not side.rail then decorate(self,side.channels[id],id,selected,unread) end
-        if self.channelTabs[id]:IsShown() then decorate(self,self.channelTabs[id],id,selected,unread) end
+        local room=self.channels[id]
+        if room.available then
+            local unread=self.opts.streamer and 0 or room.unread
+            local selected=self.channelID==id and self.channelPane:IsShown()
+            total=total+unread
+            if side:IsShown() and not side.rail then decorate(self,side.channels[id],id,selected,unread) end
+            if self.channelTabs[id]:IsVisible() then decorate(self,self.channelTabs[id],id,selected,unread) end
+        end
     end
     if side.rail then self:SetSidebarBadge(side.channelsMenu.badge,total,44,0) end
 end
 
 function UI:ChannelsChanged(id)
-    if self.channelPane:IsVisible() and (not id or id==self.channelID) then
+    if not id then return self:DisplayChannels(true) end
+    if self.channelPane:IsVisible() and id==self.channelID then
         self:RefreshChannelPane()
     end
     if self.frame:IsShown() then self:RefreshChannelButtons() end
@@ -98,6 +108,9 @@ end
 
 function UI:ShowChannel(id)
     if not labels[id] then return end
+    -- A menu can outlive the group it was built for.
+    if self.channels:Refresh() then self:ChannelsChanged() end
+    if not self.channels[id].available then return end
     self.side.search:ClearFocus()
     self.channelID=id
     if self.splitVisible then
@@ -106,7 +119,6 @@ function UI:ShowChannel(id)
         if not self.chat:IsVisible() and not self.compose:IsVisible() then
             self:ShowThread(self.store.active,false,nil,nil,"peek")
         end
-        self.channels:Refresh()
         self.input:ClearFocus()
         self.nameBox:ClearFocus()
         self:RefreshChannelPane()
@@ -114,13 +126,16 @@ function UI:ShowChannel(id)
     else
         self:Panel(self.channelPane)
     end
+    return true
 end
 
 function UI:ChannelMenu(root)
     for _,id in ipairs(ns.channelIDs) do
         local room=self.channels[id]
-        local count=not self.opts.streamer and room.unread>0 and " ("..room.unread..")" or ""
-        root:CreateButton(self:ChannelLabel(id)..count,function() self:ShowChannel(id) end)
+        if room.available then
+            local count=not self.opts.streamer and room.unread>0 and " ("..room.unread..")" or ""
+            root:CreateButton(self:ChannelLabel(id)..count,function() self:ShowChannel(id) end)
+        end
     end
 end
 
@@ -143,23 +158,28 @@ function UI:BuildChannelWorkspace()
     self:Color(self.channelDivider,"edge")
 end
 
--- Keep the channel buttons in a fixed band above whisper pins. At minimum
--- height a shelf leaves room for one whisper row even with three pinned tiles.
+-- Give unused rows back to the whisper list, including the slim rail shortcut.
 function UI:LayoutChannelRows(y,pinned)
     local side=self.side
     local height=side:GetHeight()
     local width=side:GetWidth()-23
     local stride=height>=400 and 33 or pinned and 23 or 26
-    side.channelsMenu:SetShown(side.rail)
-    for i,id in ipairs(ns.channelIDs) do
+    local any=self:FirstChannel()~=nil
+    side.channelsMenu:SetShown(side.rail and any)
+    for _,id in ipairs(ns.channelIDs) do
         local b=side.channels[id]
-        b:SetShown(not side.rail)
-        if not side.rail then
-            fitButton(self,b,10,y+(i-1)*stride,width,stride-3)
+        b:SetShown(not side.rail and self.channels[id].available)
+        if b:IsShown() then
+            fitButton(self,b,10,y,width,stride-3)
+            y=y+stride
         end
     end
-    if side.rail then return y end
-    return y+3*stride+2
+    if side.rail then
+        if not any then y=y-23 end
+        place(side.railLine,14,y-6)
+        return y
+    end
+    return any and y+2 or y
 end
 
 -- With a sidebar the selected channel takes the normal transcript's place.
@@ -172,33 +192,59 @@ function UI:LayoutChannels(w,h,offset)
     self.channelDivider:SetShown(split)
     place(self.channelDivider,width-1,5)
     self.channelDivider:SetSize(1,h-10)
-    local step=(width-16)/(split and 3 or 4)
-    for i,id in ipairs(ns.channelIDs) do
-        local b=self.channelTabs[id]
-        b:SetShown(tabs)
-        if tabs then fitButton(self,b,10+(i-1)*step,4,step-4,30) end
-    end
+end
+
+function UI:LayoutChannelTabs()
+    local tabs=not self.sidebarVisible
     local back=self.channelWhispers
-    back:SetShown(tabs and not split)
+    back:SetShown(tabs and not self.splitVisible)
+    local count=back:IsShown() and 1 or 0
+    for _,id in ipairs(ns.channelIDs) do
+        local b=self.channelTabs[id]
+        b:SetShown(tabs and self.channels[id].available)
+        if b:IsShown() then count=count+1 end
+    end
+    if count==0 then return end
+    local step=(self.channelPane:GetWidth()-16)/count
+    local x=10
+    for _,id in ipairs(ns.channelIDs) do
+        local b=self.channelTabs[id]
+        if b:IsShown() then
+            fitButton(self,b,x,4,step-4,30)
+            x=x+step
+        end
+    end
     if back:IsShown() then
-        place(back,10+3*step,4)
+        place(back,x,4)
         back:SetWidth(step-4)
         back.fill:Fit(step-4,30)
         back.caption:SetWidth(step-10)
     end
 end
 
-function UI:DisplayChannels()
+function UI:DisplayChannels(refreshed)
     local panel=self.currentPanel
     local workspace=panel==self.chat or panel==self.compose or panel==self.channelPane
+    if workspace and not refreshed then self.channels:Refresh() end
+    if self.channelID and not self.channels[self.channelID].available then
+        self.channelPane.input:ClearFocus()
+        self.channelID,self.returnChannel=nil,nil
+        self:Badges()
+    end
+    local first=self:FirstChannel()
+    -- Only gaining the first or losing the last channel resizes whispers.
+    if self.splitLayout and self.splitVisible~=(first~=nil) then
+        return self:LayoutWindow(self.frame:GetWidth(),self.frame:GetHeight())
+    end
+    if panel==self.channelPane and not self.channelID and self.frame:IsShown() then
+        return self:ShowThread(self.store.active or self.store.tabs[1],false,nil,nil,"peek")
+    end
     self.side:SetShown(workspace and self.sidebarVisible)
-    local show=workspace and (self.splitVisible or panel==self.channelPane)
+    local show=workspace and (self.splitVisible or panel==self.channelPane and self.channelID~=nil)
     self.channelPane:SetShown(show)
     if show then
-        self.channels:Refresh()
-        if not self.channelID then
-            self.channelID=self.channels.RAID.available and "RAID" or self.channels.PARTY.available and "PARTY" or "GUILD"
-        end
+        self.channelID=self.channelID or first
+        self:LayoutChannelTabs()
         self:RefreshChannelPane()
     end
     if self.side:IsVisible() then self:RefreshSidebar() else self:RefreshChannelButtons() end
