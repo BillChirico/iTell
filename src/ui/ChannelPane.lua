@@ -6,7 +6,6 @@ local function place(widget,x,y)
     widget:SetPoint("TOPLEFT",widget:GetParent(),"TOPLEFT",x,-y)
 end
 
-local paused = "WoW has paused add-on chat here."
 local commands = {PARTY="/p", RAID="/raid", GUILD="/g"}
 
 local function command(id)
@@ -15,7 +14,7 @@ local function command(id)
     return commands[id]
 end
 
-local function unavailable(ui,channel,locked)
+local function unavailable(ui,channel)
     if ui.opts.streamer then return "Streamer mode" end
     if not channel or not channel.available then
         if channel and channel.id~="GUILD" and LE_PARTY_CATEGORY_INSTANCE
@@ -24,7 +23,6 @@ local function unavailable(ui,channel,locked)
         end
         return "This channel is unavailable."
     end
-    if locked then return paused end
 end
 
 -- Blizzard owns the edit box and the send. Offer only the channel prefix,
@@ -61,8 +59,116 @@ end
 -- draft without changing the selected channel ID.
 local function bound(ui)
     local pane, channel = ui.channelPane, ui.channels[ui.channelID]
-    if pane.input:IsVisible() and not unavailable(ui,channel,ns.Locked()) and channel.lines==pane.lines then
+    if pane.input:IsVisible() and not ui.channels.locked and not ns.Locked()
+        and not unavailable(ui,channel) and channel.lines==pane.lines then
         return channel
+    end
+end
+
+-- A native line can be displayed by WoW even when its contents are opaque
+-- to Lua. Only use the formatted, filtered output of WoW's chat windows.
+-- Never feed these labels back into the transcript or its sizing code.
+local function clearLive(live)
+    for _,row in pairs(live.rows) do
+        row:Hide()
+        row:ClearAllPoints()
+        row:SetText("")
+    end
+    live.ids, live.dirty, live.retry, live.offset, live.matched = nil, nil, nil, 0, 0
+end
+
+local function nativeRow(ui, live, slot)
+    local row = live.rows[slot]
+    if not row then
+        row = ui:Text(live,0,0,live:GetWidth(),0,"","message","text")
+        row:SetWordWrap(true)
+        row:SetNonSpaceWrap(true)
+        row:Hide()
+        live.rows[slot] = row
+    end
+    return row
+end
+
+local function readWindow(ui, live, frame, wanted, found)
+    if not frame or not frame.GetMessageInfo or not frame.GetNumMessages then return end
+    if frame.IsForbidden and ns.Read(frame.IsForbidden,frame)~=false then return end
+    local total = ns.Read(frame.GetNumMessages,frame)
+    if type(total)~="number" then return end
+    for i=total,math.max(1,total-299),-1 do
+        local message,_,_,_,_,_,_,event,args = frame:GetMessageInfo(i)
+        if ns.ChannelForEvent(event)==ui.channelID and type(ns.Public(args))=="table"
+            and (not canaccesstable or canaccesstable(args)) then
+            local id = ns.Public(args[11])
+            local slot = wanted[id]
+            if slot and ns.Read(C_ChatInfo and C_ChatInfo.IsChatLineCensored,id)==false then
+                local row = nativeRow(ui,live,slot)
+                if pcall(row.SetText,row,message) then
+                    found[slot], wanted[id] = row, nil
+                    if not next(wanted) then return end
+                end
+            end
+        end
+    end
+end
+
+local function renderLive(ui)
+    local pane, room = ui.channelPane, ui.channels[ui.channelID]
+    local live = pane.live
+    local incoming=live.dirty
+    live.dirty,live.retry=nil,nil
+    if not live:IsVisible() or ui.opts.streamer or not room or not room.available
+        or not room.liveIDs or live.ids~=room.liveIDs or not ns.Locked() then return end
+    local last = #live.ids-live.offset
+    local limit = math.min(last,math.ceil(live:GetHeight()/ui.opts.font)+1)
+    local wanted, found = {}, {}
+    for slot=1,limit do wanted[live.ids[last-slot+1]]=slot end
+    if next(wanted) then
+        -- A line can appear in several windows. Consume its public ID once.
+        pcall(readWindow,ui,live,DEFAULT_CHAT_FRAME,wanted,found)
+        for _,name in ipairs(CHAT_FRAMES or {}) do
+            if not next(wanted) then break end
+            local frame = _G[name]
+            if frame~=DEFAULT_CHAT_FRAME and frame~=ChatFrame2 then
+                pcall(readWindow,ui,live,frame,wanted,found)
+            end
+        end
+    end
+    -- Clear all old anchors first. Chain wrapped labels from the bottom so
+    -- the client, not Lua, determines each protected line's height.
+    for slot,row in pairs(live.rows) do
+        row:ClearAllPoints()
+        if not found[slot] then
+            row:Hide()
+            row:SetText("")
+        end
+    end
+    local previous
+    live.matched=0
+    for slot=1,limit do
+        local row=found[slot]
+        if row then
+            live.matched=live.matched+1
+            row:SetWidth(live:GetWidth())
+            row:SetTextColor(ui:ChannelColor(ui.channelID))
+            row:SetPoint("BOTTOMLEFT",previous or live,previous and "TOPLEFT" or "BOTTOMLEFT",0,previous and 6 or 2)
+            row:Show()
+            previous=row
+        end
+    end
+    pane.empty:SetShown(not previous)
+    -- Some chat replacements defer the native frame update. Retry a
+    -- missing newest row once rather than polling a filtered message.
+    if incoming and live.offset==0 and not found[1] then live.retry=.25 end
+    pane.latest.caption:SetText(ns.L("Latest"))
+    pane.latest:SetShown(live.offset>0)
+end
+
+function UI:NativeChannelChanged(room)
+    local live=self.channelPane.live
+    if live:IsVisible() and live.ids==room.liveIDs then
+        if live.offset>0 then live.offset=math.min(#live.ids-1,live.offset+1) end
+        -- Native frames may receive the same event after the add-on.
+        live.dirty=true
     end
 end
 
@@ -269,8 +375,9 @@ function UI:RefreshChannelPane()
         self:RefreshChannelButtons()
         locked=self.channels.locked
     end
-    local reason = unavailable(self,channel,locked)
-    local visible = pane:IsVisible() and not reason
+    local reason = unavailable(self,channel)
+    local available = pane:IsVisible() and not reason
+    local visible, native = available and not locked, available and locked
     local lines = visible and channel.lines or nil
     local opening = pane.lines~=lines
     local label = channel and self:ChannelLabel(channel.id) or ""
@@ -283,15 +390,18 @@ function UI:RefreshChannelPane()
         pane.title:SetTextColor(self:ChannelColor(channel.id))
         pane.destination:SetTextColor(self:ChannelColor(channel.id))
     end
-    pane.detail:SetText(visible and channel.detail or "")
+    pane.detail:SetText(native and ns.L("WoW chat") or visible and channel.detail or "")
     pane.log:SetShown(visible)
     pane.empty:SetShown(not visible or #lines==0)
-    pane.empty:SetText(ns.L(reason or "No messages yet."))
-    local native = pane:IsVisible() and reason==paused
+    pane.empty:SetText(ns.L(reason or native and "Waiting for new messages." or "No messages yet."))
+    local live = pane.live
+    if not native or live.ids~=channel.liveIDs then clearLive(live) end
+    live:SetShown(native)
     pane.native.id=native and channel.id or nil
     pane.native:SetShown(native)
-    pane.nativeHint:SetText(native and ns.L("iTell resumes automatically.") or "")
+    pane.nativeHint:SetText("")
     if native then
+        live.ids=channel.liveIDs
         local slash=command(channel.id)
         pane.native.caption:SetText(ns.L("Open WoW chat").."  •  "..slash)
         if not nativeChat() then
@@ -314,6 +424,7 @@ function UI:RefreshChannelPane()
         pane.latest:Hide()
         pane.layout={}
         for _,row in ipairs(pane.rows) do clearRow(row) end
+        if native then renderLive(self) end
         return
     end
     transcript(self,channel,opening)
@@ -335,11 +446,13 @@ function UI:LayoutChannelPane(x,y,w,h,tabs)
     place(pane.back,w-93,top+7)
     place(pane.log,12,top+48)
     pane.log:SetSize(w-24,h-top-116)
+    place(pane.live,12,top+48)
+    pane.live:SetSize(w-24,h-top-116)
     local center=top+48+pane.log:GetHeight()/2
     place(pane.empty,12,center-32)
     pane.empty:SetWidth(w-24)
-    place(pane.native,(w-220)/2,center+26)
-    place(pane.nativeHint,12,center+60)
+    place(pane.native,(w-220)/2,h-42)
+    place(pane.nativeHint,12,h-68)
     pane.nativeHint:SetWidth(w-24)
     place(pane.composer,12,h-64)
     pane.composer:SetWidth(w-24)
@@ -359,7 +472,14 @@ function UI:BuildChannelPane()
     pane.icon=self:Icon(pane,14,10,24,"Contacts","ink")
     pane.title=self:Text(pane,14,2,240,22,"",16,"ink","LEFT",true)
     pane.detail=self:Text(pane,14,23,240,18,"",12,"soft")
-    pane.latest=self:Button(pane,300,7,84,28,"Latest",function() paint(self,pane.bottom) end)
+    pane.latest=self:Button(pane,300,7,84,28,"Latest",function()
+        if pane.live:IsVisible() then
+            pane.live.offset=0
+            renderLive(self)
+        else
+            paint(self,pane.bottom)
+        end
+    end)
     self:Style(pane.latest,"active","ink")
     pane.back=self:Button(pane,380,7,82,28,"Whispers",function() self:LeaveChannel() end)
     pane.empty=self:Text(pane,12,130,496,64,"",13,"soft","CENTER")
@@ -367,8 +487,19 @@ function UI:BuildChannelPane()
     pane.native=self:Button(pane,150,196,220,32,"Open WoW chat",function() openNative(self) end)
     self:Style(pane.native,"accent","white")
     pane.native:Hide()
-    pane.nativeHint=self:Text(pane,12,234,496,44,"",12,"soft","CENTER")
+    pane.nativeHint=self:Text(pane,12,234,496,26,"",12,"soft","CENTER")
     pane.nativeHint:SetWordWrap(true)
+    local live=self:Frame(pane,12,48,496,240)
+    pane.live=live
+    live.rows,live.offset={},0
+    live:SetClipsChildren(true)
+    live:EnableMouseWheel(true)
+    live:SetScript("OnMouseWheel",function(_,delta)
+        if not live.ids or not live:IsVisible() then return end
+        live.offset=math.max(0,math.min(#live.ids-1,live.offset+delta))
+        renderLive(self)
+    end)
+    live:Hide()
     pane.log=self:Frame(pane,12,48,496,240,"ScrollFrame")
     pane.content=CreateFrame("Frame",nil,pane.log)
     pane.content:SetSize(496,240)
@@ -406,12 +537,14 @@ function UI:BuildChannelPane()
     end)
     local elapsed, clock = 0, 0
     pane:SetScript("OnUpdate",function(_,dt)
+        if live.retry then live.retry=live.retry-dt end
+        if live.dirty or live.retry and live.retry<=0 then renderLive(self) end
         elapsed=elapsed+dt
         if elapsed<.25 then return end
         clock=clock+elapsed
         elapsed=0
         local locked=ns.Locked()
-        if self.channels.locked~=locked or unavailable(self,self.channels[self.channelID],locked)~=pane.blocked then
+        if self.channels.locked~=locked or unavailable(self,self.channels[self.channelID])~=pane.blocked then
             self:RefreshChannelPane()
         end
         if clock<30 then return end

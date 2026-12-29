@@ -211,7 +211,7 @@ end
 -- Rendering, drag handling and native edit behavior belong to the game.
 for method in ([[
     SetFrameStrata SetFrameLevel SetToplevel SetMovable SetClampedToScreen EnableMouse
-    EnableMouseWheel
+    EnableMouseWheel SetClipsChildren
     SetHighlightTexture UpdateScrollChildRect SetShadowColor SetShadowOffset
     SetNonSpaceWrap SetJustifyV SetAutoFocus SetMaxLetters SetMaxBytes SetMultiLine
     SetCursorPosition HighlightText SetMaxLines SetHyperlinksEnabled SetAltArrowKeyMode

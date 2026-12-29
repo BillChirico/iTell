@@ -10,6 +10,10 @@ local routes = {
     CHAT_MSG_PARTY="PARTY", CHAT_MSG_PARTY_LEADER="PARTY",
     CHAT_MSG_RAID="RAID", CHAT_MSG_RAID_LEADER="RAID", CHAT_MSG_GUILD="GUILD",
 }
+function ns.ChannelForEvent(event)
+    return routes[ns.Public(event)]
+end
+
 local membership = {
     GROUP_JOINED=true, GROUP_LEFT=true, PLAYER_GUILD_UPDATE=true, ADDON_RESTRICTION_STATE_CHANGED=true,
     -- Core also handles these events for the rest of the add-on.
@@ -42,6 +46,37 @@ local function subgroup()
     if ok and type(ns.Public(group)) == "number" then return group end
 end
 
+-- WoW owns the formatted messages during lockdown. Only the public line
+-- numbers identify which of its rows belong to this channel and membership.
+-- Don't retain event payloads, authors, GUIDs or a copy of the chat text.
+local function liveMembership(room, available, entering, reset)
+    local changed = room.available ~= available
+    if not available then
+        room.liveIDs = nil
+    elseif entering or reset or changed or not room.liveIDs then
+        local ids = {}
+        if entering and not reset and not changed then
+            for _,line in ipairs(room.lines) do
+                if line.id then ids[#ids+1] = line.id end
+            end
+        end
+        room.liveIDs = ids
+    end
+    room.available = available
+    return changed or reset
+end
+
+local function nativeLine(ui, room, lineID)
+    local ids = room.liveIDs
+    if not ids or ns.store.options.streamer or type(ns.Public(lineID)) ~= "number"
+        or lineID <= 0 or lineID % 1 ~= 0 then return end
+    if read(C_ChatInfo and C_ChatInfo.IsChatLineCensored, lineID) ~= false then return end
+    for i=#ids,1,-1 do if ids[i] == lineID then return end end
+    if #ids == 150 then table.remove(ids, 1) end
+    ids[#ids+1] = lineID
+    ui:NativeChannelChanged(room)
+end
+
 -- Size and roster changes alone don't invalidate a draft. A different guild,
 -- a fresh group or a different raid subgroup does, even before the next send.
 function Channels:Refresh(event, category)
@@ -61,11 +96,14 @@ function Channels:Refresh(event, category)
             assign(self.PARTY, nil, nil, true)
             assign(self.RAID, nil, nil, true)
         end
-        changed = changed or reset or self.PARTY.available ~= party
-            or self.RAID.available ~= raid or self.GUILD.available ~= member
-        self.PARTY.available, self.RAID.available, self.GUILD.available = party, raid, member
-        return changed
+        local partyChanged = liveMembership(self.PARTY, party, changed,
+            reset or self.RAID.available ~= raid or (raid and event == "GROUP_ROSTER_UPDATE"))
+        local raidChanged = liveMembership(self.RAID, raid, changed, reset)
+        local guildChanged = liveMembership(self.GUILD, member, changed,
+            event == "PLAYER_GUILD_UPDATE" and (not ns.Public(category) or category == "player"))
+        return changed or partyChanged or raidChanged or guildChanged
     end
+    self.PARTY.liveIDs, self.RAID.liveIDs, self.GUILD.liveIDs = nil, nil, nil
     local count = read(GetNumGroupMembers, home)
     party = party or not IsInGroup and type(count) == "number" and count > 1
     local players = type(count) == "number" and count > 0 and ns.L("%d players"):format(count) or nil
@@ -134,7 +172,11 @@ function Channels:OnEvent(ui, event, ...)
         -- Recheck membership before appending to a pre-lock conversation.
         local locked = ns.Locked()
         if self.locked ~= locked and self:Refresh() then ui:ChannelsChanged() end
-        if locked or self.locked then return true end
+        if locked or self.locked then
+            local lineID = select(11, ...)
+            nativeLine(ui, self[id], lineID)
+            return true
+        end
         local text, sender = ...
         local line = capture(self[id], event, text, sender, select(11,...))
         if line then ui:ChannelsChanged(id, line) end

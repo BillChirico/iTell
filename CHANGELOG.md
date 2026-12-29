@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Follow Party, Raid and Guild messages from your WoW chat windows in iTell when add-on replies are restricted. Use Open WoW chat to reply.
+
 ## v1.28.1 - 2026-12-29
 
 - When WoW pauses add-on chat, use Open WoW chat in Party, Raid or Guild. iTell resumes automatically when the restriction ends.

@@ -71,8 +71,11 @@ function ns.Command(key,ui)
     elseif key=="debug" then
         local n, lines = 0,0
         for _,t in pairs(s.threads) do n,lines=n+1,lines+#t.lines end
+        local live = ui.channelPane.live
+        local native = live:IsVisible() and not ui.opts.streamer and live.ids
+            and (" • WoW chat • %d tracked, %d matched"):format(#live.ids,live.matched or 0) or ""
         print(("%s • %d tabs • %d conversations • %d messages • %d unread • chat restricted=%s • combat=%s • private=%s"):format(
-            addon,#s.tabs,n,lines,s:Unread(),tostring(ns.Locked()),tostring(not not InCombatLockdown()),tostring(not not s.private)) .. " • " .. ns.StatsText()
+            addon,#s.tabs,n,lines,s:Unread(),tostring(ns.Locked()),tostring(not not InCombatLockdown()),tostring(not not s.private)) .. native .. " • " .. ns.StatsText()
             .. (" • %d searches • %d roster scans • %.1f ms last search"):format(ui.searchRuns or 0,ui.rosterScans or 0,ui.searchMs or 0))
     elseif key=="reopen" then
         local t=s:Reopen()
