@@ -6,7 +6,7 @@
 
 Created by **Bill Chirico**.
 
-iTell is a messenger for World of Warcraft Forever (interface 16001). Use [Party, Raid and Guild](#party-raid-and-guild) alongside character whispers, Battle.net conversations and permanent [group chats](#group-chats). Switch chats from the sidebar or keep two conversations open in Split view. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
+iTell is a messenger for World of Warcraft Forever (interface 16001). Use [Party, Raid, Instance and Guild](#party-raid-instance-and-guild) alongside character whispers, Battle.net conversations and permanent [group chats](#group-chats). Switch chats from the sidebar or keep two conversations open in Split view. The default theme uses iMessage Blue (`#007AFF`) for your messages, active tabs and the send button.
 
 Take the [One Inbox tour](docs/listing/description.md) to [watch typing indicators and reactions](docs/listing/description.md#shared-reactions-and-typing-indicators), search past conversations and preview a theme. You can also see [a group chat](docs/listing/friday-night.png) and [replies from alerts](docs/listing/notifications.png).
 
@@ -33,15 +33,17 @@ To read the notes again, click **What's New** on any iTell settings page. This w
 
 **Older** starts with the release just before the timeline. Use **Newer** to return. Reopening the window in the same session keeps the updates together. After a reload or character switch, you can browse individual releases or read the [full changelog](CHANGELOG.md). Click **Done** to close the notes and leave your conversation in place.
 
-## Party, Raid and Guild
+## Party, Raid, Instance and Guild
 
-Open `/it` and choose **Party**, **Raid** or **Guild** above your conversations. Channels appear when you join and disappear when you leave. Each button has its own unread count and a pencil when you have a draft. Click a conversation or **Whispers** to return to private messages. The slim rail shows a speech bubble when you have channels. In tab view or a narrow window, use the overlapping squares beside the bell to choose a channel.
+Open `/it` and choose **Party**, **Raid**, **Instance** or **Guild** above your conversations. Channels appear when you join and disappear when you leave. Each button has its own unread count and draft indicator. Click a conversation or **Whispers** to return to private messages. The slim rail shows a speech bubble when you have channels. In tab view or a narrow window, use the overlapping squares beside the bell to choose a channel.
 
 **Check the destination beside the reply box.** Party goes to your regular party or your subgroup in a raid. Raid goes to the whole raid. Guild goes to guild chat. These use WoW’s own channels, so other players can participate without iTell. If you leave the channel you’re viewing, iTell returns to whispers in single view. Messages also remain in normal WoW chat. Channel traffic leaves whisper alerts and the floating unread count alone.
 
+**Instance** appears only when WoW puts you in a separate instance group with its own `/i` chat. Entering a dungeon with a regular party can leave Party as your only group channel. If you have both, use the portal icon for Instance. Leaving the instance group clears its messages and draft while keeping your regular party conversation intact.
+
 **Inside an instance.** When WoW restricts add-on chat, the channel header says **WoW chat**. iTell shows recent messages for that channel from your regular WoW chat windows. Keep the channel enabled in at least one WoW chat tab. After a reload the view starts with new messages. Scroll up to read earlier lines and click **Latest** to catch up. Protected messages stay out of iTell’s history and unread counts.
 
-Click **Open WoW chat** to open the game’s editor with the channel command. You type and send the reply yourself. You can also use `/p`, `/raid` or `/g` directly. For a separate instance group, use `/i`. When the restriction ends, iTell restores the regular conversation and any draft for the same audience.
+Click **Open WoW chat** to open the game’s editor with the channel command. You type and send the reply yourself. You can also use `/p`, `/raid`, `/i` or `/g` directly. When the restriction ends, iTell restores the regular conversation and any draft for the same audience.
 
 If a new line appears in WoW but the channel stays empty, run `/it debug` with that channel open. **Tracked** counts public line numbers for this session and audience. **Matched** counts rows in the current view that iTell could display from WoW chat. Neither count includes names or message contents.
 

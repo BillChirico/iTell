@@ -1,9 +1,9 @@
 local _, ns = ...
 local UI = ns.UI
 
-local labels = {PARTY="Party", RAID="Raid", GUILD="Guild"}
-local colors = {PARTY={.67,.72,1}, RAID={1,.58,.25}, GUILD={.32,.92,.58}}
-local dark = {PARTY={.2,.31,.77}, RAID={.70,.30,.04}, GUILD={.02,.44,.26}}
+local labels = {PARTY="Party", RAID="Raid", INSTANCE_CHAT="Instance", GUILD="Guild"}
+local colors = {PARTY={.67,.72,1}, RAID={1,.58,.25}, INSTANCE_CHAT={.20,.84,1}, GUILD={.32,.92,.58}}
+local dark = {PARTY={.2,.31,.77}, RAID={.70,.30,.04}, INSTANCE_CHAT={.01,.40,.55}, GUILD={.02,.44,.26}}
 
 function UI:ChannelIcon(id)
     return id=="PARTY" and "Contacts" or labels[id]
@@ -15,6 +15,7 @@ end
 
 function UI:FirstChannel()
     local rooms=self.channels
+    if rooms.INSTANCE_CHAT.available then return "INSTANCE_CHAT" end
     if rooms.RAID.available then return "RAID" end
     if rooms.PARTY.available then return "PARTY" end
     if rooms.GUILD.available then return "GUILD" end
@@ -50,7 +51,6 @@ local function fitButton(ui,b,x,y,w,h)
     b.caption:SetJustifyH("LEFT")
     b.caption:SetHeight(h)
     place(b.caption,30,0)
-    place(b.symbol,7,(h-17)/2)
     place(b.marker,0,4)
     b.marker:SetSize(3,h-8)
 end
@@ -67,11 +67,15 @@ local function decorate(ui,b,id,selected,unread)
     if selected then b.caption:SetTextColor(ui:ChannelColor(id)) end
     ui:SetSidebarBadge(b.badge,unread,w-5,(h-18)/2)
     local right=w-6-(unread>0 and b.badge:GetWidth()+3 or 0)
-    b.draft:SetShown(draft)
+    -- In a four-channel split, a 99+ badge can leave room only for the
+    -- channel icon. The hover hint still identifies an unfinished draft.
+    local pencil=draft and right>=39
+    b.draft:SetShown(pencil)
     place(b.draft,right-13,(h-12)/2)
-    local space=right-31-(draft and 15 or 0)
+    local space=right-31-(pencil and 15 or 0)
     -- Prefer the symbol to a clipped label on a small tab with a large badge.
     local wide=b.caption:GetUnboundedStringWidth()<=space
+    place(b.symbol,wide and 7 or math.max(5,(space+20)/2),(h-17)/2)
     b.caption:SetShown(wide)
     b.caption:SetWidth(math.max(1,space))
     b.hint=ui:ChannelLabel(id)
@@ -159,13 +163,17 @@ function UI:BuildChannelWorkspace()
 end
 
 -- Give unused rows back to the whisper list, including the slim rail shortcut.
-function UI:LayoutChannelRows(y,pinned)
+function UI:LayoutChannelRows(y,pinned,space)
     local side=self.side
     local height=side:GetHeight()
     local width=side:GetWidth()-23
     local stride=height>=400 and 33 or pinned and 23 or 26
-    local any=self:FirstChannel()~=nil
-    side.channelsMenu:SetShown(side.rail and any)
+    local count=0
+    for _,id in ipairs(ns.channelIDs) do
+        if self.channels[id].available then count=count+1 end
+    end
+    if count>0 then stride=math.min(stride,math.floor((space-2)/count)) end
+    side.channelsMenu:SetShown(side.rail and count>0)
     for _,id in ipairs(ns.channelIDs) do
         local b=side.channels[id]
         b:SetShown(not side.rail and self.channels[id].available)
@@ -175,11 +183,11 @@ function UI:LayoutChannelRows(y,pinned)
         end
     end
     if side.rail then
-        if not any then y=y-23 end
+        if count==0 then y=y-23 end
         place(side.railLine,14,y-6)
         return y
     end
-    return any and y+2 or y
+    return count>0 and y+2 or y
 end
 
 -- With a sidebar the selected channel takes the normal transcript's place.

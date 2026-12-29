@@ -157,7 +157,11 @@ function UI:RefreshSidebar(reveal)
     side.shelfBack:SetEnabled(page>0)
     side.shelfNext:SetEnabled(page+1<pages)
     local width=side:GetWidth()
-    local start=self:LayoutChannelRows(top,pins>0)
+    -- Reserve a full whisper row above the pager even with four channels
+    -- and the pin shelf at the minimum window height.
+    local space=side:GetHeight()-top-bottom-header-side.stride
+    if pins>0 then space=space-header-shelfHeight end
+    local start=self:LayoutChannelRows(top,pins>0,space)
     self:RefreshChannelButtons()
     place(side.shelfBack,width-58,start)
     place(side.shelfNext,width-35,start)

@@ -415,9 +415,9 @@ end
 local function buildSidebarSample(ui, scene)
     local side = ui:Frame(scene,12,10,132,158)
     scene.sidebar = side
-    side.channels = ui:Frame(side,0,0,104,48)
+    side.channels = ui:Frame(side,0,0,104,56)
     side.railIcon = ui:Icon(side,9,3,20,"Contacts","ink")
-    side.pins = ui:Text(side,0,48,132,16,"Pins & favorites",11,"ink","LEFT",true)
+    side.pins = ui:Text(side,0,56,132,14,"Pins & favorites",11,"ink","LEFT",true)
     side.chats = ui:Text(side,0,109,132,16,"Whispers",11,"ink","LEFT",true)
     side.entries = {}
     for i, name in ipairs({"Mira", "Fen", "Rook", "Lark"}) do
@@ -426,7 +426,7 @@ local function buildSidebarSample(ui, scene)
         row.avatar = ui:Frame(row,0,0,24,24)
         ui:Icon(row.avatar,0,0,24,"Round",i==1 and "accent" or "panel")
         row.initial = ui:Text(row.avatar,0,0,24,24,"",11,i==1 and "white" or "ink","CENTER",true)
-        row.name = ui:Text(row,0,0,32,16,"",11,i==1 and "ink" or "text",tile and "CENTER" or "LEFT",true)
+        row.name = ui:Text(row,0,0,32,tile and 14 or 16,"",11,i==1 and "ink" or "text",tile and "CENTER" or "LEFT",true)
         row.sampleName = name
         if not tile then
             row.detail = ui:Text(row,30,16,100,15,"On my way!",11,"soft")
@@ -460,10 +460,10 @@ local function drawSidebarSample(side, opts)
             row:SetSize(width,30)
             moveSample(row.avatar,row,(width-24)/2,3)
         elseif i<=3 then
-            moveSample(row,side,(i-1)*tile,65)
-            row:SetSize(tile,43)
+            moveSample(row,side,(i-1)*tile,70)
+            row:SetSize(tile,38)
             moveSample(row.avatar,row,(tile-24)/2,0)
-            moveSample(row.name,row,0,25)
+            moveSample(row.name,row,0,24)
             row.name:SetWidth(tile)
         else
             local height = compact and 26 or 34
@@ -485,16 +485,18 @@ local function buildChannelSamples(ui, scene)
     scene.whispers = ui:Text(scene,226,10,180,29,"Whispers",13,"ink","LEFT",true)
     for i,id in ipairs(ns.channelIDs) do
         local label = ui:ChannelLabel(id)
-        if id=="RAID" then ui:Round(split,(i-1)*64+2,0,60,29,8,"active") end
-        side[id] = ui:Text(side,0,(i-1)*16,104,16,label,11,"text")
-        split[id] = ui:Text(split,(i-1)*64,0,64,29,label,11,"text","CENTER",id=="RAID")
+        side[id] = ui:Text(side,0,(i-1)*14,104,14,label,11,"text")
+        -- Wrap the four sample tabs to keep translated names legible in the miniature.
+        local x, y = (i-1)%2*96, math.floor((i-1)/2)*20
+        if id=="RAID" then ui:Round(split,x+2,y,92,20,8,"active") end
+        split[id] = ui:Text(split,x,y,96,20,label,11,"text","CENTER",id=="RAID")
     end
     local divider = split:CreateTexture(nil,"ARTWORK")
     divider:SetPoint("TOPRIGHT",split,"TOPRIGHT")
     divider:SetSize(1,158)
     divider:SetColorTexture(1,1,1)
     ui:Color(divider,"edge")
-    ui:Text(split,0,37,185,23,"",12,"soft"):SetText(ns.L("%d players"):format(40))
+    ui:Text(split,0,42,185,23,"",12,"soft"):SetText(ns.L("%d players"):format(40))
     split.left = ui:Sample(split,0,70,126,36,"Ready?",false)
     split.right = ui:Sample(split,68,114,126,36,"Yes!",true)
 end

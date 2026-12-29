@@ -165,7 +165,7 @@ if locale == "esES" or locale == "esMX" then
         ["Remind me later"]="Recordármelo después", ["After combat"]="Tras el combate", ["Drafts"]="Borradores",
         ["Tabs"]="Pestañas", ["Sidebar"]="Lista lateral", ["Show sidebar"]="Mostrar lista lateral",
         ["Channel sidebar"]="Panel de canales", ["Channels"]="Canales", ["Party"]="Grupo", ["Raid"]="Banda",
-        ["Split view"]="Vista dividida", ["Show split view"]="Mostrar vista dividida",
+        ["Instance"]="Instancia", ["Split view"]="Vista dividida", ["Show split view"]="Mostrar vista dividida",
         ["Group %d"]="Grupo %d", ["%d players"]="%d jugadores", ["No messages yet."]="Aún no hay mensajes.",
         ["This channel is unavailable."]="Este canal no está disponible.",
         ["WoW chat"]="Chat de WoW",

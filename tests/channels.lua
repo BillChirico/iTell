@@ -2,14 +2,18 @@ local c = dofile("tests/client.lua")
 local filters, sent = {}, {}
 local secret = {}
 local party, raid, guild, group, size = true, false, "Moon Grove", 2, 4
+local instance = false
 local locked, failure = false, nil
 LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 function issecretvalue(value) return value == secret end
-function IsInGroup(category) return category == LE_PARTY_CATEGORY_HOME and party end
+function IsInGroup(category)
+    if category == LE_PARTY_CATEGORY_INSTANCE then return instance end
+    return category == LE_PARTY_CATEGORY_HOME and party
+end
 function IsInRaid(category) return category == LE_PARTY_CATEGORY_HOME and raid end
 function IsInGuild() return guild ~= nil end
 function GetGuildInfo() return guild end
-function GetNumGroupMembers() return size end
+function GetNumGroupMembers(category) return category == LE_PARTY_CATEGORY_INSTANCE and 5 or size end
 function UnitInRaid(unit) if raid and unit == "player" then return 6 end end
 function GetRaidRosterInfo(index) if index == 6 then return "Rook Vale", 0, group end end
 function UnitGUID(unit) if unit == "player" then return "Player-1" end end
@@ -32,7 +36,7 @@ c.event("ADDON_LOADED","iTell")
 c.event("PLAYER_LOGIN")
 local ui = ns.ui
 local channels = assert(ui.channels)
-local p, r, g = channels.PARTY, channels.RAID, channels.GUILD
+local p, r, g, inst = channels.PARTY, channels.RAID, channels.GUILD, channels.INSTANCE_CHAT
 local changes = {}
 local changed = ui.ChannelsChanged
 function ui:ChannelsChanged(id, line)
@@ -48,7 +52,9 @@ local function rejected(id, text)
     assert(not ok and type(reason)=="string" and calls==#sent)
 end
 assert(p.available and not r.available and g.available and g.detail == guild)
+assert(not inst.available)
 assert(not filters.CHAT_MSG_GUILD and not filters.CHAT_MSG_PARTY and not filters.CHAT_MSG_RAID)
+assert(not filters.CHAT_MSG_INSTANCE_CHAT and not filters.CHAT_MSG_INSTANCE_CHAT_LEADER)
 message("PARTY_LEADER", "Ready?", 1, "Mira Vale", "Player-2")
 message("PARTY", "Ready?", 1)
 message("PARTY", "Ready?", 2)
@@ -66,6 +72,7 @@ message("PARTY", "  Yes!  ", 4, "Rook Vale", "Player-1")
 message("GUILD", "Hi", 5, "Rook Vale")
 assert(p.lines[3].out and p.unread==2 and g.lines[2].out and g.unread==1)
 rejected("RAID", "wrong audience")
+rejected("INSTANCE_CHAT", "home party only")
 rejected("WHISPER", "wrong audience")
 rejected("OFFICER", "wrong audience")
 rejected("Send", "not a channel")
@@ -150,17 +157,66 @@ guild=nil
 c.event("PLAYER_GUILD_UPDATE","player")
 assert(not g.available)
 rejected("GUILD","left guild")
+
+-- Home and instance groups can coexist. Neither a home raid nor a positive
+-- member count is sufficient to join the separate instance audience.
 r.draft="raid draft"
+message("INSTANCE_CHAT","Not a member",110)
+for _,flag in ipairs({secret,1}) do
+    instance=flag
+    c.event("GROUP_ROSTER_UPDATE")
+    assert(not inst.available and #inst.lines==0)
+    rejected("INSTANCE_CHAT","unknown membership")
+end
+-- Never substitute a default or home group for the instance category.
+instance=true
+for _,value in ipairs({secret,LE_PARTY_CATEGORY_HOME}) do
+    LE_PARTY_CATEGORY_INSTANCE=value
+    c.event("GROUP_ROSTER_UPDATE")
+    assert(not inst.available)
+end
+LE_PARTY_CATEGORY_INSTANCE=nil
+c.event("GROUP_ROSTER_UPDATE")
+assert(not inst.available and p.available and r.available)
+LE_PARTY_CATEGORY_INSTANCE=2
+c.event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+assert(inst.available and p.available and r.available and r.draft=="raid draft" and #r.lines==2)
+assert(inst.detail=="5 players" and r.detail=="20 players")
+message("INSTANCE_CHAT","Ready inside",111)
+message("INSTANCE_CHAT_LEADER","Follow me",112,"Mira Vale","Player-2")
+message("INSTANCE_CHAT_LEADER","Follow me",112)
+assert(#inst.lines==2 and inst.unread==2 and inst.lines[1].text=="Ready inside" and not inst.lines[1].leader)
+assert(inst.lines[2].leader and inst.lines[2].class=="DRUID" and #p.lines==1 and #r.lines==2)
+local before = #sent
+rejected("INSTANCE_CHAT_LEADER","receive only")
+assert(channels:Send("INSTANCE_CHAT","On my way"))
+assert(#sent==before+1 and sent[#sent][1]=="On my way" and sent[#sent][2]=="INSTANCE_CHAT" and #inst.lines==2)
+message("INSTANCE_CHAT","On my way",113,"Rook Vale","Player-1")
+assert(#inst.lines==3 and inst.lines[3].out and inst.unread==2)
+inst.draft="instance draft"
+instance=false
 c.event("GROUP_LEFT",LE_PARTY_CATEGORY_INSTANCE)
-assert(r.draft=="raid draft")
+assert(not inst.available and inst.draft=="" and #inst.lines==0 and inst.unread==0)
+assert(r.draft=="raid draft" and #r.lines==2 and #p.lines==1)
+-- The first line can arrive before a roster update.
+instance=true
+message("INSTANCE_CHAT","New group",114)
+assert(inst.available and #inst.lines==1 and inst.lines[1].text=="New group")
+inst.draft="next instance"
+c.event("GROUP_ROSTER_UPDATE")
 party, raid, size=false, false, 0
 c.event("GROUP_LEFT",LE_PARTY_CATEGORY_HOME)
 assert(r.draft=="" and #r.lines==0 and not p.available and not r.available)
+assert(inst.available and inst.draft=="next instance" and #inst.lines==1)
 rejected("PARTY","left party")
 rejected("RAID","left raid")
 party, size=true, 5
 c.event("GROUP_JOINED",LE_PARTY_CATEGORY_HOME)
-assert(p.available)
+assert(p.available and inst.draft=="next instance" and #inst.lines==1)
+-- Losing membership between typing and sending must never redirect to Party.
+instance=false
+rejected("INSTANCE_CHAT",inst.draft)
+assert(not inst.available and inst.draft=="" and #inst.lines==0 and p.available)
 for i=1,170 do message("PARTY","line "..i,i+300) end
 assert(#p.lines==150 and p.lines[1].text=="line 21" and p.unread==150)
 message("PARTY","my reply",500,"Rook Vale","Player-1")

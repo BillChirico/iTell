@@ -1,10 +1,14 @@
 local c = dofile("tests/client.lua")
 local locked, party, raid, guild = true, true, true, "Silver Leaf"
+local instance = true
 local opens, sends, active, nativeText = {}, 0, nil, ""
 local secret = {}
 LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
 function issecretvalue(value) return value == secret end
-function IsInGroup(category) return category == 2 or party end
+function IsInGroup(category)
+    if category == LE_PARTY_CATEGORY_INSTANCE then return instance end
+    return category == LE_PARTY_CATEGORY_HOME and party
+end
 function IsInRaid(category) return category == 1 and raid end
 function IsInGuild() return guild ~= nil end
 function GetGuildInfo() return guild end
@@ -53,6 +57,12 @@ c.event("GROUP_ROSTER_UPDATE")
 ui:ShowChannel("PARTY")
 assert(not ui.side.channels.PARTY:IsVisible() and not pane:IsVisible())
 assert(ui.side.channels.GUILD:IsVisible() and #opens==3 and sends==0)
+assert(ui.side.channels.INSTANCE_CHAT:IsVisible())
+ui:ShowChannel("INSTANCE_CHAT")
+assert(pane.native:IsVisible() and pane.native.caption:GetText():find("/i",1,true))
+instance=false
+c.click(pane.native)
+assert(not ui.side.channels.INSTANCE_CHAT:IsVisible() and not pane:IsVisible() and #opens==3 and sends==0)
 ui:ShowChannel("GUILD")
 message(secret)
 message("restricted")
@@ -133,4 +143,33 @@ locked=true
 c.update(.3)
 assert(not pane:IsVisible() and not ui.splitVisible and ui.compose:IsVisible())
 assert(ui.input:GetText()=="Private" and ui.chat:GetWidth()==ui.frame:GetWidth())
+
+-- An instance alone restores Split view. Only a click can open /i, and
+-- neither the neighboring whisper nor a previous instance draft goes to WoW.
+instance=secret
+c.event("GROUP_ROSTER_UPDATE")
+assert(not channels.INSTANCE_CHAT.available and not ui.splitVisible)
+instance=true
+c.event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+assert(ui.splitVisible and ui.channelID=="INSTANCE_CHAT" and pane.native:IsVisible())
+assert(not channels.PARTY.available and not channels.RAID.available and not pane.input:IsVisible())
+assert(#opens==5 and not channels:Send("INSTANCE_CHAT","Never queue"))
+c.click(pane.native)
+assert(#opens==6 and opens[6]=="/i " and ui.input:GetText()=="Private" and sends==0)
+locked=false
+c.event("ADDON_RESTRICTION_STATE_CHANGED")
+pane.input:SetText("First instance")
+assert(channels.INSTANCE_CHAT.draft=="First instance")
+locked=true
+c.event("ADDON_RESTRICTION_STATE_CHANGED")
+instance=false
+-- The roster can report the loss before an explicit GROUP_LEFT.
+c.event("GROUP_ROSTER_UPDATE")
+assert(not ui.splitVisible and not pane:IsVisible() and channels.INSTANCE_CHAT.draft=="")
+instance=true
+c.event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+locked=false
+c.update(.3)
+assert(pane.input:IsVisible() and pane.input:GetText()=="" and ui.input:GetText()=="Private")
+assert(#opens==6 and sends==0)
 print("channel lockdown: native commands, protected drafts, zone transitions and automatic recovery passed")

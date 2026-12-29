@@ -59,6 +59,17 @@ render("Raid", function(x,y)
     end
     return sword(x) or sword(64-x)
 end)
+
+-- A portal with a four-point glint inside the arch.
+local sill = stroke(6,55, 58,55)
+render("Instance", function(x,y)
+    local dx, dy = math.abs(x-32), math.abs(y-34)
+    local radius = dx*dx + math.min(y-30,0)^2
+    local arch = y<=55 and radius>=16^2 and radius<=24^2
+    local glint = (dx/12)^.6+(dy/15)^.6<=1
+    return arch or sill(x,y) or glint
+end)
+
 local banner = stroke(6,9, 58,9, 51,9, 51,55, 32,46, 13,55, 13,9)
 render("Guild", function(x,y)
     return banner(x,y) or math.abs(x-32)/8+math.abs(y-28)/12<=1

@@ -1,5 +1,6 @@
 local c = dofile("tests/client.lua")
 local locked, member, sends = true, true, 0
+local instance = true
 local formatted, raw = newproxy(true), newproxy(true)
 local inspected, leaked = false, false
 for _,value in ipairs({formatted,raw}) do
@@ -25,7 +26,9 @@ function widget:SetText(text)
 end
 
 LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
-function IsInGroup(category) return category==1 end
+function IsInGroup(category)
+    return category==LE_PARTY_CATEGORY_HOME or category==LE_PARTY_CATEGORY_INSTANCE and instance
+end
 function IsInRaid(category) return category==1 end
 function IsInGuild() return member end
 function GetGuildInfo() if member then return "Silver Leaf" end end
@@ -129,6 +132,13 @@ expect("[Raid] Moving","[Raid Leader] Pull","[Raid] Prepare")
 assert(not pane.latest:IsVisible())
 ui:ShowChannel("GUILD")
 expect("[Guild] Welcome!")
+event("INSTANCE_CHAT",8,raw)
+other:add("INSTANCE_CHAT",8,"[Instance] Ready")
+general:add("PARTY",8,"Wrong audience")
+event("INSTANCE_CHAT_LEADER",9,raw)
+general:add("INSTANCE_CHAT_LEADER",9,formatted)
+ui:ShowChannel("INSTANCE_CHAT")
+expect(formatted,"[Instance] Ready")
 ui:ShowChannel("PARTY")
 expect(formatted,first)
 
@@ -190,12 +200,35 @@ end
 c.update(.3)
 assert(#channels.PARTY.liveIDs==150 and channels.PARTY.liveIDs[1]==111)
 assert(pane.live.rows[1]:IsVisible() and #channels.PARTY.lines==0)
+event("INSTANCE_CHAT",262,raw)
+general:add("INSTANCE_CHAT",262,"[Instance] Inside")
 c.event("GROUP_JOINED",LE_PARTY_CATEGORY_HOME)
 expect()
 event("PARTY",261,raw)
 c.update(.01)
 assert(pane.empty:IsVisible())
 other:add("PARTY",261,formatted)
+expect(formatted)
+-- The home reset left the instance intact. A new instance must retire
+-- its own live rows even if membership stayed true between reports.
+ui:ShowChannel("INSTANCE_CHAT")
+expect("[Instance] Inside")
+c.event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+expect()
+event("INSTANCE_CHAT_LEADER",263,raw)
+other:add("INSTANCE_CHAT_LEADER",263,formatted)
+expect(formatted)
+instance=false
+c.event("GROUP_LEFT",LE_PARTY_CATEGORY_INSTANCE)
+cleared()
+assert(not ui.side.channels.INSTANCE_CHAT:IsVisible() and not channels.INSTANCE_CHAT.liveIDs)
+event("INSTANCE_CHAT",264,raw)
+general:add("INSTANCE_CHAT",264,"Not a member")
+instance=true
+c.event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+ui:ShowChannel("INSTANCE_CHAT")
+expect()
+ui:ShowChannel("PARTY")
 expect(formatted)
 c.event("PLAYER_LOGOUT")
 assert(sends==0 and not next(ns.store.threads) and not iTellDB.channels and #iTellDB.history==0)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Instance chat appears alongside your other channels when you join an instance group and disappears when you leave.
+
 ## v1.28.3 - 2026-12-29
 
 - Party, Raid and Guild now appear only while you belong to them. Split view gives whispers the full window when no channels are available.

@@ -95,9 +95,9 @@ local synonyms = {
     popup="outside combat", doNotDisturb="dnd mute", sound="audio ping bell", quiet="mute sound", typeface="font text",
     font="font text", launcher="launcher icon", showMinimapIcon="addon compartment", toasts="toast popups",
     focus="reply typing", retention="save storage", avatarMode="portraits", insertLinks="item gear",
-    layout=table.concat({"tabs channels sidebar split view party raid guild whispers",
+    layout=table.concat({"tabs channels sidebar split view party raid instance chat guild whispers",
         ns.L("Tabs"), ns.L("Sidebar"), ns.L("Channel sidebar"), ns.L("Channels"), ns.L("Split view"),
-        ns.L("Party"), ns.L("Raid"), ns.L("Guild"), ns.L("Whispers")}, " "),
+        ns.L("Party"), ns.L("Raid"), ns.L("Instance"), ns.L("Guild"), ns.L("Whispers")}, " "),
     sidebarRail="collapse expand pin shelf",
 }
 

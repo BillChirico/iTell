@@ -1,8 +1,8 @@
 local c = dofile("tests/client.lua")
-local party, raid, guild, locked = false, false, false, false
+local party, raid, instance, guild, locked = false, false, false, false, false
 local menu, sends = nil, 0
 LE_PARTY_CATEGORY_HOME, LE_PARTY_CATEGORY_INSTANCE = 1, 2
-function IsInGroup(category) return category==1 and party end
+function IsInGroup(category) return category==1 and party or category==2 and instance end
 function IsInRaid(category) return category==1 and raid end
 function IsInGuild() return guild end
 function GetGuildInfo() if guild then return "Silver Leaf" end end
@@ -35,7 +35,8 @@ local function draft()
     assert(ui.input:GetText()=="Whisper draft" and sends==0)
 end
 local function available(id)
-    return id=="PARTY" and (party or raid) or id=="RAID" and raid or id=="GUILD" and guild
+    return id=="PARTY" and (party or raid) or id=="RAID" and raid
+        or id=="INSTANCE_CHAT" and instance or id=="GUILD" and guild
 end
 local function checkMenu(button)
     click(button)
@@ -85,6 +86,15 @@ checkRows()
 click(ui.sidebarToggle)
 assert(side.rail and not side.channelsMenu:IsVisible())
 local railTop=y(side.rows[1])
+instance=true
+event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+checkMenu(side.channelsMenu)
+menu.Instance()
+assert(ui.channelID=="INSTANCE_CHAT" and pane.destination:GetText()=="Instance")
+instance=false
+event("GROUP_LEFT",LE_PARTY_CATEGORY_INSTANCE)
+assert(not side.channelsMenu:IsVisible() and y(side.rows[1])==railTop and ui.chat:IsVisible())
+draft()
 guild=true
 event("PLAYER_GUILD_UPDATE","player")
 checkMenu(side.channelsMenu)
@@ -98,6 +108,15 @@ checkRows()
 click(side.channels.PARTY)
 ui.frame:SetSize(520,398)
 checkTabs()
+pane.input:SetText("Home party")
+instance=true
+event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+checkTabs()
+click(ui.channelTabs.INSTANCE_CHAT)
+assert(pane.input:GetText()=="")
+pane.input:SetText("Instance only")
+click(ui.channelTabs.PARTY)
+assert(pane.input:GetText()=="Home party")
 party,raid=false,true
 event("GROUP_ROSTER_UPDATE")
 assert(ui.channels.PARTY.detail=="Group 2" and ui.channelID=="PARTY")
@@ -106,10 +125,16 @@ locked=true
 event("ADDON_RESTRICTION_STATE_CHANGED")
 assert(pane.live:IsVisible())
 checkTabs()
+click(ui.channelTabs.INSTANCE_CHAT)
+assert(pane.live:IsVisible() and ui.channelID=="INSTANCE_CHAT")
 locked=false
 event("ADDON_RESTRICTION_STATE_CHANGED")
 ui.frame:SetSize(920,500)
 checkRows()
+instance=false
+event("GROUP_LEFT",LE_PARTY_CATEGORY_INSTANCE)
+checkRows()
+assert(ui.channels.INSTANCE_CHAT.draft=="" and ui.channels.RAID.available)
 click(side.channels.GUILD)
 pane.input:SetFocus()
 pane.input:SetText("Guild draft")
@@ -213,5 +238,39 @@ event("GROUP_LEFT",LE_PARTY_CATEGORY_HOME)
 whispersOnly()
 assert(ui.input:HasFocus())
 staleGuild()
+whispersOnly()
+
+-- A matched group alone restores split view. Leaving that group cannot
+-- clear a home party draft or redirect a pending Instance send to Party.
+instance=true
+event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+assert(ui.splitVisible and ui.channelID=="INSTANCE_CHAT" and ui.chat:IsVisible())
+checkTabs()
+checkMenu(ui.all)
+local staleInstance=menu.Instance
+party=true
+event("GROUP_JOINED",LE_PARTY_CATEGORY_HOME)
+checkTabs()
+click(ui.channelTabs.PARTY)
+pane.input:SetText("Home only")
+click(ui.channelTabs.INSTANCE_CHAT)
+pane.input:SetFocus()
+pane.input:SetText("Dungeon only")
+instance=false
+click(pane.send)
+checkTabs()
+assert(ui.channelID=="PARTY" and not pane.input:HasFocus() and pane.input:GetText()=="Home only")
+event("GROUP_LEFT",LE_PARTY_CATEGORY_INSTANCE)
+staleInstance()
+assert(ui.channelID=="PARTY" and pane.input:GetText()=="Home only")
+party=false
+event("GROUP_LEFT",LE_PARTY_CATEGORY_HOME)
+whispersOnly()
+instance=true
+event("GROUP_JOINED",LE_PARTY_CATEGORY_INSTANCE)
+checkTabs()
+assert(ui.channelID=="INSTANCE_CHAT" and pane.input:GetText()=="")
+instance=false
+event("GROUP_LEFT",LE_PARTY_CATEGORY_INSTANCE)
 whispersOnly()
 print("channel visibility: membership, compact rows and tabs, stale clicks, focus and split recovery passed")

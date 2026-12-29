@@ -16,6 +16,21 @@ end}
 event("ADDON_LOADED","iTell")
 local ui,store = ns.ui,ns.store
 local side, pane = ui.side,ui.channelPane
+assert(table.concat(ns.channelIDs,",")=="PARTY,RAID,INSTANCE_CHAT,GUILD")
+local function checkInstanceBadge(b,tight)
+    assert(b:IsVisible() and b.symbol:IsVisible())
+    assert(b.badge:IsVisible() and b.badge.caption:GetText()=="99+")
+    assert(b.hint:find("Instance",1,true) and b.hint:find("Draft",1,true))
+    assert(tight or b.draft:IsVisible())
+    local edge=0
+    for _,item in ipairs({b.symbol,b.caption,b.draft,b.badge}) do
+        if item:IsVisible() then
+            assert(x(item)>=edge and right(item)<=b:GetWidth(),"Instance label, pencil or badge overlap")
+            assert(y(item)>=0 and bottom(item)<=b:GetHeight())
+            edge=right(item)
+        end
+    end
+end
 local function ready()
     for _,id in ipairs(ns.channelIDs) do ui.channels[id].available=true end
 end
@@ -83,11 +98,19 @@ assert(not ui.splitVisible and side:IsVisible() and ui.chat:IsVisible() and ui.o
 click(side.channels.GUILD)
 ui.frame:SetSize(520,398)
 assert(pane:IsVisible() and not side:IsVisible() and ui.channelTabs.RAID:IsVisible())
+click(ui.channelTabs.INSTANCE_CHAT)
+assert(ui.channelID=="INSTANCE_CHAT" and pane.input:GetText()=="")
+pane.input:SetText("Only in instance")
 click(ui.channelTabs.RAID)
 assert(ui.channelID=="RAID")
+ui.channels.INSTANCE_CHAT.unread=120
+ui:ChannelsChanged("INSTANCE_CHAT")
+checkInstanceBadge(ui.channelTabs.INSTANCE_CHAT)
 ui.frame:SetSize(820,398)
 assert(ui.splitVisible and ui.chat:IsVisible() and pane:IsVisible() and ui.channelID=="RAID")
+checkInstanceBadge(ui.channelTabs.INSTANCE_CHAT,true)
 click(ui.all)
+assert(menu["Instance (120)"])
 menu["Show sidebar"]()
 assert(not ui.splitVisible and side:IsVisible())
 click(side.channels.GUILD)
@@ -106,6 +129,13 @@ menu.Party()
 assert(ui.channelID=="PARTY")
 click(ui.sidebarToggle)
 for _,t in ipairs(store.tabs) do store:Pin(t,true) end
+-- Fill the pin shelf and leave enough ordinary chats to need the pager
+-- at minimum height. Both sections must stay below all four channels.
+local extra={}
+for i,name in ipairs({"Sage River","Rook Vale","Dawn Grey"}) do
+    extra[i]=store:Add(ns.Character(name),"Hello",false)
+end
+store:Pin(extra[1],true)
 for _,w in ipairs({700,740,1040}) do
     for _,h in ipairs({398,500,860}) do
         ui.frame:SetSize(w,h)
@@ -115,10 +145,17 @@ for _,w in ipairs({700,740,1040}) do
             assert(button:IsVisible() and right(button)<=side:GetWidth())
             edge=math.max(edge,bottom(button))
         end
-        assert(edge<=y(side.headings[1]) and bottom(side.rows[1])<=y(side.up))
+        checkInstanceBadge(side.channels.INSTANCE_CHAT)
+        assert(edge<=y(side.headings[1]) and side.rows[3].tile)
+        assert(bottom(side.rows[3])<=y(side.headings[2]))
+        assert(side.rows[4]:IsVisible() and not side.rows[4].tile)
+        for _,row in ipairs(side.rows) do
+            if row:IsVisible() then assert(bottom(row)<=y(side.up),"whisper row overlaps pager") end
+        end
         assert(y(side.shelfNext)==y(side.headings[1]))
     end
 end
+for _,t in ipairs(extra) do store:Delete(t) end
 ui:SetOption(ns.fields.layout,"tabs")
 click(ui.all)
 menu.Guild()
@@ -131,5 +168,5 @@ assert(not pane.input:IsVisible())
 click(ui.minimize)
 assert(not c.focus and not pane:IsVisible())
 event("PLAYER_LOGOUT")
-assert(not iTellDB.channels and not store.threads.PARTY and #store.tabs==2)
+assert(not iTellDB.channels and not store.threads.PARTY and not store.threads.INSTANCE_CHAT and #store.tabs==2)
 print("channel workspace: sidebar, compact navigation, split, focus, drafts, unread and layout changes passed")

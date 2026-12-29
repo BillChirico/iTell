@@ -6,7 +6,7 @@ local function place(widget,x,y)
     widget:SetPoint("TOPLEFT",widget:GetParent(),"TOPLEFT",x,-y)
 end
 
-local commands = {PARTY="/p", RAID="/raid", GUILD="/g"}
+local commands = {PARTY="/p", RAID="/raid", INSTANCE_CHAT="/i", GUILD="/g"}
 
 local function command(id)
     local slash = ns.Public(_G["SLASH_"..id.."1"])
