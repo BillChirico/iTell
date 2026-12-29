@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.28.3 - 2026-12-29
+
 - Party, Raid and Guild now appear only while you belong to them. Split view gives whispers the full window when no channels are available.
 
 ## v1.28.2 - 2026-12-29

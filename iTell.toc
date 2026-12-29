@@ -2,7 +2,7 @@
 ## Title: iTell
 ## Author: Bill Chirico
 ## Notes: Manage whispers alongside party, raid and guild chat with a searchable sidebar, tabs or split view.
-## Version: 1.28.2
+## Version: 1.28.3
 ## Category: Chat & Communication
 ## IconTexture: Interface\AddOns\iTell\media\textures\Logo.tga
 ## SavedVariables: iTellLastSeenVersion, iTellBattleGroups
