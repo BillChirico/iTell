@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.28.0 - 2026-12-29
+
 - Read and send Party, Raid and Guild messages from the sidebar. Each channel has its own draft and unread count for this session.
 - Keep a channel and a whisper open together. Choose Split view under Window & layout → Layout → Conversation list.
 

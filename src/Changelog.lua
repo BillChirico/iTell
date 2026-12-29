@@ -1,6 +1,10 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.28.0", date="2026-12-29", changes={
+        "Read and send Party, Raid and Guild messages from the sidebar. Each channel has its own draft and unread count for this session.",
+        "Keep a channel and a whisper open together. Choose Split view under Window & layout → Layout → Conversation list.",
+    }},
     {version="1.27.0", date="2026-12-23", changes={
         "Try the World of Warcraft Forever theme with navy panels, bronze replies and gold highlights. Search for Forever in /it options and click the three dots beside Color theme.",
     }},
