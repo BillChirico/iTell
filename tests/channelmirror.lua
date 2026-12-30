@@ -43,9 +43,12 @@ C_ChatInfo = {
         return censored[id]==true
     end,
 }
+local tells,active,draft = {},nil,""
+local box = {GetText=function() return draft end}
 ChatFrameUtil = {
-    GetActiveWindow=function() end,
-    ChooseBoxForSend=function() return {GetText=function() return "" end} end,
+    GetActiveWindow=function() return active end,
+    ChooseBoxForSend=function() return box end,
+    SendTell=function(name,frame) tells[#tells+1]={name,frame} end,
     OpenChat=function() error("no automatic chat handoff") end,
 }
 local function window(name)
@@ -97,7 +100,8 @@ end
 general:add("PARTY",1,"Earlier party")
 ui:ShowChannel("PARTY")
 expect()
-local first = "|cffaaaaff[Party]|r |Hplayer:Mira Vale|h[Mira]|h: Ready?"
+local link = "player:Mira Vale:2:PARTY:0"
+local first = "|cffaaaaff[Party]|r |H"..link.."|h[Mira]|h: Ready?"
 general:add("PARTY",2,first)
 other:add("PARTY",2,first)
 event("PARTY",2)
@@ -112,6 +116,33 @@ event("GUILD",6)
 other:add("GUILD",6,"[Guild] Welcome!")
 event("PARTY",2)
 expect(formatted,first)
+
+-- Only a public player link from a visible row can open WoW's whisper
+-- editor. The client can still protect the displayed text of that link.
+c.fire(pane.live,"OnHyperlinkClick",link,formatted,"LeftButton")
+assert(#tells==1 and tells[1][1]=="Mira Vale" and tells[1][2]==DEFAULT_CHAT_FRAME)
+local function blocked(target,button)
+    c.fire(pane.live,"OnHyperlinkClick",target,formatted,button or "LeftButton")
+    assert(#tells==1 and sends==0 and not next(ns.store.threads) and not inspected and not leaked)
+end
+blocked(raw)
+blocked("item:2")
+blocked(link,"RightButton")
+blocked("player:Mira Vale:2:GUILD:0")
+blocked("player:Mira Vale")
+blocked("player:Mira Vale:1:PARTY:0")
+active=box
+blocked(link)
+active=nil
+draft="Native draft"
+blocked(link)
+assert(pane.nativeHint:GetText()=="Finish your current WoW message first." and draft=="Native draft")
+draft=raw
+blocked(link)
+draft=""
+box.setText=1
+blocked(link)
+box.setText=0
 local log,original = nil,print
 print=function(text) log=text end
 SlashCmdList.ITELL("debug")
@@ -121,6 +152,7 @@ ui:ShowChannel("RAID")
 expect("[Raid Leader] Pull","[Raid] Prepare")
 c.fire(pane.live,"OnMouseWheel",1)
 expect("[Raid] Prepare")
+blocked("player:Mira Vale:5:RAID_LEADER:0")
 assert(pane.latest:IsVisible())
 event("RAID",7)
 general:add("RAID",7,"[Raid] Moving")
@@ -153,6 +185,7 @@ event("PARTY",nil)
 general:add("PARTY",nil,"No number")
 expect(formatted,first)
 censored[2]=true
+blocked(link)
 ui:RefreshChannelPane()
 expect(formatted)
 assert(not channels:Send("PARTY","Do not queue"))
@@ -175,6 +208,7 @@ ui:SetOption(ns.fields.streamer,false)
 ui:ShowChannel("GUILD")
 expect("[Guild] Welcome!")
 member=false
+blocked("player:Mira Vale:6:GUILD:0")
 c.event("PLAYER_GUILD_UPDATE","player")
 cleared()
 member=true

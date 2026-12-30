@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Click a player’s name in Party, Raid, Instance or Guild chat to open a whisper with them.
+
 ## v1.29.0 - 2026-12-29
 
 - Instance chat appears alongside your other channels when you join an instance group and disappears when you leave.

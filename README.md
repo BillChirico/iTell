@@ -37,6 +37,8 @@ To read the notes again, click **What's New** on any iTell settings page. This w
 
 Open `/it` and choose **Party**, **Raid**, **Instance** or **Guild** above your conversations. Channels appear when you join and disappear when you leave. Each button has its own unread count and draft indicator. Click a conversation or **Whispers** to return to private messages. The slim rail shows a speech bubble when you have channels. In tab view or a narrow window, use the overlapping squares beside the bell to choose a channel.
 
+**Whisper a player.** Left-click their name above a channel message to open their conversation and focus the whisper box. Any existing whisper draft is ready to edit. Your channel draft stays in its own chat. In Split view the whisper opens on the right while the channel stays on the left. Clicking a name never sends a message.
+
 **Check the destination beside the reply box.** Party goes to your regular party or your subgroup in a raid. Raid goes to the whole raid. Guild goes to guild chat. These use WoW’s own channels, so other players can participate without iTell. If you leave the channel you’re viewing, iTell returns to whispers in single view. Messages also remain in normal WoW chat. Channel traffic leaves whisper alerts and the floating unread count alone.
 
 **Instance** appears only when WoW puts you in a separate instance group with its own `/i` chat. Entering a dungeon with a regular party can leave Party as your only group channel. If you have both, use the portal icon for Instance. Leaving the instance group clears its messages and draft while keeping your regular party conversation intact.
@@ -44,6 +46,8 @@ Open `/it` and choose **Party**, **Raid**, **Instance** or **Guild** above your 
 **Inside an instance.** When WoW restricts add-on chat, the channel header says **WoW chat**. iTell shows recent messages for that channel from your regular WoW chat windows. Keep the channel enabled in at least one WoW chat tab. After a reload the view starts with new messages. Scroll up to read earlier lines and click **Latest** to catch up. Protected messages stay out of iTell’s history and unread counts.
 
 Click **Open WoW chat** to open the game’s editor with the channel command. You type and send the reply yourself. You can also use `/p`, `/raid`, `/i` or `/g` directly. When the restriction ends, iTell restores the regular conversation and any draft for the same audience.
+
+In the **WoW chat** view, clicking a player link opens the game’s whisper editor when WoW makes the link available to iTell. Finish any message already in the game’s editor first. If a name is protected, click it in WoW’s regular chat window.
 
 If a new line appears in WoW but the channel stays empty, run `/it debug` with that channel open. **Tracked** counts public line numbers for this session and audience. **Matched** counts rows in the current view that iTell could display from WoW chat. Neither count includes names or message contents.
 

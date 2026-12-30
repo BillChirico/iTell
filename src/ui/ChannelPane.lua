@@ -26,6 +26,15 @@ local function nativeChat()
     if chat and chat.OpenChat and chat.GetActiveWindow and chat.ChooseBoxForSend then return chat end
 end
 
+local function emptyNativeBox(chat)
+    local ok, active = pcall(chat.GetActiveWindow)
+    local box = ns.Read(chat.ChooseBoxForSend,DEFAULT_CHAT_FRAME)
+    -- The game resets the deferred text flag to 0 after OnUpdate.
+    if ok and not (issecretvalue and issecretvalue(active)) and not active and box
+        and not (issecretvalue and issecretvalue(box.setText)) and box.setText~=1
+        and ns.Read(box.GetText,box)=="" then return box end
+end
+
 local function openNative(ui)
     local pane, id = ui.channelPane, ui.channelID
     if not pane.native:IsVisible() or pane.native.id~=id or ui.opts.streamer then return end
@@ -34,12 +43,8 @@ local function openNative(ui)
     local chat, slash = nativeChat(), command(id)
     local hint = ns.L("Type %s in WoW chat."):format(slash)
     if chat then
-        local ok, active = pcall(chat.GetActiveWindow)
-        local box = ns.Read(chat.ChooseBoxForSend,DEFAULT_CHAT_FRAME)
-        -- The game resets the deferred text flag to 0 after OnUpdate.
-        if ok and not (issecretvalue and issecretvalue(active)) and not active and box
-            and not (issecretvalue and issecretvalue(box.setText)) and box.setText~=1
-            and ns.Read(box.GetText,box)=="" then
+        local box = emptyNativeBox(chat)
+        if box then
             local opened, result = pcall(chat.OpenChat,slash.." ",DEFAULT_CHAT_FRAME)
             if opened and ns.Public(result)==box then hint=ns.L("Finish your message in WoW chat.") end
         else
@@ -59,11 +64,48 @@ local function bound(ui)
     end
 end
 
+local function whisperPeer(ui,name)
+    local peer = ns.Character(name)
+    if not peer then return end
+    local thread = ui.store.threads[peer.key]
+    if thread and (thread.ignored or thread.request) then return end
+    return peer
+end
+
+-- In the WoW chat view only the clicked, public player hyperlink can
+-- supply a target. Never parse the formatted message or its display text.
+local function nativeWhisper(ui,live,link,mouse)
+    local ids = live.ids
+    if ns.Public(mouse)~="LeftButton" or not live:IsVisible() or not ids or ui.opts.streamer
+        or not ns.Locked() or type(ns.Public(link))~="string" then return end
+    local name, number, kind = link:match("^player:([^:]+):(%d+):([^:]+)")
+    local id = tonumber(number)
+    if not id or ns.ChannelForEvent("CHAT_MSG_"..kind)~=ui.channelID then return end
+    if ui.channels:Refresh() then ui:ChannelsChanged() end
+    if not live:IsVisible() or live.ids~=ids or not ui.channels.locked then return end
+    for _,row in pairs(live.rows) do
+        if row:IsVisible() and row.liveID==id then
+            if ns.Read(C_ChatInfo and C_ChatInfo.IsChatLineCensored,id)~=false then return end
+            local peer, chat = whisperPeer(ui,name),nativeChat()
+            if not peer or not chat or not chat.SendTell then return end
+            if emptyNativeBox(chat) then
+                if pcall(chat.SendTell,peer.name,DEFAULT_CHAT_FRAME) then
+                    ui.channelPane.nativeHint:SetText(ns.L("Finish your message in WoW chat."))
+                end
+            else
+                ui.channelPane.nativeHint:SetText(ns.L("Finish your current WoW message first."))
+            end
+            return
+        end
+    end
+end
+
 -- A native line can be displayed by WoW even when its contents are opaque
 -- to Lua. Only use the formatted, filtered output of WoW's chat windows.
 -- Never feed these labels back into the transcript or its sizing code.
 local function clearLive(live)
     for _,row in pairs(live.rows) do
+        row.liveID=nil
         row:Hide()
         row:ClearAllPoints()
         row:SetText("")
@@ -97,6 +139,7 @@ local function readWindow(ui, live, frame, wanted, found)
             if slot and ns.Read(C_ChatInfo and C_ChatInfo.IsChatLineCensored,id)==false then
                 local row = nativeRow(ui,live,slot)
                 if pcall(row.SetText,row,message) then
+                    row.liveID = id
                     found[slot], wanted[id] = row, nil
                     if not next(wanted) then return end
                 end
@@ -132,6 +175,7 @@ local function renderLive(ui)
     for slot,row in pairs(live.rows) do
         row:ClearAllPoints()
         if not found[slot] then
+            row.liveID=nil
             row:Hide()
             row:SetText("")
         end
@@ -206,6 +250,50 @@ local function submit(ui)
     if ui.opts.focus then pane.input:SetFocus() else pane.input:ClearFocus() end
 end
 
+local function whisperSender(ui,row,mouse)
+    local sender, line = row.sender,row.line
+    local pressed = sender.pressed
+    sender.pressed = nil
+    if mouse~="LeftButton" or not sender:IsVisible() or not line or line.out
+        or (pressed~=nil and pressed~=line) or not bound(ui) then return end
+    -- Refresh can retire the session or redraw this pooled row. Only open
+    -- the original character while the same line still occupies this slot.
+    if ui.channels:Refresh() then ui:ChannelsChanged() end
+    local channel = bound(ui)
+    if not channel or row.line~=line or channel.lines[row.index]~=line then return end
+    local check = C_ChatInfo and C_ChatInfo.IsChatLineCensored
+    if line.id and check and ns.Read(check,line.id)~=false then return end
+    local peer = whisperPeer(ui,line.name)
+    if peer and peer.name==line.name then ui:ShowThread(ui.store:Open(peer),true) end
+end
+
+local function senderButton(ui,row)
+    local button = ui:Frame(row,0,0,1,1,"Button")
+    local underline = button:CreateTexture(nil,"HIGHLIGHT")
+    underline:SetColorTexture(1,1,1,1)
+    underline:SetPoint("BOTTOMLEFT",button,"BOTTOMLEFT",0,1)
+    underline:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",0,1)
+    underline:SetHeight(1)
+    ui:Color(underline,"ink")
+    button:SetScript("OnMouseDown",function(b) b.pressed=row.line end)
+    button:SetScript("OnClick",function(_,mouse) whisperSender(ui,row,mouse) end)
+    button:SetScript("OnEnter",function(b)
+        if not GameTooltip or not row.line or not bound(ui) then return end
+        GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+        GameTooltip:SetText(ns.L("Whisper").." • "..row.line.name,1,1,1)
+        GameTooltip:Show()
+    end)
+    local function leave(b)
+        if GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
+    end
+    button:SetScript("OnLeave",leave)
+    button:SetScript("OnHide",function(b)
+        if b.pressed then b.pressed=false end
+        leave(b)
+    end)
+    return button
+end
+
 local function buildRow(ui,pane)
     local row = ui:Frame(pane.content,0,0,40,30,"Button")
     row.fill = ui:Round(row,0,0,40,30,10,"panel")
@@ -213,6 +301,7 @@ local function buildRow(ui,pane)
     row.body:SetWordWrap(true)
     row.body:SetNonSpaceWrap(true)
     row.name = ui:Text(row,0,0,100,17,"",12,"ink","LEFT",true)
+    row.sender = senderButton(ui,row)
     row.stamp = ui:Text(row,0,0,64,20,"",11,"soft")
     ui:Font(row.name,12,true,"contact")
     ui:Font(row.stamp,11,false,"time")
@@ -230,20 +319,21 @@ local function buildRow(ui,pane)
 end
 
 local function clearRow(row)
+    row.sender:Hide()
     row:Hide()
-    row.line=nil
+    row.line,row.index=nil,nil
     row.name:SetText("")
     row.body:SetText("")
     row.stamp:SetText("")
     row.initials:SetText("")
 end
 
-local function draw(ui,pane,row,r)
+local function draw(ui,pane,row,r,index)
     local line, opts = r.line, ui.opts
     local right = line.out and not opts.plainChat
     local x = right and pane.log:GetWidth()-r.w or r.inset
-    if row.line~=line then row:Hide() end
-    row.line=line
+    if row.line~=line then row.sender:Hide() row:Hide() end
+    row.line,row.index=line,index
     place(row,x,r.top+r.heading)
     row:SetSize(r.w,r.h)
     place(row.body,r.pad,r.yPad)
@@ -251,11 +341,17 @@ local function draw(ui,pane,row,r)
     row.body:SetText(line.text)
     ui:StyleBubble(row.fill,row.body,line.out,r.w,r.h)
     row.name:SetShown(r.heading>0)
+    row.sender:SetShown(not line.out and r.heading>0)
     if r.heading>0 then
         row.name:SetText(line.out and ns.L("You") or (line.leader and "★ " or "")..line.name)
         row.name:SetSize(pane.log:GetWidth()-r.inset,r.heading)
         row.name:SetJustifyH(right and "RIGHT" or "LEFT")
         place(row.name,r.inset-x,-r.heading)
+        if not line.out then
+            local width=math.min(row.name:GetWidth(),math.ceil(row.name:GetUnboundedStringWidth())+2)
+            row.sender:SetSize(width,r.heading)
+            place(row.sender,r.inset-x,-r.heading)
+        end
         local color = not opts.highContrast and (opts.classColor or opts.classAccent) and ns.ClassColor(line.class)
         if color then row.name:SetTextColor(color.r,color.g,color.b) else ui:Color(row.name,"ink") end
     end
@@ -302,7 +398,7 @@ local function paint(ui,position,reading)
             used=used+1
             local row = pane.rows[used] or buildRow(ui,pane)
             pane.rows[used]=row
-            draw(ui,pane,row,r)
+            draw(ui,pane,row,r,i)
         end
     end
     for i=used+1,#pane.rows do clearRow(pane.rows[i]) end
@@ -487,6 +583,13 @@ function UI:BuildChannelPane()
     pane.live=live
     live.rows,live.offset={},0
     live:SetClipsChildren(true)
+    if live.SetHyperlinksEnabled then
+        live:EnableMouse(true)
+        live:SetHyperlinksEnabled(true)
+        live:SetScript("OnHyperlinkClick",function(frame,link,_,mouse)
+            nativeWhisper(self,frame,link,mouse)
+        end)
+    end
     live:EnableMouseWheel(true)
     live:SetScript("OnMouseWheel",function(_,delta)
         if not live.ids or not live:IsVisible() then return end
