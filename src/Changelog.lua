@@ -1,6 +1,9 @@
 -- Generated from CHANGELOG.md by tools/changelog.lua.
 local _, ns = ...
 ns.changelog = {
+    {version="1.30.0", date="2026-12-30", changes={
+        "Click a player’s name in Party, Raid, Instance or Guild chat to open a whisper with them.",
+    }},
     {version="1.29.0", date="2026-12-29", changes={
         "Instance chat appears alongside your other channels when you join an instance group and disappears when you leave.",
     }},
